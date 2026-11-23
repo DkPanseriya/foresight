@@ -215,3 +215,15 @@ The CQR corrections (secondary arm) were small: 0.00 to +0.04 m per axis, larges
 - **Reading, fixed now:** the committed verdict stays as written. If TabPFN − `lgbm_tuned_all_ext` or − `cat_tuned_all_ext` is wholly above 0 pooled, this section will say plainly that a wider search beats TabPFN, and the tie sentence should then not be used without that qualification.
 - **Context identity (also post-hoc):** the committed checks covered the test rows and `lgbm_all` only. The script also refits the pre-set LightGBM on the 1,500 context rows per (scene, seed), as `tools/loso5.py` did, and compares with the stored `lgbm` rows. A match confirms the `same` arms trained on TabPFN's context rows.
 - Output: `results/baselines_tuned_sens.csv`, log `results/baselines_tuned_sens.log`.
+
+### Post-hoc results (plan commit 9ef5f5b; run 35 min; `results/baselines_tuned_sens.csv`)
+
+- **Context identity confirmed.** The pre-set LightGBM refit on the context rows reproduces the stored LOSO5 `lgbm` interval scores to ≤ 4e-15 in all 15 (scene, seed) cells. So the `same` arms trained on exactly TabPFN's 1,500 context rows.
+- **CatBoost:** no extension candidate (50–150 iterations, depth 2–4) beat the committed choice in any fold. The 200-iteration edge is not binding from below, and the arm is unchanged (pooled 1.368; TabPFN − CatBoost −0.010 [−0.027, +0.007]).
+- **LightGBM:** two folds switched to 4-leaf candidates with slightly better inner scores:
+  - Zara2: e01 (100 trees, 4 leaves, min child 200, lr 0.119), inner 1.4199 against 1.4209;
+  - Univ: e03 (800 trees, 4 leaves, min child 50, lr 0.025), inner 1.2957 against 1.3014.
+  - Test interval score: pooled 1.351 → 1.350 (extended − committed −0.001 [−0.007, +0.005]).
+  - **TabPFN − extended LightGBM: +0.008 [−0.008, +0.024]**, still a tie.
+  - Coverage of the extended LightGBM: 82.3%, against 81.7% for the committed arm and 82.8% for TabPFN.
+- **Reading:** widening the search below the edges did not move either model meaningfully. Verdict A stands, and so does its fragility: the LightGBM interval's lower bound is −0.008.
