@@ -35,6 +35,7 @@ from tools.model_sweep import QS, context, setup  # noqa: E402
 
 V = "v2_local"
 THREADS = 4
+DEVICE = "cpu"          # set by --device; "cuda" on a rented GPU pod
 N_CTX_ROWS = 1500
 CACHE = ROOT / "results/model_sweep_v2_local_cache"   # separate, so model_sweep.py --report never reads it
 
@@ -48,7 +49,7 @@ def regressor():
     from tabpfn import TabPFNRegressor
     from tabpfn.constants import ModelVersion
     torch.set_num_threads(THREADS)
-    return TabPFNRegressor.create_default_for_version(ModelVersion.V2, device="cpu")
+    return TabPFNRegressor.create_default_for_version(ModelVersion.V2, device=DEVICE)
 
 
 def one_axis(Xc, yc, Xt):
@@ -89,7 +90,7 @@ def run():
         winfo = winfo or weight_info(reg)
         import torch
         meta = dict(variant=V, scene=s, seed=seed, axis=ax, seconds_local_fit_predict=round(sec, 3),
-                    n_estimators=int(reg.n_estimators_), torch_threads=torch.get_num_threads(), device="cpu",
+                    n_estimators=int(reg.n_estimators_), torch_threads=torch.get_num_threads(), device=DEVICE,
                     ctx_rows=len(ctx), test_rows=len(te), **winfo,
                     utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))
         np.save(cpath(V, s, seed, ax), Q)
@@ -153,7 +154,10 @@ def main():
     g.add_argument("--pilot", action="store_true")
     g.add_argument("--run", action="store_true")
     g.add_argument("--report", action="store_true")
+    ap.add_argument("--device", default="cpu", help="torch device for the local v2 model: cpu or cuda")
     a = ap.parse_args()
+    global DEVICE
+    DEVICE = a.device
     pilot() if a.pilot else run() if a.run else report()
 
 

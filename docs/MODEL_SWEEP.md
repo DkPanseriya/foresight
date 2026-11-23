@@ -286,3 +286,26 @@ Seven variants were tested against one reference. The three "worse" small effect
 - Factors B and C were run only for v3.5. Their effects on v3 or v3.5-fast are untested.
 - Zara1 and Zara2 share a camera (LOSO5 caveat). Two of the five folds are not fully unseen places.
 - Round-trip seconds depend on the network and server load at run time (23 Nov). They say nothing about on-device latency.
+
+## Addendum: open-weights v2, run locally on a rented GPU (written Mon 23 Nov, before any v2 prediction is scored)
+
+**Why.** The legacy arm stayed on hold because the hosted API prices v2 at about 936,000 credits per call. The same weights can run with the local `tabpfn` package at no credit cost. A timing pilot on the laptop CPU (one fit and predict, ETH, seed 0, x axis, no score read) took 782 s on a crowded machine, which projects to 6.5 hours for the arm, so the run moves to a rented GPU pod (RunPod, one RTX 4090 class GPU). Script: `tools/model_sweep_local_v2.py` (`--pilot`, `--run`, `--report`, `--device`).
+
+**What runs.**
+- `TabPFNRegressor.create_default_for_version(ModelVersion.V2, device="cuda")`, `tabpfn` 10.2.0, weights `tabpfn-v2-regressor.ckpt` (44,390,977 bytes, sha256 `2ab5a07d…c10736`) from Hugging Face `Prior-Labs/TabPFN-v2-reg`, copied from the laptop or downloaded anonymously. No hosted-API call; the script removes the API token variable.
+- Ensemble size: the local default, 8 estimators (`n_estimators_` printed by the pilot).
+- The same 1,500 context rows per seed 0, 1, 2, the same test rows, the same quantiles (0.05, 0.1, 0.5, 0.9, 0.95) and the same scoring as factor A, through `setup()` and `context()` imported from `tools/model_sweep.py`. 5 scenes × 3 seeds × 2 axes = 30 fits.
+
+**What differs from the hosted arms, and is not measured here.**
+- The local package's preprocessing may differ from the server's, and whether the server's `v2_default` serves this same file is not verified. So the comparison is "local v2 on a GPU against hosted v3.5", two differences at once (version, and local against hosted).
+- A hosted-against-local check on v3.5 itself would separate the two. It is not part of this addendum.
+
+**Comparison and rule (fixed now, the rule of the "Rule" section above).**
+- Local v2 minus the stored v3.5 reference rows (`tabpfn_ref`), paired person bootstrap, 2,000 draws, interval ends rounded to 1e-9, per scene and pooled; primary: pooled 90% interval score.
+  - interval includes 0 → "the open-weights v2 model matches on this test";
+  - entirely above 0 → "v2 is worse on this test by X";
+  - entirely below 0 → "v2 is better on this test".
+- Descriptive only: local v2 minus `lgbm_all` (stored rows), same bootstrap.
+- All 30 fits must finish for the verdict. If the pod session ends first, the arm is reported as not run; cached fits are kept and the run resumes later.
+
+**Licence wording (corrects "Apache-licensed weights" above).** The code package is Apache-2.0. The v2 weights are under the Prior Labs License 1.1: Apache 2.0 plus an attribution clause ("Built with PriorLabs-TabPFN" when the weights are distributed or made available). Read on the model card on 23 Nov. So a tie would mean "open weights with an attribution duty match", not "Apache weights match".
