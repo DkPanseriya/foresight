@@ -1,0 +1,182 @@
+﻿test rows and persons match results/loso5_rows.csv in all five scenes
+reference rerun check: {"stored_is90": 1.522262, "rerun_is90": 1.522262, "max_abs_row_diff_is90": 0.0, "stored_joint90": 0.826667, "rerun_joint90": 0.826667, "stored_err": 0.389121, "rerun_err": 0.389121, "rel_diff_is90": 0.0, "auto_vs_v3.5_max_abs_quantile_diff": 0.0}
+
+is90 (mean over 3 seeds)
+scene           eth  hotel  zara1  zara2   univ  pooled
+model                                                  
+tabpfn_ref    1.500  1.062  1.283  1.226  1.720   1.358
+lgbm_all      1.521  1.035  1.252  1.251  1.770   1.366
+v3.5          1.500  1.062  1.283  1.226  1.720   1.358
+v3            1.523  1.035  1.283  1.224  1.789   1.371
+v3.5-fast     1.509  1.075  1.283  1.232  1.739   1.367
+v3.5_n1       1.506  1.059  1.295  1.236  1.733   1.366
+v3.5_n4       1.501  1.061  1.287  1.226  1.721   1.359
+v3.5_ctx500   1.543  1.110  1.333  1.263  1.742   1.398
+v3.5_ctx5000  1.488  1.068  1.251  1.189  1.743   1.348
+
+joint90 (mean over 3 seeds)
+scene           eth  hotel  zara1  zara2   univ  pooled
+model                                                  
+tabpfn_ref    0.820  0.870  0.856  0.821  0.775   0.828
+lgbm_all      0.763  0.851  0.859  0.842  0.720   0.807
+v3.5          0.820  0.870  0.856  0.821  0.775   0.828
+v3            0.763  0.824  0.845  0.800  0.737   0.794
+v3.5-fast     0.824  0.866  0.851  0.816  0.778   0.827
+v3.5_n1       0.808  0.861  0.849  0.816  0.776   0.822
+v3.5_n4       0.819  0.868  0.855  0.820  0.777   0.828
+v3.5_ctx500   0.846  0.874  0.873  0.815  0.750   0.832
+v3.5_ctx5000  0.794  0.855  0.854  0.842  0.789   0.827
+
+err (mean over 3 seeds)
+scene           eth  hotel  zara1  zara2   univ  pooled
+model                                                  
+tabpfn_ref    0.389  0.263  0.310  0.277  0.424   0.333
+lgbm_all      0.395  0.257  0.303  0.275  0.430   0.332
+v3.5          0.389  0.263  0.310  0.277  0.424   0.333
+v3            0.391  0.265  0.310  0.278  0.426   0.334
+v3.5-fast     0.395  0.266  0.310  0.278  0.429   0.336
+v3.5_n1       0.392  0.264  0.311  0.278  0.425   0.334
+v3.5_n4       0.390  0.263  0.310  0.276  0.424   0.333
+v3.5_ctx500   0.400  0.272  0.317  0.284  0.429   0.340
+v3.5_ctx5000  0.392  0.259  0.310  0.274  0.440   0.335
+
+width90 (mean over 3 seeds)
+scene           eth  hotel  zara1  zara2   univ  pooled
+model                                                  
+tabpfn_ref    1.101  0.880  0.922  0.650  1.062   0.923
+lgbm_all      0.973  0.823  0.930  0.732  0.922   0.876
+v3.5          1.101  0.880  0.922  0.650  1.062   0.923
+v3            0.993  0.786  0.879  0.592  0.961   0.842
+v3.5-fast     1.111  0.890  0.906  0.645  1.079   0.926
+v3.5_n1       1.076  0.867  0.914  0.641  1.070   0.914
+v3.5_n4       1.098  0.880  0.924  0.652  1.062   0.923
+v3.5_ctx500   1.197  0.930  0.992  0.670  1.009   0.960
+v3.5_ctx5000  1.035  0.865  0.909  0.681  1.088   0.916
+
+               comparison  scope metric   diff     lo     hi
+        v3.5 - tabpfn_ref    eth   is90 -0.000 -0.000  0.000
+        v3.5 - tabpfn_ref  hotel   is90  0.000  0.000  0.000
+        v3.5 - tabpfn_ref  zara1   is90 -0.000 -0.000  0.000
+        v3.5 - tabpfn_ref  zara2   is90  0.000  0.000  0.000
+        v3.5 - tabpfn_ref   univ   is90  0.000 -0.000  0.000
+        v3.5 - tabpfn_ref pooled   is90  0.000  0.000  0.000
+          v3.5 - lgbm_all    eth   is90 -0.021 -0.057  0.013
+          v3.5 - lgbm_all  hotel   is90  0.027  0.003  0.052
+          v3.5 - lgbm_all  zara1   is90  0.032  0.001  0.066
+          v3.5 - lgbm_all  zara2   is90 -0.025 -0.059  0.016
+          v3.5 - lgbm_all   univ   is90 -0.050 -0.097 -0.007
+          v3.5 - lgbm_all pooled   is90 -0.008 -0.024  0.008
+          v3 - tabpfn_ref    eth   is90  0.023  0.002  0.045
+          v3 - tabpfn_ref  hotel   is90 -0.027 -0.042 -0.010
+          v3 - tabpfn_ref  zara1   is90 -0.001 -0.017  0.015
+          v3 - tabpfn_ref  zara2   is90 -0.002 -0.020  0.016
+          v3 - tabpfn_ref   univ   is90  0.069  0.043  0.097
+          v3 - tabpfn_ref pooled   is90  0.012  0.004  0.022
+            v3 - lgbm_all    eth   is90  0.002 -0.029  0.030
+            v3 - lgbm_all  hotel   is90  0.000 -0.026  0.026
+            v3 - lgbm_all  zara1   is90  0.031 -0.002  0.069
+            v3 - lgbm_all  zara2   is90 -0.028 -0.069  0.020
+            v3 - lgbm_all   univ   is90  0.019 -0.017  0.059
+            v3 - lgbm_all pooled   is90  0.005 -0.011  0.021
+   v3.5-fast - tabpfn_ref    eth   is90  0.009 -0.002  0.021
+   v3.5-fast - tabpfn_ref  hotel   is90  0.013  0.004  0.021
+   v3.5-fast - tabpfn_ref  zara1   is90 -0.000 -0.013  0.011
+   v3.5-fast - tabpfn_ref  zara2   is90  0.006 -0.004  0.015
+   v3.5-fast - tabpfn_ref   univ   is90  0.019  0.005  0.033
+   v3.5-fast - tabpfn_ref pooled   is90  0.009  0.004  0.014
+     v3.5-fast - lgbm_all    eth   is90 -0.012 -0.048  0.022
+     v3.5-fast - lgbm_all  hotel   is90  0.040  0.016  0.064
+     v3.5-fast - lgbm_all  zara1   is90  0.031 -0.003  0.071
+     v3.5-fast - lgbm_all  zara2   is90 -0.019 -0.056  0.020
+     v3.5-fast - lgbm_all   univ   is90 -0.031 -0.075  0.012
+     v3.5-fast - lgbm_all pooled   is90  0.002 -0.014  0.018
+     v3.5_n1 - tabpfn_ref    eth   is90  0.006 -0.001  0.013
+     v3.5_n1 - tabpfn_ref  hotel   is90 -0.002 -0.008  0.004
+     v3.5_n1 - tabpfn_ref  zara1   is90  0.012  0.003  0.021
+     v3.5_n1 - tabpfn_ref  zara2   is90  0.010  0.002  0.018
+     v3.5_n1 - tabpfn_ref   univ   is90  0.013  0.003  0.022
+     v3.5_n1 - tabpfn_ref pooled   is90  0.007  0.004  0.011
+       v3.5_n1 - lgbm_all    eth   is90 -0.015 -0.051  0.019
+       v3.5_n1 - lgbm_all  hotel   is90  0.025 -0.002  0.052
+       v3.5_n1 - lgbm_all  zara1   is90  0.043  0.010  0.078
+       v3.5_n1 - lgbm_all  zara2   is90 -0.016 -0.053  0.025
+       v3.5_n1 - lgbm_all   univ   is90 -0.037 -0.085  0.008
+       v3.5_n1 - lgbm_all pooled   is90 -0.000 -0.016  0.016
+     v3.5_n4 - tabpfn_ref    eth   is90  0.001 -0.001  0.004
+     v3.5_n4 - tabpfn_ref  hotel   is90 -0.001 -0.003  0.001
+     v3.5_n4 - tabpfn_ref  zara1   is90  0.003  0.000  0.006
+     v3.5_n4 - tabpfn_ref  zara2   is90 -0.000 -0.003  0.002
+     v3.5_n4 - tabpfn_ref   univ   is90  0.001 -0.003  0.005
+     v3.5_n4 - tabpfn_ref pooled   is90  0.001 -0.000  0.002
+       v3.5_n4 - lgbm_all    eth   is90 -0.020 -0.057  0.014
+       v3.5_n4 - lgbm_all  hotel   is90  0.026  0.001  0.052
+       v3.5_n4 - lgbm_all  zara1   is90  0.035  0.003  0.070
+       v3.5_n4 - lgbm_all  zara2   is90 -0.025 -0.061  0.014
+       v3.5_n4 - lgbm_all   univ   is90 -0.049 -0.094 -0.008
+       v3.5_n4 - lgbm_all pooled   is90 -0.007 -0.023  0.010
+ v3.5_ctx500 - tabpfn_ref    eth   is90  0.043  0.023  0.062
+ v3.5_ctx500 - tabpfn_ref  hotel   is90  0.048  0.033  0.062
+ v3.5_ctx500 - tabpfn_ref  zara1   is90  0.050  0.030  0.070
+ v3.5_ctx500 - tabpfn_ref  zara2   is90  0.037  0.017  0.058
+ v3.5_ctx500 - tabpfn_ref   univ   is90  0.022 -0.004  0.049
+ v3.5_ctx500 - tabpfn_ref pooled   is90  0.040  0.031  0.049
+   v3.5_ctx500 - lgbm_all    eth   is90  0.022 -0.023  0.063
+   v3.5_ctx500 - lgbm_all  hotel   is90  0.075  0.047  0.100
+   v3.5_ctx500 - lgbm_all  zara1   is90  0.081  0.052  0.115
+   v3.5_ctx500 - lgbm_all  zara2   is90  0.012 -0.020  0.051
+   v3.5_ctx500 - lgbm_all   univ   is90 -0.028 -0.071  0.015
+   v3.5_ctx500 - lgbm_all pooled   is90  0.032  0.016  0.049
+v3.5_ctx5000 - tabpfn_ref    eth   is90 -0.011 -0.031  0.009
+v3.5_ctx5000 - tabpfn_ref  hotel   is90  0.006 -0.011  0.021
+v3.5_ctx5000 - tabpfn_ref  zara1   is90 -0.032 -0.063 -0.008
+v3.5_ctx5000 - tabpfn_ref  zara2   is90 -0.037 -0.062 -0.013
+v3.5_ctx5000 - tabpfn_ref   univ   is90  0.023 -0.008  0.052
+v3.5_ctx5000 - tabpfn_ref pooled   is90 -0.010 -0.021  0.001
+  v3.5_ctx5000 - lgbm_all    eth   is90 -0.033 -0.069  0.002
+  v3.5_ctx5000 - lgbm_all  hotel   is90  0.033  0.003  0.061
+  v3.5_ctx5000 - lgbm_all  zara1   is90 -0.001 -0.040  0.037
+  v3.5_ctx5000 - lgbm_all  zara2   is90 -0.062 -0.098 -0.023
+  v3.5_ctx5000 - lgbm_all   univ   is90 -0.027 -0.078  0.016
+  v3.5_ctx5000 - lgbm_all pooled   is90 -0.018 -0.035 -0.001
+
+API round-trip seconds per regressor call (fit + predict, not model latency):
+              count   50%   25%   75%
+variant                              
+ref_rerun       2.0  3.02  2.96  3.08
+v3             30.0  3.54  3.35  3.95
+v3.5           30.0  3.36  3.05  3.74
+v3.5-fast      30.0  3.02  2.82  3.70
+v3.5_ctx500    30.0  3.93  3.50  4.96
+v3.5_ctx5000   30.0  5.17  4.55  6.30
+v3.5_n1        30.0  2.98  2.85  3.33
+v3.5_n4        30.0  3.07  2.95  3.59
+
+billed versions / ensemble sizes reported by the server:
+variant       billing_model_version  n_estimators  account
+ref_rerun     v3.5                   8             1           2
+v3            v3                     8             1          30
+v3.5          v3.5                   8             1          30
+v3.5-fast     v3.5-fast              4             1          30
+v3.5_ctx500   v3.5                   8             1          30
+v3.5_ctx5000  v3.5                   8             1          30
+v3.5_n1       v3.5                   1             1          30
+v3.5_n4       v3.5                   4             1          30
+
+server delta per call:
+              count     mean      min      max
+variant                                       
+ref_rerun       2.0  10000.0  10000.0  10000.0
+v3             30.0  10000.0  10000.0  10000.0
+v3.5           30.0  10000.0  10000.0  10000.0
+v3.5-fast      30.0  10000.0  10000.0  10000.0
+v3.5_ctx500    30.0  10000.0  10000.0  10000.0
+v3.5_ctx5000   30.0  10000.0  10000.0  10000.0
+v3.5_n1        30.0  10000.0  10000.0  10000.0
+v3.5_n4        30.0  10000.0  10000.0  10000.0
+VERDICT v3.5 (docs/MODEL_SWEEP.md rule): the same result on this test; pooled is90 vs reference +0.000 [+0.000, +0.000]
+VERDICT v3 (docs/MODEL_SWEEP.md rule): worse on this test; pooled is90 vs reference +0.012 [+0.004, +0.022]
+VERDICT v3.5-fast (docs/MODEL_SWEEP.md rule): worse on this test; pooled is90 vs reference +0.009 [+0.004, +0.014]
+VERDICT v3.5_n1 (docs/MODEL_SWEEP.md rule): worse on this test; pooled is90 vs reference +0.007 [+0.004, +0.011]
+VERDICT v3.5_n4 (docs/MODEL_SWEEP.md rule): the same result on this test; pooled is90 vs reference +0.001 [-0.000, +0.002]
+VERDICT v3.5_ctx500 (docs/MODEL_SWEEP.md rule): worse on this test; pooled is90 vs reference +0.040 [+0.031, +0.049]
+VERDICT v3.5_ctx5000 (docs/MODEL_SWEEP.md rule): the same result on this test; pooled is90 vs reference -0.010 [-0.021, +0.001]
