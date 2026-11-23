@@ -171,7 +171,7 @@ def run_arm(arm, device, folds):
                 for st, (qa, qb) in pr.items():
                     res[f"{hdn}_{st}_{A}"], res[f"{hdn}_{st}_{B}"] = qa, qb
                 log(f"[lstm {arm} {tag}] pair {A},{B} hidden {hdn}: {len(X)} train windows, {sec:.0f} s")
-            np.savez_compressed(f, **res)
+            C.savez_atomic(f, **res)
         # per held-out scene: choose on the inner objective, refit on the four training scenes, predict test rows
         for T in folds:
             if all(C.has_q(f"lstm_{arm}", T, s) for s in (C.SEEDS if seed is None else [seed])):
@@ -208,7 +208,7 @@ def smoke():
     t0 = time.perf_counter()
     data = C.scene_rows()
     tr_rows = pd.concat([data["hotel"].sample(200, random_state=0), data["zara1"].sample(200, random_state=0)])
-    ev_rows = data["zara2"].sample(200, random_state=0)
+    ev_rows = C.non_test(data, "zara2", 200)
     tk = {s: C.Tracks(s) for s in ("hotel", "zara1", "zara2")}
     Xa, Ya = build(data["hotel"].sample(200, random_state=0), tk["hotel"])
     Xb, Yb = build(data["zara1"].sample(200, random_state=0), tk["zara1"])

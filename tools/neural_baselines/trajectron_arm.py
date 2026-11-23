@@ -35,7 +35,7 @@ from tools.neural_baselines import common as C
 from tools.neural_baselines import traj_aug
 
 TDIR = Path(os.environ.get("TRAJECTRON_DIR", C.ROOT.parent / "third_party/Trajectron-plus-plus")).resolve()
-N_SAMPLES = 2000
+N_SAMPLES = 2000 if not C.DRY else 100                 # NB_DRY plumbing runs only: fewer samples
 TS_CHUNK, S_CHUNK = 4, 500                          # prediction batching (memory only; same samples model)
 PH = 12
 STD = {"PEDESTRIAN": {"position": {"x": {"mean": 0, "std": 1}, "y": {"mean": 0, "std": 1}},
@@ -219,12 +219,13 @@ def load_model(md, epoch, env, device="cpu"):
     return tr, hp
 
 
-def predict_rows(tr, hp, env, rows, scene_name, tracks, n_samples=N_SAMPLES, seed=0):
-    """Samples of the world position at +2.0 s for each row: [n, n_samples, 2]."""
+def predict_rows(tr, hp, env, rows, scene_name, tracks, n_samples=N_SAMPLES, seed=0, steps=(C.H_STEP,)):
+    """Samples of the world position at the given future steps (default step 5 = +2.0 s) for each row:
+    [n, n_samples, 2] for one step, [n, n_samples, len(steps), 2] for several."""
     import torch
     torch.manual_seed(seed); np.random.seed(seed)
     by_name = {sc.name: sc for sc in env.scenes}
-    out = np.full((len(rows), n_samples, 2), np.nan)
+    out = np.full((len(rows), n_samples, len(steps), 2), np.nan)
     rows = rows.reset_index(drop=True)
     rows["_s"] = np.round(rows["t"] / C.DT).astype(int)
     for ep, g in rows.groupby("episode"):
@@ -251,8 +252,37 @@ def predict_rows(tr, hp, env, rows, scene_name, tracks, n_samples=N_SAMPLES, see
             node = [n for n in pred.get(r._s, {}) if n.id == nid]
             if not node:
                 raise SystemExit(f"no Trajectron++ prediction for {scene_name} ep {ep} step {r._s} node {nid}")
-            out[i] = pred[r._s][node[0]][0, :, C.H_STEP - 1, :]
-    return out
+            out[i] = pred[r._s][node[0]][0][:, [k - 1 for k in steps], :]
+    return out[:, :, 0] if len(steps) == 1 else out
+
+
+def gate_env(scenes_rows, tracks):
+    """Non-augmented env holding the episodes of the given {scene: rows}."""
+    scs = [make_scene(tracks[s].P[ep], tracks[s].agents[ep], f"{s}_{ep}")[0]
+           for s, r in scenes_rows.items() for ep in sorted(r.episode.unique())]
+    return build_env(scs)
+
+
+def frame_and_gate(tr, hp, data, tracks, scenes, name, n=150, n_samples=200):
+    """Plumbing gate (plan, Checks 5) on rows of training scenes that are not LOSO5 test rows: +2.0 s median error
+    of the sample median vs constant velocity, and the frame check (current position -> predicted step 1)."""
+    gr = {s: C.non_test(data, s, n) for s in scenes}
+    env = gate_env(gr, tracks)
+    tr.set_environment(env)
+    pts, step1, walk = [], [], []
+    for s, r in gr.items():
+        S = predict_rows(tr, hp, env, r, s, tracks[s], n_samples=n_samples, steps=(1, C.H_STEP))
+        cur = np.stack([tracks[s].P[e][int(round(t / C.DT)), tracks[s].aidx[e][a]]
+                        for e, t, a in zip(r.episode, r.t, r.agent_id)])
+        prev = np.stack([tracks[s].P[e][int(round(t / C.DT)) - 1, tracks[s].aidx[e][a]]
+                         for e, t, a in zip(r.episode, r.t, r.agent_id)])
+        step1.append(np.linalg.norm(np.median(S[:, :, 0], axis=1) - cur, axis=1))
+        walk.append(np.linalg.norm(cur - prev, axis=1))
+        pts.append(np.median(C.to_residual(r, S[:, :, 1]), axis=1))
+    print(f"[frame {name}] median distance current -> predicted step 1: {np.median(np.concatenate(step1)):.3f} m "
+          f"(last observed step {np.median(np.concatenate(walk)):.3f} m)", flush=True)
+    rows = pd.concat(list(gr.values()), ignore_index=True)
+    return C.gate(name, rows, np.concatenate(pts))
 
 
 def predict(fold, epochs, same=None, hist=5, device="cpu"):
@@ -262,16 +292,23 @@ def predict(fold, epochs, same=None, hist=5, device="cpu"):
     if all(C.has_q(arm, fold, s) for s in seeds):
         return
     data = C.scene_rows(); C.check_rows(data, verbose=False)
-    te = C.test_rows(data, fold)
     _imports()                                     # dill needs Trajectron++'s modules to unpickle the env
     with open(data_dir() / f"{tag}_test.pkl", "rb") as f:
         env = dill.load(f, encoding="latin1")
     tr, hp = load_model(model_dir(tag), epochs, env, device)
+    tracks = {s: C.Tracks(s) for s in C.SCENES}
+    train = [s for s in C.SCENES if s != fold]
+    if not frame_and_gate(tr, hp, data, tracks, train[:2], f"trajectron {tag}", n=150 if not C.DRY else 15):   # before test rows
+        with open(C.WORK / "skipped.txt", "a") as fh:
+            fh.write(f"{arm}: FAILED plumbing gate (fold {fold})\n")
+        return
+    tr.set_environment(env)
+    te = C.test_rows(data, fold)
     t0 = time.perf_counter()
-    S = predict_rows(tr, hp, env, te, fold, C.Tracks(fold))
+    S = predict_rows(tr, hp, env, te, fold, tracks[fold])
     Q = C.quantiles_from_samples(C.to_residual(te, S))
     for s in seeds:
-        C.save_q(arm, fold, s, Q, te)
+        C.save_q(arm, fold, s, Q, te, epochs)
     print(f"[trajectron predict {tag}] {len(te)} rows x {N_SAMPLES} samples in {time.perf_counter() - t0:.0f} s", flush=True)
 
 
@@ -293,7 +330,7 @@ def smoke():
     with open(out / "smoke_h5_eval.pkl", "wb") as f:
         dill.dump(build_env(scenes[:1]), f, protocol=dill.HIGHEST_PROTOCOL)
     data = C.scene_rows()
-    rows = data["zara2"].sample(200, random_state=0)
+    rows = C.non_test(data, "zara2", 200)
     eps = sorted(rows.episode.unique())
     with open(out / "smoke_h5_test.pkl", "wb") as f:
         dill.dump(build_env([make_scene(tk["zara2"].P[e], tk["zara2"].agents[e], f"zara2_{e}")[0] for e in eps]), f,
@@ -320,7 +357,9 @@ def smoke():
     S = predict_rows(tr, hp, env, rows, "zara2", tk["zara2"], n_samples=50)
     Q = C.quantiles_from_samples(C.to_residual(rows.reset_index(drop=True), S))
     print(f"smoke: predict {len(rows)} rows x 50 samples in {time.perf_counter() - t2:.1f} s; samples {S.shape}, "
-          f"Q {Q.shape}, finite {bool(np.isfinite(Q).all())}; max_hl {hp['maximum_history_length']}. No score computed.")
+          f"Q {Q.shape}, finite {bool(np.isfinite(Q).all())}; max_hl {hp['maximum_history_length']}", flush=True)
+    frame_and_gate(tr, hp, data, tk, ["zara2"], "trajectron smoke (Zara2 rows outside the test set)", n=60, n_samples=50)
+    print("smoke: no test row touched.")
 
 
 def main():

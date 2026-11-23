@@ -219,12 +219,44 @@ def run_checks(data=None, tracks=None):
 
 
 # ------------------------------------------------------------------------------------------- outputs
-def save_q(arm, test, seed, Q, rows):
-    """Raw quantile array of one arm for one (held-out scene, seed): results/neural_baselines/q/<arm>_<scene>_s<seed>.npz"""
+def savez_atomic(path, **arrays):
+    """np.savez_compressed to a temporary file, then rename: a run stopped by `timeout` never leaves half a file."""
+    path = Path(path); tmp = path.with_name(path.stem + ".tmp.npz")
+    np.savez_compressed(tmp, **arrays)
+    os.replace(tmp, path)
+
+
+def save_q(arm, test, seed, Q, rows, epochs=-1):
+    """Raw quantile array of one arm for one (held-out scene, seed): results/neural_baselines/q/<arm>_<scene>_s<seed>.npz.
+    `epochs` is the training length (-1 when the arm chooses it by inner validation, as the LSTM does); the scorer
+    refuses an arm whose folds were trained for different lengths."""
     d = WORK / "q"; d.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(d / f"{arm}_{test}_s{seed}.npz", Q=Q, person=rows["person"].to_numpy().astype(str),
-                        episode=rows["episode"].to_numpy(), t=rows["t"].to_numpy(),
-                        agent_id=rows["agent_id"].to_numpy())
+    savez_atomic(d / f"{arm}_{test}_s{seed}.npz", Q=Q, person=rows["person"].to_numpy().astype(str),
+                 episode=rows["episode"].to_numpy(), t=rows["t"].to_numpy(),
+                 agent_id=rows["agent_id"].to_numpy(), epochs=np.array(epochs))
+
+
+def non_test(data, scene, n, seed=0):
+    """n rows of a scene that are NOT among its LOSO5 test rows (for smokes and plumbing gates)."""
+    te = set(test_rows(data, scene).person + "@" + test_rows(data, scene).t.astype(str))
+    d = data[scene]
+    keep = ~(d.person + "@" + d.t.astype(str)).isin(te)
+    return d[keep].sample(min(n, int(keep.sum())), random_state=seed).reset_index(drop=True)
+
+
+def gate(name, rows, point_dd, factor=2.0):
+    """Plumbing gate, fixed in the plan: on training-scene rows, the arm's +2.0 s median error must be within
+    `factor` x constant velocity's median error (|ddx, ddy|). A frame or step bug gives errors of metres."""
+    Y = rows[["ddx", "ddy"]].to_numpy(float)
+    e_arm = float(np.median(np.linalg.norm(point_dd - Y, axis=1))); e_cv = float(np.median(np.linalg.norm(Y, axis=1)))
+    ok = e_arm <= factor * e_cv
+    msg = (f"[gate {name}] training rows {len(rows)}: median +2.0 s error {e_arm:.3f} m vs constant velocity "
+           f"{e_cv:.3f} m -> {'pass' if ok else 'FAIL (arm recorded as failed, not scored)'}")
+    print(msg, flush=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+    with open(WORK / "gates.log", "a", encoding="utf-8") as f:
+        f.write(msg + "\n")
+    return ok
 
 
 def has_q(arm, test, seed):

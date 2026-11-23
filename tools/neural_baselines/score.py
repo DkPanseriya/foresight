@@ -21,6 +21,20 @@ SAME_ARMS = ["lstm_same", "trajectron_same", "eqmotion_cp_same"]
 SECONDARY = ["trajectron_all_h7", "eqmotion_cpplain_all"]
 REFS = ["lgbm_tuned_all", "lgbm_all", "cv_band"]
 METRICS = ("joint90", "is90", "err", "width90")
+AUTHORS_EPOCHS = {"trajectron": 100, "eqmotion": 60}          # fewer -> named, and a TabPFN win counts as a tie
+
+
+def epochs_of(arm):
+    """Training length of an arm, the same in every file, else stop (-1 = chosen by inner validation)."""
+    e = {int(np.load(C.WORK / "q" / f"{arm}_{sc}_s{k}.npz")["epochs"]) for sc in C.SCENES for k in C.SEEDS}
+    if len(e) != 1:
+        raise SystemExit(f"CHECK FAILED: {arm} has files trained for different lengths {sorted(e)}")
+    return e.pop()
+
+
+def reduced(arm, ep):
+    base = next((v for k, v in AUTHORS_EPOCHS.items() if arm.startswith(k)), None)
+    return base is not None and ep < base
 
 
 def complete(arm):
@@ -82,15 +96,22 @@ def main():
     S = pd.DataFrame(summ); S.to_csv(out / "neural_baselines.csv", index=False)
     P = S[(S.scope == "pooled") & (S.metric == "is90")].set_index("comparison")
     print(P.round(3).to_string())
-    print("\nVERDICT (docs/BASELINES_NEURAL.md rule; only complete arms):")
+    eps = {a: epochs_of(a) for a in done}
+    print("\ntraining length per arm (-1 = chosen by inner validation):", eps)
+    print("VERDICT (docs/BASELINES_NEURAL.md rule; only complete arms):")
+    if "trajectron_all" not in done:
+        print("  Names: Trajectron++ is not complete; no sentence may say 'Trajectron++' or 'the standard "
+              "uncertainty-aware predictor'.")
     for group, names in (("A, all rows", ALL_ARMS), ("B, same 1,500 rows", SAME_ARMS)):
         got = [a for a in names if a in done]
         for a in got:
             r = P.loc[f"tabpfn - {a}"]
-            print(f"  {group}: {sentence(a, r.lo, r.hi)}: {r['diff']:+.3f} [{r.lo:+.3f}, {r.hi:+.3f}]")
+            tag = f" (at {eps[a]} of the authors' {AUTHORS_EPOCHS[a.split('_')[0]]} epochs)" if reduced(a, eps[a]) else ""
+            print(f"  {group}: {sentence(a, r.lo, r.hi)}{tag}: {r['diff']:+.3f} [{r.lo:+.3f}, {r.hi:+.3f}]")
         if got:
             above = [a for a in got if P.loc[f"tabpfn - {a}", "lo"] > 0]
-            below = [a for a in got if P.loc[f"tabpfn - {a}", "hi"] < 0]
+            # a TabPFN win over an arm trained for fewer epochs than its authors' counts as a tie in the summary
+            below = [a for a in got if P.loc[f"tabpfn - {a}", "hi"] < 0 and not reduced(a, eps[a])]
             if above:
                 print(f"  {group} summary: a standard neural predictor is better than TabPFN: {above}")
             elif len(below) == len(got):

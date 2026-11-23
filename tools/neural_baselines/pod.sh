@@ -16,6 +16,8 @@ cd "$ROOT"
 TP="${THIRD_PARTY:-$ROOT/../third_party}"
 export TRAJECTRON_DIR="$TP/Trajectron-plus-plus" EQMOTION_DIR="$TP/EqMotion"
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
+# about eleven processes share the pod's CPUs (5 Trajectron++ folds with 2 loaders each, lane 2): 2 threads each
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}" MKL_NUM_THREADS="${MKL_NUM_THREADS:-2}"
 TRAJ_REPO=https://github.com/StanfordASL/Trajectron-plus-plus.git
 TRAJ_COMMIT=1031c7bd1a444273af378c1ec1dcca907ba59830     # master, 11 Mar 2023 (MIT)
 EQ_REPO=https://github.com/MediaBrain-SJTU/EqMotion.git

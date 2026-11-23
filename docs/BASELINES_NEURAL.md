@@ -112,6 +112,7 @@
 
 - **Repository:** github.com/MediaBrain-SJTU/EqMotion, commit `5aec2e0b61c511fa93a24138dd90da59a089084b` (21 Jun 2023), MIT licence.
   - Its model class `eth_ucy.model_t.EqMotion` is imported. `patches/eqmotion.patch` only makes the head count a setting.
+  - The README recommends Python 3.7, PyTorch 1.8 and CUDA 11.1. Its model code ran unchanged on torch 2.15 (CPU) tonight; the template's torch is used.
 - **What the released ETH/UCY code does, and why it cannot be used as is:**
   - it has 20 heads trained with a best-of-20 loss, so it is not a point forecast;
   - it keeps the checkpoint with the best **test** loss each epoch;
@@ -137,9 +138,24 @@
 1. The test rows and persons equal `results/loso5_rows.csv` in all five scenes and all three seeds, and the stored constant-velocity error equals |Y| of these rows (max |diff| < 1e-9). Run by every arm before training and again by the scorer.
 2. `to_residual` of the true position reproduces ddx, ddy (< 1e-9 m).
 3. Every row's window has all 6 observed points, and future step 5 equals the row's true position (< 1e-9 m).
-4. Each saved quantile file has the test rows' persons in order, shape [1,500, 2, 5], finite values.
+4. Each saved quantile file has the test rows' persons in order, shape [1,500, 2, 5], finite values, and the training length it was made with. The scorer refuses an arm whose folds differ in training length.
+5. **Plumbing gate (third-party arms), before any test row is read.** The round trip in check 2 tests the mapping on the truth only, so a wrapper bug (wrong frame, wrong future step) would otherwise reach the test rows unnoticed. The gate:
+   - **Rows:** the arm's +2.0 s point on training-scene rows that are not LOSO5 test rows.
+     - Trajectron++: 150 rows from each of the first two training scenes of the fold, with the sample median as the point.
+     - EqMotion: the out-of-fold pair-model points on the fold's four training scenes, the same predictions that calibrate it.
+   - **Pass:** the median error is at most 2.0 × constant velocity's median error on the same rows.
+   - **Fail:** the arm is recorded in `skipped.txt` as failed and is not scored for that fold, so it cannot complete.
+   - **Frame check:** the median distance from the current position to the predicted step 1 is printed next to the last observed step.
+   - Our LSTM predicts the residual directly and is checked by its own inner validation, so it has no gate.
 
 Checks 1–3 passed tonight on all five scenes (`python -m tools.neural_baselines.common`): mapping round trip ≤ 2.0e-15 m, step 5 = truth exactly. One track with a hole (Univ) was found and is handled (protocol item 10 and arm b).
+
+The gate and the frame check ran tonight on CPU smoke models, using Zara2 rows that are not test rows:
+- **EqMotion**, 20 epochs on 300 windows: step 1 at 0.349 m against a last observed step of 0.376 m; error 0.203 m against constant velocity 0.203 m; pass.
+- **Trajectron++**, 1 epoch: step 1 at 0.119 m against 0.277 m; error 1.27 m against 0.20 m; **fail**.
+  - Direction was right (median cosine 0.70 between the predicted and the last observed step), but the displacement was too short: an under-trained model.
+  - The same smoke at 12 epochs: step 1 at 0.278 m against 0.277 m; error 0.227 m against 0.203 m; pass.
+  - So the frame and the step are right, and the gate stops a badly trained arm as intended.
 
 ## Comparison
 
@@ -209,6 +225,12 @@ CPU facts measured tonight (4 threads, laptop):
 - **EqMotion:** the largest of 60, 30, 15 epochs such that the LSTM's projected minutes + 2.0 × (pair and refit windows × epochs × measured seconds per epoch per 1,000 windows) ≤ the lane limit. The 2.0 is an assumed slowdown of five concurrent processes.
 - The `same` arms use the same epoch counts as their `all` arms.
 - No new arm starts after B − 10 minutes. An arm still running then is stopped by `timeout`, and counts as not run (complete arms only). Its finished pair models and folds stay on disk, so a later session resumes it.
+  - All files are written to a temporary name and then renamed, so a stopped run never leaves half a file.
+- **The first plan is kept.** The epoch counts of the first `run` are stored in `results/neural_baselines/plan.json`, and every later `run` reuses them whatever budget it is given. So an arm is never resumed with a different epoch count.
+  - `NB_REPLAN=1` overrides this; `plan.json` then records `replanned: true` and the result section must say so.
+  - Each quantile file stores its training length, and the scorer refuses an arm with mixed lengths.
+- If a third-party model was skipped at setup, or its timing fails in `smoke`, its timing is recorded as null and its arms are planned at 0 epochs (skipped). The other arms still run.
+- **Threads:** every process runs with 2 threads (`OMP_NUM_THREADS`), because about eleven processes share the pod's CPUs.
 
 **Session length.**
 - One hour (`run 45` after about 15 min of setup and smoke): priorities 1 and 2 are realistic **if** the pod measures ≤ about 15 s per Trajectron++ epoch with five folds in parallel. EqMotion at 15–30 epochs only if it is fast.
@@ -246,20 +268,30 @@ So a reader can place TabPFN next to published tables (minADE and minFDE at 12 f
    - Prediction now runs in chunks of 4 timesteps and 500 samples. That changes memory only, not the model: the samples are independent draws.
 9. **Pod CPU count.** Five Trajectron++ processes with 2 data workers each plus lane 2 assume at least 12 vCPUs. Fewer cores slow both lanes, and the smoke timing then captures it.
 10. **Dependencies.** `dill`, `orjson`, `tensorboardX`, `seaborn` install from PyPI on the template; `ncls` is not needed. The authors' own `requirements.txt` (TensorFlow 1.14 and others) is deliberately not installed.
+    - The scoring and LSTM modules import without LightGBM, CatBoost or TabPFN (checked tonight).
+    - Both patches apply to pristine checkouts of the pinned commits with LF line endings (checked tonight with `git apply --check`).
+11. **The gate's factor 2.0** is a judgement, not a measurement. An honestly weak but correct arm, for example Trajectron++ "same" with about 6,000 windows, could fail it; it would then be reported as failed, not as beaten.
 
 ## Disclosure
 
-Before this doc was committed:
+Before this doc was first committed (`c1fda61`), and in the amendment that followed it the same evening (before any pod session; no neural model has been scored), only the following ran:
 - **Data checks** (no model): test rows, persons, mapping round trip and windows, all five scenes.
 - **Unit tests** with synthetic data.
-- **CPU smokes on training scenes only**, printing shapes and times and no score:
-  - LSTM: 400 Hotel and Zara1 windows, 1 epoch, predicting 200 Zara2 windows;
-  - EqMotion: 300 windows, 1 epoch;
-  - Trajectron++: 6 Hotel and Zara1 episodes, 1 epoch at batch 64, then 200 Zara2 rows × 50 samples.
-- **Plumbing dry runs** (`NB_DRY`, output in a scratch folder, deleted):
-  - the LSTM and EqMotion arms end to end, with every scene cut to 300 random rows, 2–4 Adam steps or 1 epoch, and 50 stand-in rows per scene drawn with `random_state 99` (not the LOSO5 test rows);
-  - one Trajectron++ fold exported, trained 1 epoch on CPU and predicted on 50 stand-in rows.
-  - The LSTM dry run printed its inner-validation objective on those 300-row subsamples (values around 2.8, from a model trained for 4 Adam steps). No quantile from any neural model has been compared with any LOSO5 test row.
+- **CPU smokes on training scenes only**, printing shapes, times, the frame check and the gate. Their evaluation rows are rows of a training scene that are not LOSO5 test rows (Zara2 rows outside its 1,500 test rows).
+  - LSTM: 400 Hotel and Zara1 windows, 1 epoch, predicting 200 Zara2 windows.
+  - EqMotion: 300 windows, 1 and 20 epochs.
+  - Trajectron++: 6 Hotel and Zara1 episodes, 1 epoch at batch 64 (and once 12 epochs), predicting 200 Zara2 rows × 50 samples.
+- **Plumbing dry runs** (`NB_DRY`, output in a scratch folder, deleted afterwards). Every scene was cut to 300 random rows, and 50 stand-in rows per scene were drawn with `random_state 99` (not the LOSO5 test rows).
+  - The LSTM and EqMotion arms end to end, with 2–4 Adam steps or 1 epoch.
+  - Trajectron++: one fold exported and trained 1 epoch on CPU. One unchunked prediction of 50 rows × 2,000 samples grew past 12 GB and was stopped. The chunked prediction then ran on 20 rows × 600 samples.
+  - Trajectron++ "same" and the 8-point history: export, 1 epoch and the gate (which failed, as expected for 1 epoch) on 200 snippets.
+  - The timing and planning code (`budget time --quick`, `plan`) on CPU.
+  - The LSTM dry run printed its inner-validation objective on the 300-row subsamples (values around 2.8, from a model trained for 4 Adam steps).
+- **Scorer with no neural arm.** `score.py` ran once with an empty quantile folder. It recomputed only TabPFN minus the stored references and reproduced the published pooled values:
+  - `lgbm_tuned_all` +0.007 [−0.009, +0.023];
+  - `lgbm_all` −0.008 [−0.024, +0.008];
+  - `cv_band` −0.365 [−0.405, −0.328].
+- No quantile from any neural model has been compared with any LOSO5 test row.
 - **Timing pilot:** none on a GPU.
 
 ## Pod runbook

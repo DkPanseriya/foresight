@@ -34,6 +34,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import torch
 
 from tools.neural_baselines import common as C
@@ -84,7 +85,8 @@ def _forward(model, loc, num):
 
 
 def train_predict(L, F, N, evals, epochs, device, seed=0):
-    """Train on (L, F, N) for `epochs` epochs; return the ego's world position at +2.0 s for each eval (loc, num)."""
+    """Train on (L, F, N) for `epochs` epochs; return the ego's predicted world trajectory [n, 12, 2] for each eval
+    (loc, num); step 5 (index 4) is +2.0 s."""
     torch.manual_seed(seed); np.random.seed(seed)
     model = _model(device)
     opt = torch.optim.Adam(model.parameters(), lr=CFG["lr"], weight_decay=CFG["weight_decay"])
@@ -106,7 +108,7 @@ def train_predict(L, F, N, evals, epochs, device, seed=0):
     with torch.no_grad():
         for Le, Ne in evals:
             ps = [_forward(model, torch.from_numpy(Le[i:i + 2048]).to(device),
-                           torch.from_numpy(Ne[i:i + 2048]).to(device))[:, C.H_STEP - 1].cpu().numpy()
+                           torch.from_numpy(Ne[i:i + 2048]).to(device)).cpu().numpy()
                   for i in range(0, len(Le), 2048)]
             outs.append(np.concatenate(ps))
     return outs, sec
@@ -138,7 +140,7 @@ def run_arm(arm, epochs, device, folds, stage="both", shard=0, nshards=1):
             L = np.concatenate([B[s][0] for s in tr]); F = np.concatenate([B[s][1] for s in tr])
             N = np.concatenate([B[s][2] for s in tr])
             (pa, pb), sec = train_predict(L, F, N, [(B[A][0], B[A][2]), (B[Bs][0], B[Bs][2])], epochs, device)
-            np.savez_compressed(f, **{A: pa, Bs: pb})
+            C.savez_atomic(f, **{A: pa[:, C.H_STEP - 1], Bs: pb[:, C.H_STEP - 1]})
             log(f"[eqmotion {arm} {tag}] pair {A},{Bs}: {len(L)} windows, {epochs} epochs, {sec:.0f} s")
         for T in (folds[shard::nshards] if stage != "pairs" else []):
             arm_names = (f"eqmotion_cp_{arm}", f"eqmotion_cpplain_{arm}")
@@ -152,6 +154,13 @@ def run_arm(arm, epochs, device, folds, stage="both", shard=0, nshards=1):
                 res.append(pool[V][["ddx", "ddy"]].to_numpy(float) - C.to_residual(pool[V], pt))
                 spd.append(pool[V]["speed"].to_numpy(float)); lab += [V] * len(pt)
             res, spd = np.concatenate(res), np.concatenate(spd)
+            # plumbing gate (plan, Checks 5): out-of-fold +2.0 s error on the training scenes vs constant velocity
+            Yv = np.concatenate([pool[V][["ddx", "ddy"]].to_numpy(float) for V in train])
+            vrows = pd.concat([pool[V] for V in train], ignore_index=True)
+            if not C.gate(f"eqmotion {arm} {tag} fold {T}", vrows, Yv - res):
+                with open(C.WORK / "skipped.txt", "a") as fh:
+                    fh.write(f"eqmotion_{arm}: FAILED plumbing gate (fold {T}, {tag})\n")
+                continue
             w = CP.scene_weights(lab)
             cal, cal_plain = CP.fit(res, spd, w), CP.fit(res, spd, w, edges=())
             L = np.concatenate([B[s][0] for s in train]); F = np.concatenate([B[s][1] for s in train])
@@ -159,10 +168,10 @@ def run_arm(arm, epochs, device, folds, stage="both", shard=0, nshards=1):
             te = C.test_rows(data, T)
             Lte, _, Nte = build(te, tracks[T])                       # test futures are never passed to the model
             (pt,), sec = train_predict(L, F, N, [(Lte, Nte)], epochs, device)
-            point = C.to_residual(te, pt); sp = te["speed"].to_numpy(float)
+            point = C.to_residual(te, pt[:, C.H_STEP - 1]); sp = te["speed"].to_numpy(float)
             for s in (C.SEEDS if seed is None else [seed]):
-                C.save_q(f"eqmotion_cp_{arm}", T, s, CP.apply(point, sp, cal), te)
-                C.save_q(f"eqmotion_cpplain_{arm}", T, s, CP.apply(point, sp, cal_plain), te)
+                C.save_q(f"eqmotion_cp_{arm}", T, s, CP.apply(point, sp, cal), te, epochs)
+                C.save_q(f"eqmotion_cpplain_{arm}", T, s, CP.apply(point, sp, cal_plain), te, epochs)
             with open(C.WORK / f"eqmotion_{arm}_cal.jsonl", "a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"test": T, "seed": tag, "epochs": epochs, "cal_rows": int(len(res)),
                                      "bins": np.round(cal["bins"], 4).tolist(), "train_windows": int(len(L)),
@@ -171,22 +180,28 @@ def run_arm(arm, epochs, device, folds, stage="both", shard=0, nshards=1):
     log(f"[eqmotion {arm}] done in {(time.perf_counter() - t_arm) / 60:.1f} min")
 
 
-def smoke():
-    """CPU, training scenes only: 300 Hotel + Zara1 windows, 1 epoch, predict 200 Zara2 rows; shapes and times only."""
+def smoke(epochs=1):
+    """CPU, training scenes only: 300 Hotel + Zara1 windows, a few epochs, predict 200 Zara2 rows that are not
+    LOSO5 test rows; shapes, times and the frame check only."""
     torch.set_num_threads(4)
     t0 = time.perf_counter()
     data = C.scene_rows()
     tk = {s: C.Tracks(s) for s in ("hotel", "zara1", "zara2")}
     parts = [build(data[s].sample(150, random_state=0), tk[s]) for s in ("hotel", "zara1")]
     L, F, N = (np.concatenate([p[i] for p in parts]) for i in range(3))
-    ev = data["zara2"].sample(200, random_state=0)
+    ev = C.non_test(data, "zara2", 200)
     Le, _, Ne = build(ev, tk["zara2"])
     print(f"smoke: export {time.perf_counter() - t0:.1f} s; loc {L.shape}, fut {F.shape} (NaN {np.isnan(F).mean():.3f}), "
           f"agents per window {np.bincount(N).tolist()}", flush=True)
-    (pt,), sec = train_predict(L, F, N, [(Le, Ne)], 1, "cpu")
-    point = C.to_residual(ev, pt)
-    print(f"smoke: 1 epoch ({len(L) // CFG['batch']} steps) in {sec:.1f} s on CPU; point {point.shape}, finite "
-          f"{bool(np.isfinite(point).all())}; total {time.perf_counter() - t0:.1f} s. No score computed.")
+    (pt,), sec = train_predict(L, F, N, [(Le, Ne)], epochs, "cpu")
+    point = C.to_residual(ev, pt[:, C.H_STEP - 1])
+    step1 = np.median(np.linalg.norm(pt[:, 0] - Le[:, 0, -1], axis=1))
+    walk = np.median(np.linalg.norm(Le[:, 0, -1] - Le[:, 0, -2], axis=1))
+    print(f"smoke: {epochs} epoch(s) ({len(L) // CFG['batch']} steps each) in {sec:.1f} s on CPU; point {point.shape}, "
+          f"finite {bool(np.isfinite(point).all())}; frame check: median distance current -> predicted step 1 "
+          f"{step1:.3f} m (last observed step {walk:.3f} m)")
+    C.gate("eqmotion smoke (Zara2 rows outside the test set)", ev, point)
+    print(f"smoke: total {time.perf_counter() - t0:.1f} s. No test row touched.")
 
 
 def main():
@@ -201,7 +216,7 @@ def main():
     ap.add_argument("--nshards", type=int, default=1)
     a = ap.parse_args()
     if a.cmd == "smoke":
-        smoke()
+        smoke(a.epochs if a.epochs != 60 else 1)
     else:
         run_arm(a.arm, a.epochs, a.device, a.folds, a.stage, a.shard, a.nshards)
 
