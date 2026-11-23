@@ -642,7 +642,7 @@ if (PRED) {
     fill.renderOrder = 2; scene.add(fill, edge, mark); fill.visible = edge.visible = mark.visible = false;
     v.pred = { fill, edge, mark, rows };
   }
-  document.getElementById('sub').textContent = VIDEO ? VIDEO_SUB : document.getElementById('sub').textContent + ' · held-out episode (never trained on)';
+  document.getElementById('sub').textContent = VIDEO ? (PRED.note || VIDEO_SUB) : document.getElementById('sub').textContent + ' · held-out episode (never trained on)';
 }
 function drawPred(v, f) {
   const p = v.pred; let r = null;
