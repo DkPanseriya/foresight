@@ -213,6 +213,13 @@ python run_closed.py --sim crowd --planners risk_lgbm --seeds --risk-bank data/c
 python run_closed.py --sim crowd --planners risk_lgbm --seeds --risk-bank data/crowd_h123 --bank-exclude-regime erratic --lgbm-jobs 7
 python tools/planner_v2_run.py --phase confirm --lambdas 0.1 0.25 0.5 1 2          # v2 arms (sum, outer, step 0.5, margin 0.1) + baselines
 python tools/planner_v2_compare.py --phase confirm --risk-form sum --out results/planner_v2/confirm
+# Amendment 1 (replaces the two lines above for the confirmatory run):
+python tools/planner_v2_run.py --phase confirm  --lambdas 0.1 0.25 0.5 1 2 --arms amend                 # 5 arms + baselines, 3 crowds, 40 seeds
+python tools/planner_v2_run.py --phase noswitch --lambdas 0.1 0.25 0.5 1 2 --arms amend --crowds t5 g2  # second condition, 20 seeds
+python run_closed.py --sim crowd --planners risk_lgbm --seeds --risk-bank data/crowd_cross_t2_h123 --lgbm-jobs 6   # full-bank LightGBM (no-switch)
+python tools/planner_v2_amend.py --cond switch   --out results/planner_v2/confirm  --fig
+python tools/planner_v2_amend.py --cond noswitch --out results/planner_v2/noswitch --fig
+python tools/planner_v2_calib.py                                                     # offline table A1.7
 ```
 
 ## Amendment 1: the test redesigned (written after the pilot, pilot seeds only, before any confirmatory seed)
@@ -222,7 +229,7 @@ python tools/planner_v2_compare.py --phase confirm --risk-form sum --out results
 **What the pilot showed.**
 - The old rule (`curve_compare.py`, matched safety, 2 s, both axes, every point) cannot pass here, even with perfect information. On the pilot, the oracle failed gate 1 in all three crowds, and so did the three nearby variants (section "Passability").
 - Two things block it: the control's fastest dial sits 0.11–2.43 s above the time floor, and the oracle's curve collapses to one point on the gap axis.
-- Yet the per-point picture is large: in T5 the oracle ran 21.5 s with 20% collision crowds where the control has 80% near the same time; in G2, 0% against roughly 55%.
+- Yet the per-point picture is large: in T5 the oracle ran 21.5 s with 20% collision crowds where the control, interpolated to the same time, has about 55%; in G2, 0% at 21.9 s against about 60% (`results/planner_v2/pilot_outer_points.csv`).
 - A rule that cannot pass with perfect forecasts measures nothing. **The old rule is withdrawn.** Changing it now is legitimate because no confirmatory seed has run.
 
 ### A1.1 Primary statistic: collision-crowd rate at matched time
@@ -308,6 +315,13 @@ Pinball loss (mean over the 11 levels and both axes; lower is better) / 90% inte
 - **Timing:** fit on 2,000 frozen-context rows 12.6 s; **38 s per episode**, 411 ms per plan (72 query rows, 11 quantile levels); 28.2 s to goal, 2 moving-collision steps (one episode, no meaning).
 - 411 ms per plan is above the 0.4 s replan period. The simulation runs in virtual time, so this does not change behaviour here, but a deployment on this CPU would be too slow (as `RESULTS.md` found for the old planner).
 - The split arm (`risk_tabpfn_split`) also refits a TabPFN scene model every 2 s; it was not smoke-tested. A full TabPFN set (2 arms × 5 λ × 3 crowds × 40 seeds) would take about 600 episodes × 40–80 s of CPU, roughly 1–2 hours on 15 processes if TabPFN's own threads are capped; not run here.
+
+### A1.8b Dry run before launch (bug check only, pilot seeds)
+- The two new arms ran on the three pilot blocks at the five λ (`*pv2oa-*`), and every v2 arm ran one no-switch smoke episode on seed 8099 in the T5 and G2 configs (`*pv2-smoke-ns-*`). No crash.
+- `tools/planner_v2_amend.py --cond pilot` produced all four comparisons, the Holm column, the secondary and the figures (`results/planner_v2/amend_pilot_D.csv`; pilot figures not kept).
+- The scene model was active: 10.8 refits per episode on 237 rows on average (`scene_refits`, `scene_rows_mean`, now in every result row), and `risk_lgbm_split` differs from `risk_lgbm` on 83% of (seed, λ) pairs. The adaptive band's offset updated in every crowd (at least 1,712 scored rows per episode).
+- Runtime (14 processes): adaptive band 15.5 s, LightGBM with scene rows 78.6 s per episode.
+- Nothing was changed by the dry run except logging. Pilot numbers carry no weight.
 
 ### A1.9 Deviations from the parent session's brief
 

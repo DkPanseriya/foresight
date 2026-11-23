@@ -40,7 +40,7 @@ LAMBDAS = (0.1, 0.25, 0.5, 1.0, 2.0)
 COND = {   # tag, crowds -> seed range
     "switch": ("pv2c", {"t5": (8100, 8139), "g1": (8200, 8239), "g2": (8300, 8339)}),
     "noswitch": ("pv2n", {"t5": (8400, 8419), "g2": (8500, 8519)}),
-    "pilot": ("pv2[po]", {"t5": (8000, 8004), "g1": (8010, 8014), "g2": (8020, 8024)}),
+    "pilot": ("pv2[po]*", {"t5": (8000, 8004), "g1": (8010, 8014), "g2": (8020, 8024)}),
 }
 FAMILY = ("t5", "g2")
 LABEL = {"risk_cvband": "fixed band (control)", "risk_cvband_adapt": "adaptive band", "risk_lgbm": "LightGBM frozen",
@@ -119,7 +119,7 @@ def holm(p, level=0.025):
     return out
 
 
-def figure(pts_all, base_all, cond, out_dir):
+def figure(pts_all, base_all, cond, out_dir, src="<out>"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -143,7 +143,7 @@ def figure(pts_all, base_all, cond, out_dir):
         ax.set_title(f"Planner v2, {c.upper()}, {cond}: time against collisions (one point per lambda)", fontsize=9)
         ax.legend(fontsize=7, frameon=False)
         ax.grid(alpha=0.2)
-        fig.text(0.01, 0.01, f"Source: results/planner_v2/*_{cond}_{c}_points.csv; grey dotted = old baselines",
+        fig.text(0.01, 0.01, f"Source: results/planner_v2/{src}_points.csv (crowd {c}); grey dotted = old baselines",
                  fontsize=6, color="#777777")
         fig.tight_layout()
         f = out_dir / f"fig_planner_v2_{cond}_{c}.png"
@@ -195,14 +195,14 @@ def main():
     print("\n=== D = control's collision rate at A's time - A's rate (positive = safer at the same speed)")
     cols = ["crowd", "arm", "n_seeds", "n_points", "n_dropped", "D", "D_lo", "D_hi", "p", "empty_draws", "holm_pass",
             "PASS", "D_gap", "D_gap_lo", "D_gap_hi", "T_mc", "T_mc_lo", "T_mc_hi"]
-    print(R[cols].round(3).to_string(index=False))
+    print(R[cols].round(3).to_string(index=False).replace("-inf", "-inf (an empty draw)"))
     if a.out:
         R[cols].to_csv(f"{a.out}_D.csv", index=False)
         pd.concat(pts_all.values()).to_csv(f"{a.out}_points.csv", index=False)
         if base_all:
             pd.concat([b.assign(crowd=c) for c, b in base_all.items()]).to_csv(f"{a.out}_baselines.csv", index=False)
     if a.fig:
-        for f in figure(pts_all, base_all, a.cond, ROOT / "media"):
+        for f in figure(pts_all, base_all, a.cond, ROOT / "media", Path(a.out).name if a.out else "<out>"):
             print("wrote", f)
     return 0
 

@@ -154,6 +154,7 @@ class Predictor:
         self.scene = self.kind.endswith("_split")               # frozen bank model + scene model (amendment 1)
         self.scene_base = self.kind.replace("risk_", "").replace("_split", "")
         self.cur = None                                         # model in force (frozen, or frozen + scene)
+        self.scene_n, self.scene_rows = 0, []                   # scene-model refits this episode and their row counts
         if self.kind == "risk_cvband_adapt":                    # band + online conformal offset, batch rule (T5)
             self.offset, self.rule, self.eta_b, self.alpha, self.eta = True, "batch", 0.05, 0.2, 0.02
         if self.kind == "risk_oracle":
@@ -238,6 +239,8 @@ class Predictor:
             self.last_fit, self.n_rec, self.n_live = t_now, int(len(rec)), int(len(rec))
             self.cur = (self.frozen_model if len(rec) < SPLIT_THIN
                         else AvgQuantiles(self.frozen_model, self._scene_fit(rec)))
+            if len(rec) >= SPLIT_THIN:
+                self.scene_n += 1; self.scene_rows.append(len(rec))
         if self.kind in ("risk_cvband", "risk_cvband_adapt"):
             Q = np.broadcast_to(self.band, (N, H, 2, K)).copy()
             if self.offset:
@@ -275,6 +278,7 @@ class Predictor:
             self.model = self.frozen_model
         if getattr(self, "risk", False):
             self.cur = self.frozen_model                        # planner v2: the scene model starts empty
+            self.scene_n, self.scene_rows = 0, []
 
     def _update_offset(self, t, live):
         """Score every stored prediction whose outcome is known by t against observed labels; d moves per row."""
@@ -632,6 +636,8 @@ def run_episode(pred, seed, args, log=False):
            "risk_mean": float(np.mean(risk_chosen)) if risk_chosen else np.nan,
            "risk_floor_mean": float(np.nanmean(risk_floor)) if risk_floor and np.isfinite(risk_floor).any() else np.nan,
            "risk_sat_rate": risk_sat / max(n_plans, 1) if pred.risk else np.nan,
+           "scene_refits": pred.scene_n if getattr(pred, "scene", False) else np.nan,
+           "scene_rows_mean": float(np.mean(pred.scene_rows)) if getattr(pred, "scene", False) and pred.scene_rows else np.nan,
            **pred.offset_stats(),
            **pred.inloop_stats(hist, obst_df, meta, seed,
                                (args.duration / 2 if getattr(args, "switch_t", None) is None else args.switch_t)
