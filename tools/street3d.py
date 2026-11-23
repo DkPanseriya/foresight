@@ -204,6 +204,7 @@ def main():
     ap.add_argument("--from-page", help="reuse the episode (and its predictions) inlined in a page built earlier, or a .json")
     ap.add_argument("--story", action="store_true", help="add the robot-centred callouts and shot list (tools/street3d_story.py)")
     ap.add_argument("--story-start", type=float, default=1.0, help="with --story: scene second the video starts at")
+    ap.add_argument("--story-end", type=float, default=None, help="with --story: scene second the video ends at")
     a = ap.parse_args()
     if a.from_page:
         data = load_page_data(a.from_page)
@@ -224,7 +225,7 @@ def main():
     if a.story:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from street3d_story import story
-        data["story"] = story(data, start=a.story_start)
+        data["story"] = story(data, start=a.story_start, end=a.story_end)
         print(f"story: {len(data['story']['callouts'])} callouts found, {len(data['story']['show'])} about the robot or its route; "
               f"scenario {data['story']['length']:.1f} s in the video")
     html = TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", json.dumps(data, separators=(",", ":")))

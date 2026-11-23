@@ -226,6 +226,8 @@
 </div>
 <script type="application/json" id="data">__DATA__</script>
 <script type="module">
+// Street 3D page by Nooshin Pourkamali (MIT licence, origin/nooshin/dev). On darshak/core: story callouts
+// (tools/street3d_story.py) with a visibility gate, robot-centred shots, ?video&sceneonly, frame log.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -580,7 +582,7 @@ function robot() {
 }
 
 // static scenery that can hide an agent from the camera (buildings, walls, trees, lamp posts)
-const STATIC_OCC = scene.children.filter(o => o.isMesh && o.castShadow);
+const STATIC_OCC = []; scene.traverse(o => { if (o.isMesh && o.castShadow) STATIC_OCC.push(o); });   // (groups included)
 const agents = D.agents.map(a => {
   const v = a.type === 'car' ? car(a.id, a.len, a.wid) : a.type === 'cyclist' ? cyclist(a.id) : a.type === 'robot' ? robot() : person(a.id);
   v.data = a; v.dist = cumulative(a); scene.add(v.g); v.g.visible = false;
@@ -658,7 +660,7 @@ function drawPred(v, f) {
     p.edge.geometry.attributes.position.needsUpdate = true; p.edge.geometry.computeBoundingSphere();
     const rp = robotV.g.position, d = Math.hypot(v.g.position.x - rp.x, v.g.position.z - rp.z);
     const k = v.data.type === 'car' || v.data.id === videoFocusId ? 1 : d <= 6 ? 1 : Math.max(0.15, 1 - (d - 6) / 3);
-    const boost = curShot === 'crowd' && d <= 4 ? 1.8 : 1;   // crowd shot: ranges around the robot stand out
+    const boost = (curShot === 'crowd' || curShot === 'crowd_high') && d <= 4 ? 1.8 : 1;   // crowd shot: ranges around the robot stand out
     p.fill.material.opacity = Math.min(0.62, p.st.op * k * boost); p.edge.material.opacity = Math.min(1, 0.75 * k * boost);
     p.mark.position.set(r[10], z(r[11]) + 0.03, -r[11]); p.mark.visible = k > 0.5;
     return;
@@ -1377,6 +1379,9 @@ function sceneCam(sp, T, dt) {
     nx = 0.8 * nx - 0.35; nz = 0.8 * nz + 0.25; const nn = Math.hypot(nx, nz); nx /= nn; nz /= nn;   // a little from the west, like the follow shot
     const Hd = Math.max(9, 5 + 0.95 * sep);
     pos = tg.clone().add(new THREE.Vector3(nx * Hd, 0.78 * Hd, nz * Hd));
+  } else if (sp.shot === 'crowd_high') {                 // the same crowd from higher up and the east, to cut to
+    const ang = Math.atan2(8.2, 5.5) + 0.02 * (sp.t - sp.t0), rad = 7.5;
+    tg = robotV.g.position.clone().add(new THREE.Vector3(0, 1.0, 0)); pos = tg.clone().add(new THREE.Vector3(rad * Math.cos(ang), 10.5, rad * Math.sin(ang)));
   } else if (sp.shot === 'crowd' || sp.shot === 'pair') {   // close and low, slowly circling the robot
     const ang = Math.atan2(8.2, -5.5) - 0.025 * (sp.t - sp.t0), rad = 8.6;
     tg = robotV.g.position.clone().add(new THREE.Vector3(0, 1.6, 0)); pos = tg.clone().add(new THREE.Vector3(rad * Math.cos(ang), 6.6, rad * Math.sin(ang)));
@@ -1418,6 +1423,7 @@ function gateCues() {
     cueLog.push({ id: v.cue.id, agent: v.data.id, inFrame: s.inFrame, occluded: s.occluded, el: v.eventLabel.element });
   }
 }
+window.__debug = { agentSeen, STATIC_OCC, byId, camera, controls, THREE };   // inspection (tests of the visibility rule)
 window.__frameLog = () => ({ T: +videoT.toFixed(3), t: +t.toFixed(2), shot: curShot, focus: videoFocusId,
   cues: cueLog.map(c => ({ id: c.id, agent: c.agent, inFrame: c.inFrame, occluded: c.occluded,
                            shown: +c.el.style.opacity > 0.05 && c.el.style.visibility !== 'hidden' })) });

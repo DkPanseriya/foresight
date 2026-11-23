@@ -13,8 +13,11 @@ module reads the exported episode (tools/street3d.py `export`, the JSON the page
        swerve        a cyclist more than 0.6 m out of its bike lane
        robot_door    the robot holds inside the Café door (simulator mode wait_door)
        robot_kerb    the robot holds at the kerb before the zebra (mode wait)
-       robot_yields  the robot is nearly stopped (< 0.3 m/s) for >= 0.6 s with a person within 1.2 m (shown
-                     for at least 1.5 s; dropped inside a robot_crowd window, whose card says it already)
+       robot_yields  the robot is nearly stopped (< 0.3 m/s) for >= 0.6 s with a person's body within 0.5 m of
+                     its body (shown for at least 1.5 s; dropped when it meets a robot_crowd window, whose card says
+                     it already, and where it overlaps a contact)
+       robot_contact a person's body overlaps the robot's (the simulator's collision test); shown for at
+                     least 1.5 s, never dropped
        robot_crowd   four or more people within 3 m of the robot for >= 2 s (gaps under 1.6 s bridged),
                      reaching five at least once
      A person's stop is shown for at most 3 s from the moment they stand still, a hard brake for at least
@@ -174,20 +177,28 @@ def detect(D):
             add(kind, 0, k0, min(k1, k0 + int(3 / dt)) if kind == "robot_kerb" else k1, held_until=round(k1 * dt, 2))
     peds = [i for i, a in A.items() if a["type"] == "pedestrian"]
     P = np.stack([np.c_[S[i]["x"], S[i]["y"]] for i in peds], axis=1)       # [n, people, 2]
-    dist = np.hypot(*(P - rp[:, None, :]).transpose(2, 0, 1))              # [n, people]
-    near = np.nanmin(np.where(np.isfinite(dist), dist, np.inf), axis=1)
+    dist = np.hypot(*(P - rp[:, None, :]).transpose(2, 0, 1))              # [n, people], centre to centre
+    rr = np.array([A[i]["r"] for i in peds]) + A[0]["r"]
+    gap = dist - rr[None, :]                                               # surface to surface
+    near = np.nanmin(np.where(np.isfinite(gap), gap, np.inf), axis=1)
     count3 = (np.nan_to_num(dist, nan=np.inf) < 3.0).sum(axis=1)
     moving_mode = np.isin(ra, [act_id.get("walk", -9), act_id.get("cross", -9)])
-    yields = moving_mode & (R["v"] < 0.3) & (near < 1.2) & (np.arange(n) * dt > 5.0)
+    yields = moving_mode & (R["v"] < 0.3) & (near < 0.5) & (np.arange(n) * dt > 5.0)
     for k0, k1 in _merge(_runs(yields, int(0.6 / dt)), int(0.6 / dt)):
-        add("robot_yields", 0, k0, k1, nearest_m=round(float(np.min(near[k0:k1])), 1))
+        add("robot_yields", 0, k0, k1, nearest_m=round(float(max(0.0, np.min(near[k0:k1]))), 1))
+    # contact: someone's body overlaps the robot's (the simulator's collision test for two circles).
+    # The scripted robot only slows and stops; people walking past can still touch it. Never hidden.
+    for k0, k1 in _merge(_runs(near < 0.0, 1), int(0.6 / dt)):
+        add("robot_contact", 0, k0, max(k1, k0 + int(1.5 / dt)), overlap_m=round(float(-np.min(near[k0:k1])), 2))
     for k0, k1 in _merge(_runs(count3 >= 4, int(2 / dt)), int(1.6 / dt)):
         if count3[k0:k1].max() < 5:
             continue
         add("robot_crowd", 0, k0, k1, max_people=int(count3[k0:k1].max()))
-    # inside a crowd the crowd card already says it; elsewhere a give-way card stays up for at least 1.5 s
+    # during (or just before) a crowd the crowd card already says it; elsewhere a give-way card stays up 1.5 s
     crowds = [(c["k0"], c["k1"]) for c in out if c["kind"] == "robot_crowd"]
-    out = [c for c in out if not (c["kind"] == "robot_yields" and any(a <= c["k0"] and c["k1"] <= b for a, b in crowds))]
+    out = [c for c in out if not (c["kind"] == "robot_yields" and any(a < c["k1"] + int(1.5 / dt) and c["k0"] < b for a, b in crowds))]
+    contacts = [(c["k0"], c["k1"]) for c in out if c["kind"] == "robot_contact"]
+    out = [c for c in out if not (c["kind"] == "robot_yields" and any(a < c["k1"] and c["k0"] < b for a, b in contacts))]
     for c in out:
         if c["kind"] == "robot_yields":
             c["k1"] = min(n - 1, max(c["k1"], c["k0"] + int(1.5 / dt)))
@@ -210,7 +221,10 @@ def _words(c):
     if k == "robot_kerb":
         return "Robot waits at the kerb", "It crosses only when traffic is far enough away or stopped."
     if k == "robot_yields":
-        return "Robot gives way", f"Someone is {c['nearest_m']:.1f} m away; the robot slows to a stop until there is room."
+        return "Robot gives way", f"Someone is within {max(c['nearest_m'], 0.1):.1f} m of it; the robot slows to a stop until there is room."
+    if k == "robot_contact":
+        return ("Contact: someone brushes the robot",
+                "This robot only slows and stops by a distance rule; it does not read the ranges, so people still touch it.")
     if k == "robot_crowd":
         return f"Robot in a crowd: up to {c['max_people']} people within 3 m", "Every one of them gets a 2 s range around them."
     who = {"sudden_stop": "A person stops suddenly" if c.get("activity") == "stop" else "A person stops to check their phone",
@@ -238,7 +252,9 @@ def _words(c):
 def plan(D, callouts, start=0.0, end=None, follow_speed=2.0, wait_speed=3.0):
     """Shot list for video mode: dicts {t0, t1, speed, shot, focus} in scene seconds. shot is robot
     (close on the robot), pair (the focus agent and the robot in one frame), crowd (close, circling the
-    robot) or follow (behind the robot, sped up)."""
+    robot), crowd_high (the same crowd from higher up and the other side, to cut to) or follow (behind
+    the robot, sped up). Crowd stretches longer than about 6.5 s of video alternate crowd and crowd_high;
+    no segment is shorter than 1 s of video."""
     dt = D["dt"]
     T = (D["n"] - 1) * dt if end is None else end
     rob = next(a for a in D["agents"] if a["id"] == 0)
@@ -284,11 +300,26 @@ def plan(D, callouts, start=0.0, end=None, follow_speed=2.0, wait_speed=3.0):
         speed = 1
         if shot == "crowd" and np.nanmean(rv[int(t0 / dt):int(t1 / dt)]) < 0.2:
             speed = 1.5                                       # a crowd around a robot that stands still: a little faster
-        segs.append(dict(t0=round(t0, 2), t1=round(t1, 2), speed=speed, shot=shot, focus=int(focus)))
+        if shot == "crowd" and (t1 - t0) / speed > 6.5:       # long crowd stretch: change angle every ~5 s of video
+            parts = int(np.ceil((t1 - t0) / speed / 5.5))
+            cuts = np.linspace(t0, t1, parts + 1)
+            for j in range(parts):
+                segs.append(dict(t0=round(cuts[j], 2), t1=round(cuts[j + 1], 2), speed=speed,
+                                 shot="crowd" if j % 2 == 0 else "crowd_high", focus=0))
+        else:
+            segs.append(dict(t0=round(t0, 2), t1=round(t1, 2), speed=speed, shot=shot, focus=int(focus)))
         t = t1
     if T - t > 0.05:
         segs += _gap(t, T, kerb, follow_speed, wait_speed)
-    return segs
+    out = []                                                  # nothing shorter than 1 s of video: fold it into a neighbour
+    for g in segs:
+        if out and (g["t1"] - g["t0"]) / g["speed"] < 1.0:
+            out[-1]["t1"] = g["t1"]
+            continue
+        if out and (out[-1]["t1"] - out[-1]["t0"]) / out[-1]["speed"] < 1.0:
+            g = dict(g, t0=out[-1]["t0"]); out.pop()
+        out.append(g)
+    return out
 
 
 def _gap(a, b, kerb, fs, ws):

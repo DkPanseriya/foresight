@@ -10,8 +10,9 @@ Scenario (foresight/domains/street.py, opt-in event, defaults untouched):
     while the robot, on its scripted route from the Café, arrives at the north kerb (about 26-28 s).
     When the cars stop, both sides cross: the robot meets the group head-on on the zebra and slows or
     stops by its distance rule (it does not read the ranges). Rush hour at 40 s fills the Station side.
-    The seed is chosen by `--search`: among seeds 0..N-1 of this config, the one where the most group
-    members come within 2 m of the robot while it is on the zebra (ties: the earliest crossing).
+    The seed is chosen by `--search`: among seeds 0..N-1 of this config with no robot contact (the
+    simulator's collision flag) while the robot is on the zebra, the one where the most group members
+    come within 2 m of the robot there (ties: the earliest crossing).
 
 Ranges (`--predict`):
     api          TabPFN on the hosted API (foresight.core.models, tabpfn-client), core f4 features at
@@ -73,32 +74,37 @@ def meta_of(cfg, eps):
 
 
 def crossing_score(tr, meta):
-    """(group members within 2 m of the robot while it is on the zebra, time the robot starts crossing)."""
+    """(group members within 2 m of the robot while it is on the zebra, time the robot starts crossing,
+    robot contact steps while on the zebra, robot contact steps in the whole episode)."""
     em = meta
     grp = next((e for e in em["events"] if e["name"] == "group_at_crossing"), None)
     if grp is None:
-        return 0, None
+        return 0, None, 0, 0
     ids = [int(x) for x in grp["note"].split(": ")[1].split(",")]
     r = tr[tr.agent_id == 0].set_index("t")
     on = r[(r.activity == "cross")]
+    contacts = int(r.collided.sum())
     if on.empty:
-        return 0, None
+        return 0, None, 0, contacts
     near = set()
     for t, row in on.iterrows():
         g = tr[(tr.t == t) & tr.agent_id.isin(ids)]
         near |= set(g.agent_id[np.hypot(g.x - row.x, g.y - row.y) < 2.0])
-    return len(near), float(on.index.min())
+    return len(near), float(on.index.min()), int(on.collided.sum()), contacts
 
 
 def search(n):
     rows = []
     for seed in range(n):
         tr, ob, me = S.simulate(seed, CROWD)
-        k, t0 = crossing_score(tr, me)
-        rows.append((seed, k, t0))
-        print(f"seed {seed:3d}: {k:2d} of the group within 2 m of the robot on the zebra; robot starts crossing at {t0}", flush=True)
-    best = max(rows, key=lambda r: (r[1], -(r[2] or 99)))
-    print(f"best: seed {best[0]} ({best[1]} people, crossing from {best[2]} s)")
+        k, t0, cz, call = crossing_score(tr, me)
+        rows.append((seed, k, t0, cz, call))
+        print(f"seed {seed:3d}: {k:2d} of the group within 2 m of the robot on the zebra; robot starts crossing at {t0}; "
+              f"robot contact steps on the zebra {cz}, whole episode {call}", flush=True)
+    ok = [r for r in rows if r[3] == 0] or rows                # no contact on the zebra: the group passes, not into it
+    best = max(ok, key=lambda r: (r[1], -(r[2] or 99)))
+    print(f"best: seed {best[0]} ({best[1]} people, crossing from {best[2]} s, contact steps on the zebra {best[3]}, "
+          f"whole episode {best[4]})")
     return best[0]
 
 
@@ -195,7 +201,8 @@ def predict_placeholder(val, q):
 
 
 def boxes(q, Q):
-    """World corners [n, 4, 2] of the per-axis 5-95% box in the agent frame (as experiments/demo.py on nooshin/dev)."""
+    """World corners [n, 4, 2] of the per-axis 5-95% box in the agent frame. Ported from Nooshin
+    Pourkamali's experiments/demo.py `boxes` (origin/nooshin/dev, MIT licence), without the rescaling."""
     c, s = np.cos(q.theta.to_numpy()), np.sin(q.theta.to_numpy())
     bx, by = q.px.to_numpy() + q.vx.to_numpy() * H, q.py.to_numpy() + q.vy.to_numpy() * H
     lo, hi = Q[:, :, 0], Q[:, :, 2]
@@ -221,8 +228,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     tracks, obstacles, em = S.simulate(a.seed, CROWD)
     meta = meta_of(CROWD, {"0": em})
-    k, tc = crossing_score(tracks, em)
-    print(f"seed {a.seed}: {k} group members within 2 m of the robot on the zebra; crossing from {tc} s", flush=True)
+    k, tc, cz, call = crossing_score(tracks, em)
+    print(f"seed {a.seed}: {k} group members within 2 m of the robot on the zebra; crossing from {tc} s; "
+          f"robot contact steps on the zebra {cz}, whole episode {call}", flush=True)
     import street3d as S3
     from street3d_story import story
     data = S3.export(tracks, meta, 0)
@@ -247,7 +255,7 @@ def main():
     rows.sort(key=lambda x: (x[0], x[1]))
     data["pred"] = dict(model=model, h=H, every=2, rows=rows, level=level, note=note,
                         coverage_val=round(float(inside_v.mean()), 3), coverage_episode=round(float(inside.mean()), 3), cost=cost)
-    data["story"] = story(data, start=25.0)                 # from the kerb wait: the crowd part of the episode
+    data["story"] = story(data, start=25.0, end=56.5)      # the kerb wait to the last ranges (queries end at 56 s)
     tag = "tabpfn" if a.predict == "api" else "placeholder"
     (OUT / f"crowd_{a.seed}_{tag}.json").write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     html = S3.TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", json.dumps(data, separators=(",", ":")))
