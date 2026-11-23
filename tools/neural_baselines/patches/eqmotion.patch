@@ -1,0 +1,37 @@
+diff --git a/eth_ucy/model_t.py b/eth_ucy/model_t.py
+index 4b73076..26168cf 100644
+--- a/eth_ucy/model_t.py
++++ b/eth_ucy/model_t.py
+@@ -1,3 +1,4 @@
++import os
+ import torch
+ from torch import nn
+ from eth_ucy.gcl_t import Feature_learning_layer
+@@ -56,8 +57,9 @@ class EqMotion(nn.Module):
+         for i in range(0, n_layers-1):
+             self.add_module("gcl_%d" % i, Feature_learning_layer(self.hidden_nf, self.hidden_nf, self.hidden_nf, in_channel, hid_channel, out_channel, edges_in_d=in_edge_nf, act_fn=act_fn, coords_weight=coords_weight, recurrent=recurrent, norm_diff=norm_diff, tanh=tanh, apply_reasoning=False,input_reasoning=True,category_num=category_num))
+ 
++        self.n_heads = int(os.environ.get("EQMOTION_HEADS", "20"))  # Foresight patch: 1 = deterministic
+         self.predict_head = []
+-        for i in range(20):
++        for i in range(self.n_heads):
+             self.add_module("head_%d" % i, Feature_learning_layer(self.hidden_nf, self.hidden_nf, self.hidden_nf, in_channel, hid_channel, out_channel, edges_in_d=in_edge_nf, act_fn=act_fn, coords_weight=coords_weight, recurrent=recurrent, norm_diff=norm_diff, tanh=tanh, apply_reasoning=False,input_reasoning=True,category_num=category_num))
+             self.predict_head.append(nn.Linear(hid_channel, out_channel, bias=False))
+         self.predict_head = nn.ModuleList(self.predict_head)
+@@ -166,14 +168,14 @@ class EqMotion(nn.Module):
+             cagegory_per_layer.append(category)
+ 
+         all_out = []
+-        for i in range(20):
++        for i in range(self.n_heads):
+             _, out, _ = self._modules["head_%d" % i](h, x, vel,valid_mask,valid_agent_mask,num_valid, edge_attr=edge_attr, category=category)
+             out_mean = torch.mean(torch.mean(out*valid_agent_mask,dim=-2,keepdim=True),dim=-3,keepdim=True) * (agent_num/num_valid[:,None,None,None])
+             out = self.predict_head[i]((out-out_mean).transpose(2,3)).transpose(2,3) + out_mean
+             all_out.append(out[:,:,None,:,:])
+ 
+         x = torch.cat(all_out,dim=2)
+-        x = x.view(batch_size,agent_num,20,self.out_channel,-1)
++        x = x.view(batch_size,agent_num,self.n_heads,self.out_channel,-1)
+ 
+         if self.apply_dct:
+             idct_m = idct_m[:,:,None,:,:]

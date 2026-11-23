@@ -1,0 +1,16 @@
+# Installed on top of the RunPod PyTorch template (its torch and CUDA are kept; never reinstall torch).
+# Foresight data path (tools/loso5.py imports run_offline -> foresight.core: sklearn, pandas, pyarrow)
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+pytest
+# Trajectron++ at the pinned commit, patched (patches/trajectron.patch); its own requirements.txt pins torch 1.4 /
+# Python 3.6 and is NOT installed. ncls is only needed for nuScenes (imported lazily by the patch).
+dill
+orjson
+tensorboardX
+seaborn
+matplotlib
+tqdm
