@@ -83,6 +83,17 @@ def secondary(d, a="risk_lgbm", b="risk_cvband", n_boot=2000, seed=0):
     return out
 
 
+MARGINS = {"gap": 0.158, "mc": 0.244}     # RESULTS.md amendment 2, exploratory matched-time margins
+
+
+def gate_rows(R, lams):
+    """Keep only the comparisons at these control dials (None = all, the rule)."""
+    if lams is None:
+        return R
+    dial = R.b.str.split(":").str[1].astype(float).round(6)
+    return R[dial.isin([round(x, 6) for x in lams])]
+
+
 def summarise(R):
     return bool(R.beats.all()), float(R.p.max())
 
@@ -95,6 +106,11 @@ def main():
     ap.add_argument("--no-context", action="store_true")
     ap.add_argument("--out", default=None, help="prefix for CSV outputs")
     ap.add_argument("--glob", default=None, help="file pattern with {c} for the crowd (default *<tag>-{c}-*)")
+    ap.add_argument("--lambdas", type=float, nargs="*", default=None, help="keep only these v2 dials (the rule's list)")
+    ap.add_argument("--gate-lambdas", type=float, nargs="*", default=None,
+                    help="judge the gates only at these control dials (an option for the approver, not the rule)")
+    ap.add_argument("--matched", default="time", choices=["time", "safety"],
+                    help="time = the rule; safety = curve_compare --matched safety (margins 0.158 m, 0.244), an option")
     ap.add_argument("--risk-form", default="sum", choices=["union", "sum"], help="v2 rows with this risk form only")
     a = ap.parse_args()
     pd.set_option("display.width", 220)
@@ -104,6 +120,9 @@ def main():
         pat = (a.glob or "*" + TAG[a.phase] + "-{c}-*").format(c=c)
         d, seeds = CC.load(pat, set(range(s0, s1 + 1)),
                            f"~(planner.str.startswith('risk_') & (risk_form != '{a.risk_form}'))")
+        if a.lambdas is not None:
+            keep = ~d.planner.isin(ARMS) | d.risk_lambda.round(6).isin([round(x, 6) for x in a.lambdas])
+            d = d[keep]
         fl = floor(d)
         print(f"\n=== {c}: {len(seeds)} common seeds; time floor mean {fl.mean():.2f} s "
               f"(range {fl.min():.2f}-{fl.max():.2f}, {len(fl)} seeds)")
@@ -112,12 +131,14 @@ def main():
         print(pts.round(3).to_string(index=False))
         present = set(d.planner)
         if {"risk_oracle", "risk_cvband"} <= present:
-            R, _ = CC.compare(d, "risk_oracle", "risk_cvband", n_boot=a.n_boot)
+            R, _ = CC.compare(d, "risk_oracle", "risk_cvband", n_boot=a.n_boot, matched=a.matched, margins=MARGINS)
+            R = gate_rows(R, a.gate_lambdas)
             gate1[c] = summarise(R)
             print("\ngate 1, oracle vs control (diff = control time - oracle time at matched safety, s):\n"
                   + R.round(3).to_string(index=False))
         if {"risk_lgbm", "risk_cvband"} <= present:
-            R, _ = CC.compare(d, "risk_lgbm", "risk_cvband", n_boot=a.n_boot)
+            R, _ = CC.compare(d, "risk_lgbm", "risk_cvband", n_boot=a.n_boot, matched=a.matched, margins=MARGINS)
+            R = gate_rows(R, a.gate_lambdas)
             gate2[c] = summarise(R)
             print("\ngate 2, lgbm vs control:\n" + R.round(3).to_string(index=False))
             Rr, _ = CC.compare(d, "risk_cvband", "risk_lgbm", n_boot=a.n_boot)
@@ -151,7 +172,14 @@ def main():
         if not s.get("pair"):
             print(f"secondary {c}: no lambda pair within {MATCH_S:g} s (closest {s['dt']:.2f} s): not computable")
     if ctx_all:
-        print("\ncontext (no claim):\n" + pd.DataFrame(ctx_all).round(3).to_string(index=False))
+        C = pd.DataFrame(ctx_all)
+        C["holm_pass"] = False
+        for _, g in C.groupby(["crowd", "a"]):                        # Holm across the baselines, as in T5
+            hp = holm(dict(zip(g.b, g.p)))
+            C.loc[g.index, "holm_pass"] = [hp[b] for b in g.b]
+        C["beats_holm"] = C.beats & C.holm_pass
+        ctx_all = C.to_dict("records")
+        print("\ncontext (no claim):\n" + C.round(3).to_string(index=False))
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         pd.concat(pts_all).to_csv(f"{a.out}_points.csv", index=False)

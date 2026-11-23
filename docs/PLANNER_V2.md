@@ -10,7 +10,7 @@
   - with true futures (the open-loop oracle) the same planner had 0% moving-collision crowds at every dial (`docs/EXPLORATORY_DIALS.md`).
 - Question here: once the planner uses the range's shape, does a learned forecast beat a non-learned one?
 
-## Design (code commits e4a3e83 and the commit of this page; final values after the pilot)
+## Design (code: e4a3e83, then 44bf96f for the sum form and the containing square chosen in the pilot)
 
 **Planner** (`foresight/core/planner.py::choose_risk`). `choose()` and `choose_vo()` are unchanged.
 - **Candidates:** `choose_vo`'s sampler. Stop, 5 speeds (0.2–1.0 m/s) × 16 directions round the full circle, plus the preferred velocity v_pref (top speed towards the goal, slowing inside 0.4 s of it). 82 candidates.
@@ -142,17 +142,16 @@ Also logged, no claim: seconds stopped, fallback rate, ms per plan, `risk_mean` 
 
 **Context (secondary, no claim):** each v2 arm against each old baseline curve (stop_go; cv m 0.2/0.4/0.6/0.8; reactive m 0.2/0.4/0.6/0.8; vo w 0.5/1/2), by the same rule, Holm across the four baselines as in T5. Reported for every arm and crowd. A v2 win over a baseline here is exploratory.
 
-**Passability (read before approving; the rule above is not softened here).**
-- The control's fastest dial sits at or near the floor in the pilot:
-  - λ 0.1: 20.4 s in T5 (floor 17.97 s), 17.9 s in G1 (floor 17.79 s), 20.0 s in G2 (floor 17.72 s);
-  - the oracle's fastest pilot points are 19.3 / 17.9 / 19.9 s.
-- So no arm can be more than 2 s faster than that control point, and "beats every point" fails there in every crowd, by construction. In G1 the control's λ 0.1 and 0.25 points are at the floor itself.
-- In the pilot, gate 1 failed in all three crowds for this reason (worst point: control λ 0.1, oracle 1.16 s faster in T5 [0.68, 1.64]; 0.04 s in G1), although the oracle was 3.7–10.8 s faster at matched safety at control λ 0.5–2 (T5, `results/planner_v2/pilot_outer_compare.txt`).
-- A second limit: the oracle's dial collapses. Above λ 0.5–1 every λ gives the same run (P is 0 or 1 for a delta), so its curve is one or two points, and control points safer than that point are "not comparable".
-- **As written, gates 1 and 2 are expected to fail in every crowd whatever the forecasts do.** The approver may keep the rule (then the result is the curves and the secondary, descriptive), or change it before any confirmatory seed runs. Options, none adopted here:
-  - (a) judge both gates only at control points whose λ is 0.5, 1 or 2;
-  - (b) make the deciding test safety at matched time: `curve_compare.py --matched safety` with `RESULTS.md`'s margins (0.158 m, 0.244), which does not hit the time floor;
-  - (c) promote the pre-declared secondary to the deciding test.
+**Passability (read before approving; the rule above is not softened here).** Checked on the pilot in the rule's own shape (five λ; `results/planner_v2/pilot_rule_compare.txt`).
+- **The time floor.** Headroom from the control's fastest dial (λ 0.1) to the floor: 2.43 s in T5 (20.4 against 17.97 s), 0.11 s in G1 (17.9 against 17.79 s), 2.28 s in G2 (20.0 against 17.72 s). The oracle's fastest pilot points are 19.3 / 17.9 / 19.9 s. So no arm can beat that control point by more than 2 s: impossible in G1, practically impossible in T5 and G2. In G1 the control's λ 0.1 and 0.25 points sit at the floor itself.
+- **The oracle's dial collapses.** Once P is 0 or 1 (a delta), every λ above 0.5–1 gives the same run, so the oracle's curve is one or two points. On the gap axis, the cautious control points (λ 0.5–2), which keep more clearance than that point, come out "not comparable" or have bootstrap resamples with no comparison, so they are not beaten even where the oracle is 3.7–10.8 s faster at matched collision rate (T5).
+- **Pilot result under the rule: gate 1 fails in all three crowds** (worst point control λ 0.1: oracle 1.16 s faster in T5 [0.68, 1.64], 0.04 s in G1). Gate 2 fails too (worst p 0.71 / 1.0 / 1.0).
+- **As written, gates 1 and 2 are expected to fail in every crowd whatever the forecasts do.** Three changes were checked on the same pilot data; **each also fails gate 1 in all three crowds**:
+  - (a) judge the gates only at control λ 0.5, 1 and 2 (`--gate-lambdas 0.5 1 2`, `pilot_opt_a_compare.txt`): G1 headroom at λ 0.5 is 1.3 s (19.1 against 17.79 s); in T5 and G2 the gap axis fails as above;
+  - (b) safety at matched time, `curve_compare.py --matched safety` with `RESULTS.md`'s margins 0.158 m and 0.244 (`--matched safety`, `pilot_opt_b_compare.txt`): the 0.244 collision margin cannot be met where the control is already below 24.4% (every G1 point at 0%; T5 at λ 0.5–2 at 20%), and the gap differences at the cautious points are small (−0.01 to +0.15 m);
+  - (c) promote the secondary: it picks the pair where the arms coincide, for example G1 λ 0.1 against λ 0.1 (dt 0.00 s, difference exactly 0).
+- **G1 separates nothing under any of these:** every arm has 0% collision crowds at the useful dials and the fastest points sit at the floor.
+- So this rule, and the three nearby variants, cannot answer the question on these crowds and dials. A decision is needed before any confirmatory seed runs: keep the rule and report the curves as description, or redesign the test (for example give the oracle a clearance dial, judge on the collision axis only, or drop G1). Nothing is changed here.
 
 **Wording** follows `docs/STORY.md` section 2: say what passed by its rule; never "safer" without the matched-time caveat; failed results stay in the record.
 
@@ -170,11 +169,11 @@ Five seeds per crowd: every number here is noisy (one crowd = 20 points of colli
 - The dial worked in T5 and G1, but the oracle touched people while moving in 2 of 5 G2 crowds at every λ ≥ 2 (21.7 s, 40%).
 - Saturation: in G2 the median allowed candidate had risk > 0.95 in up to 46% of the oracle's replans (`risk_sat_rate`). When every move looks certain to collide, λ · risk is the same for all of them and the robot drives v_pref.
 
-**Round 2: sum form, equal-area square** (`*pv2s-*`, λ 0.1–16).
+**Round 2: sum form, equal-area square** (`*pv2s-*`, λ 0.1–16; `results/planner_v2/pilot_sum_points.csv`).
 - The dial became smoother (T5 control 20.6 → 31.7 s over λ 0.25–4), but the G2 oracle still had 40% collision crowds.
-- Diagnosis on G2, oracle and control only, λ 1 and 4 (`*pv2x-g2-*`): the containing square (half-side 0.8 m) gives the oracle 0% (21.9 s, gap +0.22 m); the equal-area square gives 40% (21.2 s, +0.09 m). Steps every 0.25 s instead of 0.5 s did not help (25.5 s, 40%). A margin of 0.2 m with 0.25 s steps also reached 0% but took 25.0 s.
+- Diagnosis on G2, oracle and control only, λ 1 and 4 (`*pv2x-g2-*`, `results/planner_v2/pilot_g2_box_diagnosis.csv`): the containing square (half-side 0.8 m) gives the oracle 0% (21.9 s, gap +0.22 m); the equal-area square gives 40% (21.2 s, +0.09 m). Steps every 0.25 s instead of 0.5 s did not help (25.5 s, 40%). A margin of 0.2 m with 0.25 s steps also reached 0% but took 25.0 s.
 
-**Round 3, the design above: sum form, containing square** (`*pv2o-*`, λ 0.1–16; `results/planner_v2/pilot_outer_points.csv`, `pilot_outer_compare.txt`).
+**Round 3, the design above: sum form, containing square** (`*pv2o-*`, λ 0.1–16; `results/planner_v2/pilot_outer_points.csv`, `pilot_outer_compare.txt`; the rule's five λ only: `pilot_rule_compare.txt`).
 
 Mean time_capped s / moving-collision crowds / mean min_gap m / reached, at the chosen λ:
 
@@ -201,7 +200,7 @@ Baselines on the same pilot seeds (round 1; time / collision crowds / gap):
 **What the pilot shows (5 seeds, no claim):**
 - With true futures, planner v2 is fast and mostly clean: the oracle reaches near the floor (21.5 / 18.5 / 21.9 s) with 20% / 0% / 0% collision crowds. So the planner can use information.
 - With the fixed band or LightGBM, it buys safety with time, like the old planner. LightGBM and the band are close at every λ; the sign of their difference changes from λ to λ.
-- **Offline diagnostic** (no seeds; erratic rows of `data/crowd_cross_t2_h123`, which neither model saw; 20,000 rows; scratch script, not in the repo): at +2 s the band and LightGBM have the same pinball loss (0.297 vs 0.297). LightGBM is 18% narrower (1.48 vs 1.80 m) and covers less (42% vs 46% joint 5–95). At +1 and +3 s it is the same picture. After the switch, then, the learned forecast carries little extra information over the band. This is a prior for gate 2, not a result.
+- **Offline diagnostic** (no seeds; erratic rows of `data/crowd_cross_t2_h123`, which neither model saw; 20,000 rows; `tools/planner_v2_calib.py`): at +2 s the band and LightGBM have the same pinball loss (0.297 vs 0.297). LightGBM is 18% narrower (1.48 vs 1.80 m) and covers less (42% vs 46% joint 5–95). At +1 and +3 s it is the same picture. After the switch, then, the learned forecast carries little extra information over the band. This is a prior for gate 2, not a result.
 
 **Runtime per episode** (round 3 plus baselines, 15 processes at once on this CPU; `wall_s` in the result CSVs): risk_cvband 10.4 s, risk_lgbm 17.2 s (100 ms per plan, 22 LightGBM models), risk_oracle 6.7 s; cv 13.0 s, reactive 11.5 s, vo 6.7 s, stop_go 0.3 s. LightGBM fit once per bank: 171 s (G1 bank) and 273 s (crossing bank), 7 threads. Confirmatory estimate: 3 crowds × 20 seeds × (5 λ × 3 arms + 12 baselines) = 1,620 episodes, about 25–35 minutes on 15 processes.
 
