@@ -337,6 +337,8 @@ Pinball loss (mean over the 11 levels and both axes; lower is better) / 90% inte
 
 ## Results, Amendment 1 (confirmatory; analysed by the amended rule)
 
+**Order of events.** Amendment 1 committed at e0a7402; the pre-launch dry run and its doc note at 6fa95b6 (2026-11-23 18:24:10 +0100). The confirmatory and no-switch runs launched from 6fa95b6: the first run ids are `20261123-182420-pv2c-t5-risk-l0.1-a` and `20261123-182420-pv2n-t5-risk-l0.1-a` (laptop clock, Berlin time), 10 s after that commit. The results were committed at d5457be (21:10:36 +0100). The per-episode result CSVs (`results/closed/*pv2*`, without `robotfeat_*`) are committed with this section.
+
 **Run.**
 - **Switch condition:** seeds 8100–8139 (T5), 8200–8239 (G1), 8300–8339 (G2), 40 paired seeds per crowd. Five v2 arms × five λ, plus the 12 old baseline arms. Every seed switches into erratic at 5 s; the banks exclude erratic.
 - **No-switch condition (secondary):** seeds 8400–8419 (T5), 8500–8519 (G2); the five v2 arms × five λ; banks keep every regime.
@@ -406,11 +408,12 @@ D and T_mc are against the control, in collision-crowd share (0.278 = 27.8 point
 ### Verdicts (switch condition, by the rule fixed in A1.5)
 
 1. **Gate 1 passes in T5 and G2.** Oracle against control: D = +0.278 [+0.186, +0.389] in T5 and +0.387 [+0.249, +0.517] in G2; both survive Holm. **"Inside a planner that uses the range's shape, perfect forecasts buy safety at the same speed."** It also has more clearance at matched time (D_gap +0.13 m and +0.18 m, intervals above 0). In G1, outside the family, D = +0.108 [+0.032, +0.211].
-2. **Gate 2: a tie, as predicted offline.** LightGBM frozen against control: D = −0.012 [−0.087, +0.074] in T5 and +0.052 [−0.051, +0.133] in G2; no pass. **"A frozen learned forecast does not beat a fixed band when behaviour is new."**
-3. **Adapting to the scene did not turn into safety at the same speed**, learned or not:
-   - adaptive band: D = −0.008 [−0.046, +0.032] (T5), +0.002 [−0.045, +0.048] (G2);
-   - LightGBM with scene rows: D = +0.036 [−0.027, +0.110] (T5), +0.045 [−0.037, +0.124] (G2).
-   - **"Adapting the forecast to the scene (adaptive band; LightGBM with scene rows) did not turn into safety at the same speed."**
+2. **Gate 2: no pass, as predicted offline.** LightGBM frozen against control: D = −0.012 [−0.087, +0.074] in T5 and +0.052 [−0.051, +0.133] in G2. **"A frozen learned forecast does not beat a fixed band when behaviour is new."** This is a failure to pass, not a proof of equality: the intervals still allow up to 7 (T5) and 13 (G2) points fewer collision crowds.
+3. **The two adaptive forecasts did not pass:**
+   - adaptive band (this offset rule): D = −0.008 [−0.046, +0.032] (T5), +0.002 [−0.045, +0.048] (G2); the intervals allow up to 3 and 5 points;
+   - LightGBM with scene rows: D = +0.036 [−0.027, +0.110] (T5), +0.045 [−0.037, +0.124] (G2); the intervals allow up to 11 and 12 points.
+   - **"Adapting the forecast to the scene, with this offset rule or with LightGBM scene rows, did not turn into safety at the same speed."**
+   - **How much the offset moved** (switch condition, true values; see "Logging bug" below): final d 0.11 m in T5 (episode mean 0.05 m, range 0.05–0.25 m) and 0.13 m in G2 (mean 0.06 m), with 43% of 5–95% boxes missed against the 20% target. The band's 5–95% box at +2 s is 1.6 m along and 2.0 m across, so the offset widened it by at most about 10–25%. In G1 d stayed at −0.02 m. This tests this slow batch rule, not adaptation in general.
 - **Secondary, no verdict:** LightGBM with scene rows has slightly more clearance at matched time in T5 (D_gap +0.039 m [+0.002, +0.080]); nowhere else does a realistic arm's secondary interval exclude 0. The closest-time λ pair (LightGBM frozen against control) differs by 0 points in collision crowds in T5 and G1 (λ 0.25 and 0.1) and by +7.5 points [−10, +25] in G2 (λ 0.5).
 
 ### No-switch condition (secondary): behaviour the bank has seen
@@ -448,18 +451,20 @@ D and T_mc are against the control, in collision-crowd share (0.278 = 27.8 point
 
 **Reading (secondary condition):**
 - The oracle again buys safety at the same speed: D = +0.250 [+0.088, +0.386] (T5), +0.617 [+0.450, +0.745] (G2).
-- **LightGBM frozen still ties the band:** D = +0.000 [−0.106, +0.091] (T5) and +0.001 [−0.070, +0.085] (G2). This holds although, on behaviour the bank has seen, it forecasts clearly better offline (23% lower pinball loss at +2 s, table A1.7). So, inside this planner, a forecast that is better by that margin does not turn into fewer collisions at matched time, at 20 seeds.
-- The adaptive band and LightGBM with scene rows tie as well.
+- **LightGBM frozen does not pass either:** D = +0.000 [−0.106, +0.091] (T5) and +0.001 [−0.070, +0.085] (G2); the intervals allow up to 9 points.
+- What this does and does not show: offline, a LightGBM trained on a training split forecasts held-out calm and hurried rows 23% better than the band (pinball loss at +2 s, table A1.7). The loop used the full-bank model (668,816 rows, confirmed loaded in every `pv2n` LightGBM process), a third of its seeds start erratic, and the risk arms log no in-loop forecast scores. So the loop forecast was very likely better than the band here, but by how much was not measured in the loop.
+- The adaptive band and LightGBM with scene rows did not pass either (intervals up to 8 and 17 points).
 
 ### What this says, and its limits
 - **The planner uses information:** with perfect forecasts it has fewer collision crowds than the band at the same speed in both test crowds and both conditions: 28 and 39 points with the switch (T5, G2), 25 and 62 points without it. The withdrawn rule could not see this; the amended one can.
-- **The realistic forecasts we tested sit near the band, not near the oracle.** Their D are all within ±0.06, with intervals covering 0. Offline, after the switch, they are within about 4% of the band on pinball loss. The gap between any of them and perfect information is far larger than the gap between them.
+- **The realistic forecasts we tested sit near the band, not near the oracle.** Their D are all within ±0.07, with intervals covering 0 (upper ends up to +0.17). Offline, after the switch, they are within about 4% of the band on pinball loss. The gap between any of them and perfect information is far larger than the gap between them.
 - **Even a clearly better forecast (no-switch, 23% lower pinball loss) did not show up as safety here.** Possible reasons, not tested: the planner reads per-axis quantiles as independent and sums person-step overlaps, so sharper ranges change few choices; the 95% intervals of D span roughly ±0.04 to ±0.1 around each estimate at 20–40 seeds, which may be wider than what a 20% better range buys.
 - **Caveats:**
   - Simulated crowds only; open-loop oracle (the twin holds the current command); one CPU.
   - At λ 2 the robot often fails to reach the goal in G2 (control 72% reached), so those points measure time-outs.
-  - The adaptive band's offset stays small (mean final d 0.02 m), so it is close to the band by construction here.
+  - The adaptive band's offset moves slowly (final d 0.11–0.13 m after the switch, 43% misses against a 20% target), so this arm stays close to the band.
+  - **Logging bug (found while writing this, outcome columns unaffected):** `run_closed.py`'s `offset_stats()` returned its ten keys in a different order with the offset on than off, and result rows are appended to the CSV by position. In files where a non-offset arm wrote the header (all `pv2c`/`pv2n` group-a files), the adaptive arm's ten offset columns are shuffled: its real final d sits under `offset_miss`, its episode mean under `offset_eta`, its update count under `offset_miss_after_switch` and its miss rate under `offset_rule`. The block keeps its length and position, so time, collisions, gap, reached and λ are correct. The key order is fixed for future runs; the numbers above are read from the shifted columns. Earlier project runs that mixed offset and non-offset planners in one process could carry the same shuffle; T5's learned arms all carried the offset, so they were consistent.
   - For T_mc the bootstrap's set of comparable points varies from draw to draw, so a point estimate can sit outside its percentile interval (LightGBM frozen, G1); T_mc is secondary.
   - G1 was excluded from the family on pilot data (0% collisions for every arm). On the 40 confirmatory seeds the control does have some collision crowds there (2–18%).
 - **TabPFN:** not run (A1.8). This result says nothing about it. The TabPFN arms are wired for the same test; the question they would answer is whether a forecast that adapts better than these changes the matched-time collision rate at all, given that LightGBM's better in-distribution forecast did not.
-- **Wording** (`docs/STORY.md` section 2 style). Say: "With perfect forecasts, the new planner has 28–39 points fewer collision crowds at the same speed after behaviour changes. The learned and adaptive forecasts we tested do not move it off the fixed band." Never say: "LightGBM is useless", "forecasting does not matter", or anything about TabPFN.
+- **Wording** (`docs/STORY.md` section 2 style). Say: "With perfect forecasts, the new planner has 28–39 points fewer collision crowds at the same speed after behaviour changes. None of the learned or adaptive forecasts we tested passed against a fixed band; the intervals still allow gains of up to about 13 points." Never say: "LightGBM is useless", "forecasting does not matter", "no effect", or anything about TabPFN.

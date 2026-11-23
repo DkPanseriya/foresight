@@ -313,9 +313,11 @@ class Predictor:
 
     def offset_stats(self):
         if not self.offset:
-            return {"offset": False, "offset_alpha": -1.0, "offset_final": np.nan, "offset_updates": 0,
-                    "offset_mean": np.nan, "offset_miss": np.nan, "offset_miss_after_switch": np.nan,
-                    "offset_eta": np.nan, "offset_rule": "-", "offset_eta_b": np.nan}
+            # same key order as the offset-on branch below: result rows are appended to the CSV by position, so a
+            # different order shuffled the offset columns of offset-on rows in mixed files (found in planner v2)
+            return {"offset": False, "offset_alpha": -1.0, "offset_eta": np.nan, "offset_rule": "-",
+                    "offset_eta_b": np.nan, "offset_final": np.nan, "offset_updates": 0, "offset_mean": np.nan,
+                    "offset_miss": np.nan, "offset_miss_after_switch": np.nan}
         n = sum(h[2] for h in self.d_hist)
         return {"offset": True, "offset_alpha": self.alpha, "offset_eta": self.eta, "offset_rule": self.rule,
                 "offset_eta_b": self.eta_b if self.rule == "batch" else np.nan, "offset_final": self.d, "offset_updates": n,
