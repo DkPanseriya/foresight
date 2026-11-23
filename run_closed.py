@@ -208,7 +208,7 @@ class Predictor:
                 xy = pos.get((int(aid), 0.4))
                 if xy is not None:
                     short_pos[n] = xy
-        return ppl, P.interp_quantiles(Q, self.hz, P.RISK_STEPS), short_pos
+        return ppl, P.interp_quantiles(Q, self.hz, self.args.risk_steps), short_pos
 
     def reset(self):
         """Start of an episode: live and split models forget the last episode's scene."""
@@ -469,11 +469,12 @@ def run_episode(pred, seed, args, log=False):
                     ppl, Qs, short_pos = pred.risk_inputs(q, sim, cmd, dt, k * dt)
                 else:
                     ppl = {c: np.zeros(0) for c in ("px", "py", "vx", "vy", "theta")}
-                    Qs, short_pos = np.zeros((0, len(P.RISK_STEPS), 2, len(P.RISK_QS))), None
+                    Qs, short_pos = np.zeros((0, len(args.risk_steps), 2, len(P.RISK_QS))), None
                 tp1 = time.perf_counter()
                 cmd, info = P.choose_risk(p_robot, goal, ppl, Qs, lam=args.risk_lambda, max_speed=args.max_speed,
                                           margin=args.risk_margin, bounds=meta["bounds"], obstacles=obstacles,
-                                          short_pos=short_pos, form=args.risk_form)
+                                          short_pos=short_pos, form=args.risk_form, box=args.risk_box,
+                                          steps=args.risk_steps)
                 risk_chosen.append(info["risk"]); risk_floor.append(info["risk_min"])
                 risk_sat += int(info["risk_med"] > 0.95) if np.isfinite(info["risk_med"]) else 0
                 pr = q
@@ -641,7 +642,9 @@ def main():
     ap.add_argument("--risk-horizons", type=float, nargs="*", default=[1.0, 2.0, 3.0],
                     help="planner v2 predicted horizons (multiples of the 0.2 s step); 0.5/1.5/2.5 interpolated")
     ap.add_argument("--risk-margin", type=float, default=0.1, help="planner v2: extra radius of the robot's disc, m")
-    ap.add_argument("--risk-form", default="union", choices=["union", "sum"], help="planner v2 risk aggregation")
+    ap.add_argument("--risk-form", default="sum", choices=["union", "sum"], help="planner v2 risk aggregation")
+    ap.add_argument("--risk-box", default="outer", choices=["area", "outer"], help="planner v2: disc as equal-area or containing square")
+    ap.add_argument("--risk-step", type=float, default=0.5, help="planner v2: spacing of the risk steps up to 3 s")
     ap.add_argument("--lgbm-jobs", type=int, default=2, help="LightGBM threads (risk_lgbm)")
     ap.add_argument("--tag", default="", help="suffix for the run id (parallel runs)")
     ap.add_argument("--log", action="store_true")
@@ -654,6 +657,7 @@ def main():
 
     a.hz = tuple(a.horizons)
     a.risk_hz = tuple(a.risk_horizons)
+    a.risk_steps = tuple(np.round(np.arange(a.risk_step, 3.0 + 1e-9, a.risk_step), 6))
     bank_path = a.bank or f"data/{a.sim}"
 
     def load_bank(path, hz):
@@ -672,7 +676,7 @@ def main():
     risk_bank = None
     if risk_kinds:
         assert a.risk_bank, "planner v2 arms need --risk-bank (rows at --risk-horizons)"
-        assert max(P.RISK_STEPS) <= max(a.risk_hz) + 1e-9, "planner v2 steps go beyond the last risk horizon"
+        assert max(a.risk_steps) <= max(a.risk_hz) + 1e-9, "planner v2 steps go beyond the last risk horizon"
         assert all(abs(h / 0.2 - round(h / 0.2)) < 1e-9 for h in a.risk_hz), "risk horizons must be on the 0.2 s grid"
         if any(p != "risk_oracle" for p in risk_kinds):
             risk_bank = load_bank(a.risk_bank, a.risk_hz)
@@ -708,6 +712,7 @@ def main():
                     "features_version": F.FEATURES_VERSION, "goal_mode": a.goal_mode, "smooth": a.smooth}
             if kind in RISK_PLANNERS:                            # planner v2: its own dial, bank and horizons
                 res |= {"risk_lambda": a.risk_lambda, "risk_form": a.risk_form, "risk_margin": a.risk_margin,
+                        "risk_box": a.risk_box, "risk_step": a.risk_step,
                         "bank": a.risk_bank, "horizons": " ".join(f"{h:g}" for h in a.risk_hz),
                         "risk_qs": " ".join(f"{x:g}" for x in P.RISK_QS), "frozen_ctx": "-", "margin": a.risk_margin}
             else:

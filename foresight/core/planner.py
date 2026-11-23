@@ -278,7 +278,7 @@ def risk_candidates(max_speed=1.0, n_speeds=5, n_dirs=16, v_pref=None):
 
 
 def candidate_risk(p_robot, cands, people, Q, steps=RISK_STEPS, levels=RISK_QS, radius_robot=0.4,
-                   radius_person=0.3, margin=0.1, form="union"):
+                   radius_person=0.3, margin=0.1, form="sum", box="outer"):
     """Collision risk of each candidate velocity, held for every step.
 
     people: dict of arrays [N] px, py, vx, vy, theta (filtered state now). Q: [N, T, 2, K] residual quantiles at
@@ -286,7 +286,7 @@ def candidate_risk(p_robot, cands, people, Q, steps=RISK_STEPS, levels=RISK_QS, 
     the constant-velocity point p + v t plus the residual. P(person n inside the robot's disc at t) is read as the
     probability that the residual lies in a square, aligned with the person's frame, of the same area as the disc
     of radius R = radius_robot + radius_person + margin (half-side R sqrt(pi) / 2), centred on the robot's
-    position minus the constant-velocity point.
+    position minus the constant-velocity point. box "outer": the square that contains the disc (half-side R).
     form "union": risk = 1 - prod over people and steps of (1 - P); "sum": sum of P.
     Returns risk [C] and P [C, N, T]."""
     C, N, T = len(cands), len(people["px"]), len(steps)
@@ -301,7 +301,7 @@ def candidate_risk(p_robot, cands, people, Q, steps=RISK_STEPS, levels=RISK_QS, 
     dy = rob[:, None, :, 1] - (py[:, None] + vy[:, None] * st[None, :])[None]
     c, s = np.cos(th)[None, :, None], np.sin(th)[None, :, None]
     a, b = c * dx + s * dy, -s * dx + c * dy                                                 # person frame
-    half = (radius_robot + radius_person + margin) * np.sqrt(np.pi) / 2
+    half = (radius_robot + radius_person + margin) * (1.0 if box == "outer" else np.sqrt(np.pi) / 2)
     Q = np.asarray(Q, float)
     P = prob_in_box(a - half, a + half, b - half, b + half, Q[None, :, :, 0, :], Q[None, :, :, 1, :], levels)
     if form == "sum":
@@ -311,7 +311,7 @@ def candidate_risk(p_robot, cands, people, Q, steps=RISK_STEPS, levels=RISK_QS, 
 
 def choose_risk(p_robot, goal, people, Q, lam=1.0, max_speed=1.0, steps=RISK_STEPS, levels=RISK_QS,
                 radius_robot=0.4, radius_person=0.3, margin=0.1, bounds=None, obstacles=(), n_speeds=5, n_dirs=16,
-                short_h=0.4, short_pos=None, form="union"):
+                short_h=0.4, short_pos=None, form="sum", box="outer"):
     """Planner v2 (docs/PLANNER_V2.md): risk-weighted sampling over choose_vo's candidates.
 
         cost(v) = |v - v_pref| + lam * risk(v)
@@ -327,7 +327,8 @@ def choose_risk(p_robot, goal, people, Q, lam=1.0, max_speed=1.0, steps=RISK_STE
     dist = float(np.linalg.norm(g))
     v_pref = g / max(dist, 1e-9) * min(max_speed, dist / 0.4)
     cands = risk_candidates(max_speed, n_speeds, n_dirs, v_pref)
-    risk, _ = candidate_risk(p_robot, cands, people, Q, steps, levels, radius_robot, radius_person, margin, form)
+    risk, _ = candidate_risk(p_robot, cands, people, Q, steps, levels, radius_robot, radius_person, margin, form,
+                             box)
     track = np.linalg.norm(cands - v_pref, axis=1)
     cost = track + lam * risk
     ok = np.ones(len(cands), bool)

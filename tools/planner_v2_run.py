@@ -41,15 +41,15 @@ BASELINES = ([("stop_go", "", "stopgo")]
 ARMS = "risk_cvband risk_lgbm risk_oracle"
 
 
-def jobs(phase, lambdas, crowds, baselines=True, arms=ARMS):
-    tagp = {"pilot": "pv2p", "confirm": "pv2c"}[phase]
+def jobs(phase, lambdas, crowds, baselines=True, arms=ARMS, form="sum", tagp=None):
+    tagp = tagp or {"pilot": "pv2p", "confirm": "pv2c"}[phase]
     out = []
     for c in crowds:
         cfg, seeds = CROWDS[c], " ".join(str(s) for s in SEEDS[phase][c])
         base = f"run_closed.py {COMMON} {cfg['flags']} --seeds {seeds}"
         for lam in lambdas:
             out.append((f"{tagp}-{c}-risk-l{lam:g}",
-                        f"{base} --risk-bank {cfg['risk_bank']} --planners {arms} --risk-lambda {lam:g} --lgbm-jobs 1 "
+                        f"{base} --risk-bank {cfg['risk_bank']} --planners {arms} --risk-lambda {lam:g} --risk-form {form} --risk-box outer --risk-step 0.5 --risk-margin 0.1 --lgbm-jobs 1 "
                         f"--tag {tagp}-{c}-risk-l{lam:g}"))
         if baselines:
             for planner, dial, name in BASELINES:
@@ -57,17 +57,45 @@ def jobs(phase, lambdas, crowds, baselines=True, arms=ARMS):
     return out
 
 
+def floors():
+    """Straight-line time floor per crowd and seed block: start-goal distance minus the 0.5 m arrive radius, at the
+    1.0 m/s top speed. Reads only the simulator's start and goal (no planner runs)."""
+    import argparse as _ap
+    import re
+    import numpy as np
+    sys.path.insert(0, str(ROOT))
+    from run_closed import make_sim
+    for phase, blocks in SEEDS.items():
+        for c, seeds in blocks.items():
+            f = CROWDS[c]["flags"] + " " + COMMON
+            get = lambda k, d=None: (re.search(rf"--{k} (\S+)", f) or [None, d])[1]
+            ns = _ap.Namespace(people=int(get("people")), duration=40.0, robot_repulsion=float(get("robot-repulsion")),
+                               ignore_robot=float(get("ignore-robot")), max_speed=1.0, goal_mode=get("goal-mode"),
+                               switch=True, switch_all=True, switch_to="erratic", switch_t=5.0)
+            fl = []
+            for s in seeds:
+                sim, _, _ = make_sim("crowd", s, ns)
+                r = sim.reset()[0]
+                fl.append(max(np.hypot(r["goal_x"] - r["x"], r["goal_y"] - r["y"]) - 0.5, 0.0) / 1.0)
+            print(f"{phase:<8} {c}: seeds {seeds.start}-{seeds.stop - 1}  floor mean {np.mean(fl):.2f} s  "
+                  f"range {min(fl):.2f}-{max(fl):.2f}")
+
+
 def main():
+    if "--floors" in sys.argv:
+        return floors()
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", required=True, choices=["pilot", "confirm"])
     ap.add_argument("--lambdas", type=float, nargs="+", required=True)
     ap.add_argument("--crowds", nargs="*", default=list(CROWDS))
     ap.add_argument("--arms", default=ARMS)
     ap.add_argument("--no-baselines", action="store_true")
+    ap.add_argument("--risk-form", default="sum", choices=["union", "sum"])
+    ap.add_argument("--tag", default=None, help="tag prefix (default pv2p / pv2c)")
     ap.add_argument("--workers", type=int, default=14)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    todo = jobs(a.phase, a.lambdas, a.crowds, not a.no_baselines, a.arms)
+    todo = jobs(a.phase, a.lambdas, a.crowds, not a.no_baselines, a.arms, a.risk_form, a.tag)
     if a.dry_run:
         for name, cmd in todo:
             print(f"[{name}] python {cmd}")

@@ -81,3 +81,14 @@ def test_short_check_vetoes_contact():
     Q = np.zeros((1, len(P.RISK_STEPS), 2, len(LV)))
     v, info = P.choose_risk(np.zeros(2), np.array([8.0, 0.0]), ppl, Q, lam=0.0)
     assert np.linalg.norm(v * 0.4 - np.array([0.9, 0.0])) - 0.7 >= 0.05 - 1e-9 and not info["fallback"]
+
+
+def test_outer_box_covers_the_disc_and_sum_counts_steps():
+    # a standing person exactly 0.75 m ahead (inside contact + margin 0.8 m): the containing square sees it,
+    # the equal-area square (half-side 0.709 m) does not
+    ppl = people((0.75, 0.0, 0.0, 0.0, 0.0))
+    Q = np.zeros((1, len(P.RISK_STEPS), 2, len(LV)))
+    stop = np.zeros((1, 2))
+    r_out, _ = P.candidate_risk(np.zeros(2), stop, ppl, Q, box="outer", form="sum")
+    r_area, _ = P.candidate_risk(np.zeros(2), stop, ppl, Q, box="area", form="sum")
+    assert abs(r_out[0] - len(P.RISK_STEPS)) < 1e-6 and r_area[0] < 1e-6       # sum: one overlap per step

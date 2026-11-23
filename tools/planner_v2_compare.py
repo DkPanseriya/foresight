@@ -94,12 +94,16 @@ def main():
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--no-context", action="store_true")
     ap.add_argument("--out", default=None, help="prefix for CSV outputs")
+    ap.add_argument("--glob", default=None, help="file pattern with {c} for the crowd (default *<tag>-{c}-*)")
+    ap.add_argument("--risk-form", default="sum", choices=["union", "sum"], help="v2 rows with this risk form only")
     a = ap.parse_args()
     pd.set_option("display.width", 220)
     gate1, gate2, sec, pts_all, ctx_all = {}, {}, {}, [], []
     for c in a.crowds:
         s0, s1 = SEEDS[a.phase][c]
-        d, seeds = CC.load(f"*{TAG[a.phase]}-{c}-*", set(range(s0, s1 + 1)))
+        pat = (a.glob or "*" + TAG[a.phase] + "-{c}-*").format(c=c)
+        d, seeds = CC.load(pat, set(range(s0, s1 + 1)),
+                           f"~(planner.str.startswith('risk_') & (risk_form != '{a.risk_form}'))")
         fl = floor(d)
         print(f"\n=== {c}: {len(seeds)} common seeds; time floor mean {fl.mean():.2f} s "
               f"(range {fl.min():.2f}-{fl.max():.2f}, {len(fl)} seeds)")
