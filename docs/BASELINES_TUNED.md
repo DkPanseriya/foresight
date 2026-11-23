@@ -179,7 +179,7 @@ The CQR corrections (secondary arm) were small: 0.00 to +0.04 m per axis, larges
 - **B (tuned, same rows): "TabPFN beats tuned gradient boosting on the same 1,500 rows."**
   - Both pooled intervals are below 0: LightGBM −0.109 [−0.130, −0.088], CatBoost −0.250 [−0.285, −0.218].
   - Against LightGBM it is better in 4 of 5 scenes (Hotel −0.022 [−0.051, +0.007], level), against CatBoost in all 5.
-- Two models are tested against one. Neither pooled interval in B is close to 0, and neither in A is close to excluding it.
+- Two models are tested against one. Both pooled intervals in B are far from 0. In A, CatBoost's lower bound is −0.027, but LightGBM's is −0.009: a LightGBM gain of about 0.009 would flip it (see Caveats).
 - **Secondary (CQR), not under the rule:** conformal widening helps the tuned models slightly (LightGBM 1.351 → 1.348, CatBoost 1.368 → 1.364), and TabPFN still ties both (+0.011 [−0.005, +0.028]; −0.006 [−0.024, +0.012]).
 
 ### What it means
@@ -199,3 +199,19 @@ The CQR corrections (secondary arm) were small: 0.00 to +0.04 m per axis, larges
 - The `same` arms had 8 candidates (the minimum), the `all` arms 16, set by the pilot's budget on a shared CPU.
 - Each choice rests on four inner folds, two of which (Zara1, Zara2) share a camera.
 - TabPFN's rows are the LOSO5 hosted run (an earlier session of the hosted default model), not rerun here.
+- The pre-set `lgbm_all` reruns in the checks used `M.make` unchanged, so they ran with LightGBM's default thread count, not the 4-thread cap.
+- The most fragile cell is TabPFN − tuned LightGBM all, +0.007 [−0.009, +0.023]: a further gain of about 0.009 for LightGBM would put the interval wholly above 0 and flip verdict A. The post-hoc check below tests exactly that.
+
+## Post-hoc check: search-space edges (written Mon 23 Nov, after the results above and before this check ran; not under the rule)
+
+**Why.** LightGBM `all` chose the smallest leaf count (7) in 4 of 5 folds, and CatBoost chose the minimum 200 iterations everywhere. The committed verdict A is closest to flipping against LightGBM. So this check extends both `all` searches below those edges.
+
+**What (`tools/baselines_tuned_sens.py`):**
+- 8 extra LightGBM candidates (numpy `default_rng(1)`): num_leaves {3, 4, 5, 7}; the other settings drawn from the committed space.
+- 8 extra CatBoost candidates (`default_rng(1)`): iterations {50, 100, 150}, depth {2, 3, 4}, learning_rate log-uniform [0.02, 0.3], l2_leaf_reg log-uniform [1, 10].
+- Per held-out scene, the choice is made on the committed inner objective over the **union** of the original 16 and the 8 extra. The original inner predictions are read from the cache; the extension has its own cache prefix (`sens_`).
+- The chosen model is refit on the four training scenes and scored once on the test rows. Arms `lgbm_tuned_all_ext`, `cat_tuned_all_ext`.
+- Paired person bootstrap (fresh `default_rng(0)`): TabPFN minus each extended arm, and extended minus committed tuned arm, per scene and pooled.
+- **Reading, fixed now:** the committed verdict stays as written. If TabPFN − `lgbm_tuned_all_ext` or − `cat_tuned_all_ext` is wholly above 0 pooled, this section will say plainly that a wider search beats TabPFN, and the tie sentence should then not be used without that qualification.
+- **Context identity (also post-hoc):** the committed checks covered the test rows and `lgbm_all` only. The script also refits the pre-set LightGBM on the 1,500 context rows per (scene, seed), as `tools/loso5.py` did, and compares with the stored `lgbm` rows. A match confirms the `same` arms trained on TabPFN's context rows.
+- Output: `results/baselines_tuned_sens.csv`, log `results/baselines_tuned_sens.log`.
