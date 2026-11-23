@@ -1,4 +1,4 @@
-﻿# Exploratory: TabPFN model version, ensemble size and context size on the five-scene leave-one-out test (written before any scored call, Mon 23 Nov)
+# Exploratory: TabPFN model version, ensemble size and context size on the five-scene leave-one-out test (written before any scored call, Mon 23 Nov)
 
 **Why.** Every offline TabPFN result so far used the hosted "default model", and nobody recorded which version that was. The robot loop used 3.5-Fast with one estimator. This test asks, on the LOSO5 test (`docs/LOSO5.md`): does the TabPFN version matter, does the ensemble size matter, does the context size matter, and do the open-licence v2 weights match the newer non-commercial ones?
 
