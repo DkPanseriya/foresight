@@ -96,3 +96,106 @@
 - `results/baselines_tuned_{pilot,lgbm,cat,report}.log`.
 
 **Disclosure.** Before this doc was committed, only the timing pilot ran: it fitted candidates on training rows (the pool without Hotel and Zara1, and the seed-0 context of the same three scenes) and printed fit times only, no score. A plumbing smoke test (outside the repo) ran `run()` end to end with ddx, ddy replaced by random noise on 800-row subsamples, so no real score was produced. No tuned model has been scored on any test row or on any inner validation scene.
+
+## Results (plan commit 3e681d5, 17:34 Berlin; jobs 17:35–19:39, report 20:21; `results/baselines_tuned.csv`, `results/baselines_tuned_rows.csv`, logs `results/baselines_tuned_{lgbm,cat,report}.log`; no TabPFN call)
+
+**Run facts:**
+- Both checks passed, in each model job before any tuned fit and again in the report:
+  - the test rows and persons match `results/loso5_rows.csv` in all five scenes and all three seeds; the stored constant-velocity error equals |Y| of these rows to ≤ 4e-16;
+  - the pre-set `lgbm_all` rerun reproduces the stored interval scores to ≤ 4e-15 (tolerance 1e-9).
+- Wall time: LightGBM job 46 min, CatBoost job 125 min (side by side), report 40 min; the timing pilot before the plan commit about 1 hour. The machine was shared with another CPU-heavy job throughout.
+- No amendment to the rule: candidates, spaces, objective, arms and wording are as committed in 3e681d5.
+
+**90% interval score at +2 s** (lower is better; mean over 3 context seeds; the `all` arms do not depend on the seed):
+
+| Model | ETH | Hotel | Zara1 | Zara2 | Univ | Pooled |
+|---|---|---|---|---|---|---|
+| TabPFN (1,500 rows, stored LOSO5 rows) | **1.500** | 1.062 | 1.284 | 1.226 | 1.720 | 1.358 |
+| LightGBM tuned, all rows | 1.530 | 1.043 | 1.255 | 1.217 | **1.712** | **1.351** |
+| CatBoost tuned, all rows | 1.548 | 1.053 | 1.269 | **1.198** | 1.771 | 1.368 |
+| LightGBM pre-set `lgbm_all` (LOSO5) | 1.521 | **1.035** | **1.252** | 1.251 | 1.770 | 1.366 |
+| LightGBM tuned, same 1,500 rows | 1.638 | 1.084 | 1.336 | 1.334 | 1.945 | 1.467 |
+| CatBoost tuned, same 1,500 rows | 1.864 | 1.111 | 1.424 | 1.378 | 2.263 | 1.608 |
+| *Secondary:* LightGBM tuned all + CQR | 1.515 | 1.046 | 1.258 | 1.226 | 1.694 | 1.348 |
+| *Secondary:* CatBoost tuned all + CQR | 1.534 | 1.060 | 1.270 | 1.206 | 1.751 | 1.364 |
+
+**Pooled joint 5–95% coverage** (target 81%), **median error** and **width**:
+
+| Model | Coverage | Error | Width |
+|---|---|---|---|
+| TabPFN | 82.8% | 0.333 m | 0.923 m |
+| LightGBM tuned, all | 81.7% | 0.335 m | 0.908 m |
+| CatBoost tuned, all | 81.3% | 0.333 m | 0.917 m |
+| LightGBM pre-set, all | 80.7% | 0.332 m | 0.876 m |
+| LightGBM tuned, same | 74.7% | 0.341 m | 0.791 m |
+| CatBoost tuned, same | 66.3% | 0.344 m | 0.700 m |
+| LightGBM tuned all + CQR | 83.6% | 0.335 m | 0.946 m |
+| CatBoost tuned all + CQR | 83.4% | 0.333 m | 0.946 m |
+
+Per-scene coverage, TabPFN / LightGBM tuned all / CatBoost tuned all: ETH 82.0 / 74.2 / 75.1%, Hotel 87.0 / 86.5 / 85.6%, Zara1 85.6 / 88.7 / 87.9%, Zara2 82.1 / 83.3 / 85.6%, Univ 77.5 / 75.7 / 72.4%.
+
+**Paired differences in interval score, TabPFN minus rival** (person bootstrap, 2,000 draws, 95% interval; \* = excludes 0):
+
+| Rival | ETH | Hotel | Zara1 | Zara2 | Univ | Pooled |
+|---|---|---|---|---|---|---|
+| LightGBM tuned, all | −0.030 | +0.019 | +0.028 | +0.009 | +0.008 | **+0.007 [−0.009, +0.023]** |
+| CatBoost tuned, all | −0.048 \* | +0.009 | +0.014 | +0.028 | −0.051 \* | **−0.010 [−0.027, +0.007]** |
+| LightGBM tuned, same | −0.138 \* | −0.022 | −0.053 \* | −0.108 \* | −0.225 \* | **−0.109 [−0.130, −0.088]** |
+| CatBoost tuned, same | −0.364 \* | −0.050 \* | −0.140 \* | −0.152 \* | −0.543 \* | **−0.250 [−0.285, −0.218]** |
+| *Secondary:* LightGBM tuned all + CQR | −0.015 | +0.016 | +0.026 | −0.000 | +0.026 | +0.011 [−0.005, +0.028] |
+| *Secondary:* CatBoost tuned all + CQR | −0.034 | +0.002 | +0.014 | +0.021 | −0.031 | −0.006 [−0.024, +0.012] |
+| LightGBM pre-set `lgbm_all` (reproduces LOSO5) | −0.021 | +0.027 \* | +0.032 | −0.025 | −0.050 \* | −0.008 [−0.024, +0.008] |
+
+Per-scene intervals are in `results/baselines_tuned.csv`. In the last row the Zara1 interval is [−0.000, +0.068], just short of the LOSO5 "significant" mark; only the bootstrap draw order differs.
+
+**Pooled paired differences in coverage and error** (TabPFN minus rival):
+- LightGBM tuned all: coverage +1.2 pts [+0.5, +1.8], error −0.002 m [−0.005, −0.000].
+- CatBoost tuned all: coverage +1.5 pts [+0.8, +2.2], error −0.001 m [−0.003, +0.001].
+- LightGBM tuned same: coverage +8.1 pts [+7.5, +8.8], error −0.008 m [−0.010, −0.006].
+- CatBoost tuned same: coverage +16.5 pts [+15.5, +17.5], error −0.011 m [−0.013, −0.009].
+- With CQR the tuned `all` models cover slightly more than TabPFN: LightGBM −0.8 pts [−1.4, −0.1], CatBoost −0.5 pts [−1.1, +0.1].
+
+**Tuning, descriptive:** tuned LightGBM on all rows beats the pre-set by −0.014 [−0.024, −0.006] pooled (Zara2 −0.034 and Univ −0.058 significant; no scene significantly worse). Tuned CatBoost on all rows is level with the pre-set LightGBM (+0.002 [−0.010, +0.014]).
+
+### Chosen configurations (`results/baselines_tuned_cache/*_chosen.csv`)
+
+| Arm | Held-out scene → candidate | Settings | Inner objective, chosen vs candidate 0 |
+|---|---|---|---|
+| LightGBM all | ETH → c09 | 800 trees, 7 leaves, min child 50, lr 0.048, colsample 0.8, λ 0.1 | 1.330 vs 1.344 |
+| | Hotel, Zara1, Univ → c06 | 200 trees, 7 leaves, min child 10, lr 0.075, subsample 0.6, colsample 0.8, λ 1 | 1.445 vs 1.465; 1.394 vs 1.406; 1.301 vs 1.325 |
+| | Zara2 → c15 | 800 trees, 15 leaves, min child 200, lr 0.020 | 1.421 vs 1.440 |
+| LightGBM same | c02 in all 15 (scene, seed) cells | 100 trees, 63 leaves, min child 100, lr 0.062, λ 1 | e.g. ETH seed 0: 1.452 vs 1.461 |
+| CatBoost all | ETH → c02 | 200 iterations, depth 4, lr 0.130, l2 8.2 | 1.345 vs 1.412 |
+| | Hotel, Zara1, Zara2, Univ → c07 | 200 iterations, depth 5, lr 0.053, l2 1.07 | 1.452 vs 1.524; 1.391 vs 1.438; 1.440 vs 1.552; 1.296 vs 1.375 |
+| CatBoost same | c07 in all 15 cells | 200 iterations, depth 5, lr 0.053, l2 1.07 | e.g. ETH seed 0: 1.686 vs 2.354 |
+
+The CQR corrections (secondary arm) were small: 0.00 to +0.04 m per axis, largest on Zara2 and Univ, never meaningfully negative.
+
+### Verdict by the rule
+
+- **A (tuned, all rows): "with 1,500 rows TabPFN ties tuned gradient boosting trained on about 15 times more."**
+  - Neither pooled interval excludes 0: LightGBM +0.007 [−0.009, +0.023], CatBoost −0.010 [−0.027, +0.007].
+  - The tie claim survives tuning. "About 15 times" is 12 to 22 times in fact (median 20×, see Design).
+- **B (tuned, same rows): "TabPFN beats tuned gradient boosting on the same 1,500 rows."**
+  - Both pooled intervals are below 0: LightGBM −0.109 [−0.130, −0.088], CatBoost −0.250 [−0.285, −0.218].
+  - Against LightGBM it is better in 4 of 5 scenes (Hotel −0.022 [−0.051, +0.007], level), against CatBoost in all 5.
+- Two models are tested against one. Neither pooled interval in B is close to 0, and neither in A is close to excluding it.
+- **Secondary (CQR), not under the rule:** conformal widening helps the tuned models slightly (LightGBM 1.351 → 1.348, CatBoost 1.368 → 1.364), and TabPFN still ties both (+0.011 [−0.005, +0.028]; −0.006 [−0.024, +0.012]).
+
+### What it means
+
+- **Tuning moved the rival but not the conclusion.** Tuned LightGBM on all rows is the best tree model (pooled 1.351, 0.014 better than the pre-set). Its point estimate now sits slightly *ahead* of TabPFN (+0.007), where the pre-set sat slightly behind (−0.008). Both are inside the noise, so the honest sentence is a tie, not a lead for either side.
+- **The scene pattern stays direction-dependent.** TabPFN does better on ETH (and on Univ against CatBoost), the trees on Hotel and Zara1, the Zara camera sharing a site with training data (LOSO5 caveat). Against the tuned `all` models, only TabPFN's wins over CatBoost on ETH and Univ are significant per scene.
+- **TabPFN keeps the most even ranges.** It covers 82.8% against 81.3–81.7% for the tuned trees on all rows (+1.2 to +1.5 pts, significant) at about the same width; the trees fall to 72–76% on ETH and Univ. A conformal step on the trees closes that pooled gap, as expected.
+- **Data efficiency holds against tuned rivals.** On the same 1,500 rows the best tuned tree model (LightGBM, 1.467) is 0.109 worse than TabPFN and covers 74.7%. Tuning inside 1,500 rows bought LightGBM only about 0.02 over the pre-set (LOSO5 same-rows LightGBM, pooled about 1.489).
+- **Validation preferred small models.** Under scene shift, inner leave-one-scene-out picked shallow LightGBM (7 leaves in 4 of 5 folds) and the smallest CatBoost (200 iterations). More capacity fits the training scenes but transfers worse.
+
+### Caveats
+
+- **CatBoost's choices sit on the edge of its search space**: 200 iterations, the minimum, in every fold and every `same` cell, depth 4–5. A wider space with fewer iterations or shallower trees might do better, so "tuned CatBoost" means tuned within the space written before the run.
+  - This weighs most on the `same` arm: CatBoost on 1,125–1,500 rows was far worse than LightGBM (1.608 against 1.467), and its candidate 0 (500 iterations) scored 2.2–2.6 on inner validation.
+  - The B verdict does not depend on it: TabPFN beats tuned LightGBM on the same rows by itself (−0.109 [−0.130, −0.088]).
+- LightGBM `all` also chose the smallest leaf count (7) in 4 of 5 folds, one edge of its space; its other chosen settings are interior.
+- The `same` arms had 8 candidates (the minimum), the `all` arms 16, set by the pilot's budget on a shared CPU.
+- Each choice rests on four inner folds, two of which (Zara1, Zara2) share a camera.
+- TabPFN's rows are the LOSO5 hosted run (an earlier session of the hosted default model), not rerun here.
