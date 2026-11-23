@@ -196,3 +196,164 @@ def choose_vo(p_robot, v_robot, goal, people, max_speed=1.0, w=1.0, horizon=5.0,
     if use_sm and np.isfinite(pens[-1]) and pens[-1] <= best_pen + smooth["hyst"]:
         best = cands[-1]                         # commitment: keep the previous command
     return best, {"fallback": False, "ttc": float(best_ttc), "n_safe": -1}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Planner v2: risk-weighted sampling (docs/PLANNER_V2.md). The predictor is swappable: it only supplies quantiles.
+# ---------------------------------------------------------------------------------------------------------------
+
+RISK_QS = (0.05, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 0.95)
+RISK_STEPS = (0.5, 1.0, 1.5, 2.0, 2.5, 3.0)
+TIE_EPS = 1e-6          # tied quantiles are spread by this much (m) so the CDF is strictly increasing
+
+
+def quantile_knots(qv, levels=RISK_QS):
+    """Knots (x, F) of a piecewise-linear CDF from predicted quantiles.
+
+    qv: [..., K] quantile values at `levels` (ascending). Ties (a fixed band clamped at 0, a near-delta oracle) are
+    spread by TIE_EPS per level, so every segment has positive width. Tails: beyond the outermost levels the CDF
+    continues with the slope of the outermost segment until it reaches 0 (left) or 1 (right).
+    Returns xs [..., K + 2], ys [K + 2]."""
+    lv = np.asarray(levels, float)
+    q = np.sort(np.asarray(qv, float), axis=-1)
+    q = np.maximum.accumulate(q + TIE_EPS * np.arange(q.shape[-1]), axis=-1)
+    left = q[..., :1] - (q[..., 1:2] - q[..., :1]) * lv[0] / (lv[1] - lv[0])
+    right = q[..., -1:] + (q[..., -1:] - q[..., -2:-1]) * (1 - lv[-1]) / (lv[-1] - lv[-2])
+    xs = np.concatenate([left, q, right], axis=-1)
+    ys = np.concatenate([[0.0], lv, [1.0]])
+    return xs, ys
+
+
+def knot_cdf(x, xs, ys):
+    """F(x) for piecewise-linear CDFs: x [...], xs [..., K + 2] broadcastable with x[..., None]."""
+    x = np.asarray(x, float)[..., None]
+    dx = np.diff(xs, axis=-1)
+    frac = np.clip((x - xs[..., :-1]) / np.maximum(dx, 1e-12), 0.0, 1.0)
+    return (frac * np.diff(ys)).sum(axis=-1)
+
+
+def quantile_cdf(x, qv, levels=RISK_QS):
+    """F(x) from quantile values qv [..., K] (see quantile_knots for ties and tails)."""
+    xs, ys = quantile_knots(qv, levels)
+    return knot_cdf(x, xs, ys)
+
+
+def prob_in_box(a_lo, a_hi, c_lo, c_hi, qa, qc, levels=RISK_QS):
+    """P(residual in [a_lo, a_hi] x [c_lo, c_hi]), the along (a) and across (c) axes taken as independent:
+    [F_a(a_hi) - F_a(a_lo)] * [F_c(c_hi) - F_c(c_lo)]. qa, qc: [..., K] quantiles broadcastable with the bounds."""
+    xa, ya = quantile_knots(qa, levels)
+    xc, yc = quantile_knots(qc, levels)
+    pa = knot_cdf(a_hi, xa, ya) - knot_cdf(a_lo, xa, ya)
+    pc = knot_cdf(c_hi, xc, yc) - knot_cdf(c_lo, xc, yc)
+    return np.clip(pa, 0, 1) * np.clip(pc, 0, 1)
+
+
+def interp_quantiles(Q, horizons, steps=RISK_STEPS):
+    """Residual quantiles at each planner step, linear in h between predicted horizons. The residual is exactly 0
+    at h = 0 (constant velocity from the filtered state is the reference), so steps below the first horizon
+    interpolate towards 0. Q: [N, H, 2, K] at `horizons` (ascending); returns [N, len(steps), 2, K].
+    Steps beyond the last horizon are not allowed (no extrapolation)."""
+    hz = np.asarray(horizons, float)
+    st = np.asarray(steps, float)
+    assert st.max() <= hz.max() + 1e-9, "planner steps beyond the last predicted horizon"
+    hz0 = np.concatenate([[0.0], hz])
+    Q = np.asarray(Q, float)
+    Q0 = np.concatenate([np.zeros_like(Q[:, :1]), Q], axis=1)
+    out = np.empty((Q.shape[0], len(st)) + Q.shape[2:])
+    for j, s in enumerate(st):
+        k = int(np.clip(np.searchsorted(hz0, s - 1e-9), 1, len(hz0) - 1))
+        w = (s - hz0[k - 1]) / (hz0[k] - hz0[k - 1])
+        out[:, j] = (1 - w) * Q0[:, k - 1] + w * Q0[:, k]
+    return out
+
+
+def risk_candidates(max_speed=1.0, n_speeds=5, n_dirs=16, v_pref=None):
+    """choose_vo's sampler: stop, n_speeds speeds x a full circle of n_dirs directions, then v_pref (last)."""
+    c = [np.zeros(2)] + [s * np.array([np.cos(a), np.sin(a)])
+                         for s in np.linspace(max_speed / n_speeds, max_speed, n_speeds)
+                         for a in np.linspace(0, 2 * np.pi, n_dirs, endpoint=False)]
+    if v_pref is not None:
+        c.append(np.asarray(v_pref, float))
+    return np.array(c)
+
+
+def candidate_risk(p_robot, cands, people, Q, steps=RISK_STEPS, levels=RISK_QS, radius_robot=0.4,
+                   radius_person=0.3, margin=0.1, form="union"):
+    """Collision risk of each candidate velocity, held for every step.
+
+    people: dict of arrays [N] px, py, vx, vy, theta (filtered state now). Q: [N, T, 2, K] residual quantiles at
+    each step (person frame: axis 0 along the heading, axis 1 across). At step t the person's predicted position is
+    the constant-velocity point p + v t plus the residual. P(person n inside the robot's disc at t) is read as the
+    probability that the residual lies in a square, aligned with the person's frame, of the same area as the disc
+    of radius R = radius_robot + radius_person + margin (half-side R sqrt(pi) / 2), centred on the robot's
+    position minus the constant-velocity point.
+    form "union": risk = 1 - prod over people and steps of (1 - P); "sum": sum of P.
+    Returns risk [C] and P [C, N, T]."""
+    C, N, T = len(cands), len(people["px"]), len(steps)
+    if N == 0:
+        return np.zeros(C), np.zeros((C, 0, T))
+    st = np.asarray(steps, float)
+    px, py = np.asarray(people["px"], float), np.asarray(people["py"], float)
+    vx, vy = np.asarray(people["vx"], float), np.asarray(people["vy"], float)
+    th = np.asarray(people["theta"], float)
+    rob = p_robot[None, None, :] + cands[:, None, :] * st[None, :, None]                      # [C, T, 2]
+    dx = rob[:, None, :, 0] - (px[:, None] + vx[:, None] * st[None, :])[None]                 # [C, N, T]
+    dy = rob[:, None, :, 1] - (py[:, None] + vy[:, None] * st[None, :])[None]
+    c, s = np.cos(th)[None, :, None], np.sin(th)[None, :, None]
+    a, b = c * dx + s * dy, -s * dx + c * dy                                                 # person frame
+    half = (radius_robot + radius_person + margin) * np.sqrt(np.pi) / 2
+    Q = np.asarray(Q, float)
+    P = prob_in_box(a - half, a + half, b - half, b + half, Q[None, :, :, 0, :], Q[None, :, :, 1, :], levels)
+    if form == "sum":
+        return P.sum(axis=(1, 2)), P
+    return 1.0 - np.exp(np.log1p(-np.clip(P, 0.0, 1.0 - 1e-12)).sum(axis=(1, 2))), P
+
+
+def choose_risk(p_robot, goal, people, Q, lam=1.0, max_speed=1.0, steps=RISK_STEPS, levels=RISK_QS,
+                radius_robot=0.4, radius_person=0.3, margin=0.1, bounds=None, obstacles=(), n_speeds=5, n_dirs=16,
+                short_h=0.4, short_pos=None, form="union"):
+    """Planner v2 (docs/PLANNER_V2.md): risk-weighted sampling over choose_vo's candidates.
+
+        cost(v) = |v - v_pref| + lam * risk(v)
+
+    risk from candidate_risk (predicted quantiles at `steps`, 0.5-3 s). Hard checks, as in choose / choose_vo:
+      - 0.4 s short-range check: a candidate that would touch anyone at short_h is vetoed. People's positions at
+        short_h are short_pos [N, 2] if given (the oracle: true positions), else constant velocity;
+      - bounds and obstacles at +1 s, as in choose_vo.
+    If every candidate is vetoed: among those inside the bounds and clear of obstacles, the one with the largest
+    gap at short_h (stop if none). people: dict of arrays [N] px, py, vx, vy, theta. Q: [N, T, 2, K] at `steps`."""
+    p_robot = np.asarray(p_robot, float)
+    g = np.asarray(goal, float) - p_robot
+    dist = float(np.linalg.norm(g))
+    v_pref = g / max(dist, 1e-9) * min(max_speed, dist / 0.4)
+    cands = risk_candidates(max_speed, n_speeds, n_dirs, v_pref)
+    risk, _ = candidate_risk(p_robot, cands, people, Q, steps, levels, radius_robot, radius_person, margin, form)
+    track = np.linalg.norm(cands - v_pref, axis=1)
+    cost = track + lam * risk
+    ok = np.ones(len(cands), bool)
+    pt1 = p_robot + cands * 1.0
+    if bounds is not None:
+        ok &= ((bounds[0] + radius_robot < pt1[:, 0]) & (pt1[:, 0] < bounds[2] - radius_robot)
+               & (bounds[1] + radius_robot < pt1[:, 1]) & (pt1[:, 1] < bounds[3] - radius_robot))
+    for o in obstacles:
+        ok &= np.hypot(pt1[:, 0] - o["x"], pt1[:, 1] - o["y"]) >= o["r"] + radius_robot + margin
+    geo_ok = ok.copy()
+    gap_short = np.full(len(cands), np.inf)
+    if len(people["px"]):
+        sp = (np.column_stack([np.asarray(people["px"]) + np.asarray(people["vx"]) * short_h,
+                               np.asarray(people["py"]) + np.asarray(people["vy"]) * short_h])
+              if short_pos is None else np.asarray(short_pos, float))
+        ptq = p_robot + cands * short_h
+        gap_short = (np.linalg.norm(ptq[:, None, :] - sp[None], axis=2) - radius_robot - radius_person).min(axis=1)
+        ok &= gap_short >= 0.05
+    if ok.any():
+        i = int(np.argmin(np.where(ok, cost, np.inf)))
+        fallback = False
+    else:
+        fallback = True
+        i = int(np.argmax(np.where(geo_ok, gap_short, -np.inf))) if geo_ok.any() else 0
+    return cands[i], {"fallback": fallback, "n_safe": int(ok.sum()), "risk": float(risk[i]),
+                      "track": float(track[i]), "risk_min": float(risk[ok].min()) if ok.any() else np.nan,
+                      "risk_med": float(np.median(risk[ok])) if ok.any() else np.nan,
+                      "candidates": {"vx": cands[:, 0], "vy": cands[:, 1], "risk": risk, "track": track,
+                                     "cost": cost, "ok": ok, "chosen": np.arange(len(cands)) == i}}

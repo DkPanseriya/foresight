@@ -31,6 +31,14 @@ tabpfn_policy  TabPFN picks the move (docs/TABPFN_POLICY.md): tabpfn_split's ran
 Short 0.4 s check: constant velocity from the filtered state for cv, cv_band, lgbm* and tabpfn*; people frozen for
 reactive; true positions for the open-loop oracle; none for vo (time-to-collision penalty) and stop_go (sim policy).
 
+Planner v2 (docs/PLANNER_V2.md): planner.choose_risk, cost = |v - v_pref| + --risk-lambda x collision risk read from
+the predicted quantiles (P.RISK_QS) at 0.5-3 s; the arms differ only in where the quantiles come from:
+  risk_cvband  constant velocity + fixed per-horizon band from every --risk-bank row (control, no learned forecast)
+  risk_lgbm    LightGBM quantile models on every --risk-bank row (lgbm_all style), fitted once and cached on disk
+  risk_oracle  open-loop oracle: each person's true future residual as a near-delta (true positions at 0.4 s)
+They read their own bank and query rows at --risk-horizons (default 1 2 3; 0.5/1.5/2.5 interpolated), so
+--horizons and --bank keep their meaning for every other planner in the same process.
+
 Writes results/closed/<run_id>.csv (one row per planner x seed), robot features of the live
 queries to results/closed/robotfeat_<run_id>.csv (bank-vs-live shift check), and with --log
 results/closed/<sim>_<planner>_<seed>.pkl (per-step logs for rendering).
@@ -58,12 +66,13 @@ HZ = (1.0, 2.0)
 VERSION = "v4"          # v4: one top speed, metrics from actual robot velocity, navigation baselines
 KEY = ["sim", "planner", "seed", "margin", "box_q", "version", "horizons", "context", "people", "bank", "refit", "switch",
        "max_speed", "vo_w", "robot_repulsion", "ignore_robot", "goal_mode", "smooth",
-       "tabpfn_cfg", "frozen_ctx", "bank_exclude", "switch_to", "switch_all", "switch_t", "offset", "offset_alpha", "offset_eta", "offset_rule", "offset_eta_b", "latency", "replan", "policy_ctx"]
+       "tabpfn_cfg", "frozen_ctx", "bank_exclude", "switch_to", "switch_all", "switch_t", "offset", "offset_alpha", "offset_eta", "offset_rule", "offset_eta_b", "latency", "replan", "policy_ctx", "risk_lambda"]
 DEFAULTS = {"margin": 0.2, "box_q": 0.05, "version": "v1", "horizons": "1 2", "context": 1000, "people": 16,
             "bank": "data/crowd", "refit": 0.0, "tabpfn_cfg": "default", "switch": False, "threads": 0,
             "max_speed": 1.2, "vo_w": -1.0, "robot_repulsion": 2.0, "ignore_robot": 0.0, "goal_mode": "anywhere", "smooth": False,
             "frozen_ctx": "random", "bank_exclude": "-", "switch_to": "-", "switch_all": False, "switch_t": -1.0,
-            "offset": False, "offset_alpha": -1.0, "offset_eta": 0.02, "offset_rule": "row", "offset_eta_b": -1.0, "latency": 0.0, "replan": 0.4, "policy_ctx": "-"}
+            "offset": False, "offset_alpha": -1.0, "offset_eta": 0.02, "offset_rule": "row", "offset_eta_b": -1.0, "latency": 0.0, "replan": 0.4, "policy_ctx": "-", "risk_lambda": -1.0}
+RISK_PLANNERS = ("risk_cvband", "risk_lgbm", "risk_oracle")     # planner v2 (docs/PLANNER_V2.md)
 SPLIT_REC, SPLIT_THIN = 250, 20   # tabpfn_split: scene-model rows (most recent); fewer than SPLIT_THIN = frozen alone
 LIVE_WINDOW = 25.0      # seconds of episode history used to label live rows
 
@@ -104,6 +113,10 @@ class Predictor:
         self.n_miss, self.n_scored, self.n_miss_late, self.n_late = 0.0, 0, 0.0, 0
         self.last_fit, self.model, self.n_live = -1e9, None, 0
         self.ctx_rows, self.refit_at = None, None                  # for the trace: what the model last read
+        self.risk = kind in RISK_PLANNERS
+        if self.risk:                                           # planner v2: quantile source only
+            self._init_risk(bank, args)
+            return
         if kind in ("stop_go", "reactive", "vo", "oracle"):
             return                                              # baselines and the oracle: no learned predictor
         if not self.live:
@@ -127,6 +140,75 @@ class Predictor:
             # +2 s, same coverage) and ~13x faster on CPU (tools/latency.py notes in RESULTS.md)
             kw = {"fit_mode": "fit_with_cache", "fast": self.args.tabpfn_fast, "n_estimators": self.args.tabpfn_est}
         return M.make(self.base, **kw).fit(F.X_of(rows), rows[["ddx", "ddy"]].to_numpy())
+
+    def _init_risk(self, bank, args):
+        """Planner v2 arms: a fixed per-horizon band table (control), cached LightGBM quantile models, or nothing
+        (oracle). Quantile levels P.RISK_QS; predicted horizons args.risk_hz."""
+        self.hz, self.qs = tuple(args.risk_hz), P.RISK_QS
+        self.risk_stats = []
+        if self.kind == "risk_oracle":
+            return
+        X, Y = F.X_of(bank), bank[["ddx", "ddy"]].to_numpy()
+        self.refit_at = 0.0                                     # no ctx_rows copy: many processes share the RAM
+        if self.kind == "risk_cvband":
+            band = M.ConstantBand().fit(X, Y)
+            Xh = np.zeros((len(self.hz), X.shape[1])); Xh[:, 0] = self.hz
+            self.band = band.predict_quantiles(Xh, self.qs)               # [H, 2, K], computed once
+            return
+        key = (f"{Path(args.risk_bank).name}_{args.bank_exclude_regime or 'none'}_h{'_'.join(f'{h:g}' for h in self.hz)}"
+               f"_K{len(self.qs)}_n300_rows{len(X)}")
+        path = Path("results/planner_v2/models") / f"lgbm_{key}.pkl"
+        self.model = M.LGBMQuantile(n_jobs=args.lgbm_jobs).fit(X, Y)
+        if path.exists():
+            with open(path, "rb") as f:
+                self.model.models = pickle.load(f)
+            print(f"risk_lgbm: loaded {path}", flush=True)
+        else:
+            t0 = time.perf_counter()
+            self.model.predict_quantiles(X[:1], self.qs)                  # fits every (axis, level) model
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            with open(tmp, "wb") as f:
+                pickle.dump(self.model.models, f)
+            tmp.replace(path)
+            print(f"risk_lgbm: fitted {len(self.model.models)} models on {len(X)} rows in "
+                  f"{time.perf_counter() - t0:.0f} s -> {path}", flush=True)
+        self.model.X = self.model.Y = None                                 # every model is fitted; free the rows
+
+    def risk_inputs(self, q, sim, cmd, dt, t_now):
+        """(people dict, quantiles [N, len(P.RISK_STEPS), 2, K], positions at 0.4 s or None) for choose_risk.
+        q: query rows at self.hz (one per agent and horizon)."""
+        q = q.sort_values(["agent_id", "h"], kind="stable")
+        H, K = len(self.hz), len(self.qs)
+        now = q.drop_duplicates("agent_id")
+        N = len(now)
+        assert len(q) == N * H, "risk arms need every horizon for every agent"
+        ppl = {c: now[c].to_numpy(float) for c in ("px", "py", "vx", "vy", "theta")}
+        short_pos = None
+        if self.kind == "risk_cvband":
+            Q = np.broadcast_to(self.band, (N, H, 2, K))
+        elif self.kind == "risk_lgbm":
+            Q = self.model.predict_quantiles(F.X_of(q), self.qs).reshape(N, H, 2, K)
+        else:                                                   # oracle: true residual at each horizon, near-delta
+            tr = oracle_rows(sim, cmd, self.hz, dt, t_now)
+            pos = {(int(r.agent_id), round(r.h, 6)): (r.px, r.py) for r in tr.itertuples()} if len(tr) else {}
+            c, s = np.cos(ppl["theta"]), np.sin(ppl["theta"])
+            Q = np.zeros((N, H, 2, K))
+            ids = now.agent_id.to_numpy()
+            for j, h in enumerate(self.hz):
+                for n, aid in enumerate(ids):
+                    xy = pos.get((int(aid), round(h, 6)))
+                    if xy is None:
+                        continue                                # no truth for this agent: constant velocity
+                    dx = xy[0] - ppl["px"][n] - ppl["vx"][n] * h
+                    dy = xy[1] - ppl["py"][n] - ppl["vy"][n] * h
+                    Q[n, j, 0, :], Q[n, j, 1, :] = c[n] * dx + s[n] * dy, -s[n] * dx + c[n] * dy
+            short_pos = np.column_stack([ppl["px"] + ppl["vx"] * 0.4, ppl["py"] + ppl["vy"] * 0.4])
+            for n, aid in enumerate(ids):
+                xy = pos.get((int(aid), 0.4))
+                if xy is not None:
+                    short_pos[n] = xy
+        return ppl, P.interp_quantiles(Q, self.hz, P.RISK_STEPS), short_pos
 
     def reset(self):
         """Start of an episode: live and split models forget the last episode's scene."""
@@ -347,7 +429,10 @@ def run_episode(pred, seed, args, log=False):
     sim, dt, L = make_sim(args.sim, seed, args)
     state = [dict(r, episode=seed) for r in sim.reset()]
     hist = [state]
-    meta = F.load_kalman(args.bank or f"data/{args.sim}", {"dt": dt, "bounds": [-L, -L, L, L], "episodes": {}})
+    meta = F.load_kalman((args.risk_bank if pred.risk else args.bank) or f"data/{args.sim}",
+                         {"dt": dt, "bounds": [-L, -L, L, L], "episodes": {}})
+    hz_q = args.risk_hz if pred.risk else args.hz                # planner v2 arms query their own horizons
+    risk_chosen, risk_floor, risk_sat = [], [], 0
     obstacles = getattr(sim, "obst", None) or getattr(sim, "obstacles", [])
     obst_df = pd.DataFrame([dict(episode=seed, obstacle_id=i, shape="circle", **o) for i, o in enumerate(obstacles)])
     every = max(1, round(args.replan / dt))
@@ -376,10 +461,23 @@ def run_episode(pred, seed, args, log=False):
             # full history + fixed noise seed: same observations and Kalman state as the offline rows
             tf0 = time.perf_counter()
             hist_df = pd.DataFrame([r for s in hist for r in s])
-            q = F.build_rows(hist_df, obst_df, meta, horizons=args.hz, noise=args.noise, seed=seed, query_only=True)
+            q = F.build_rows(hist_df, obst_df, meta, horizons=hz_q, noise=args.noise, seed=seed, query_only=True)
             t0 = time.perf_counter()
             refit_before = pred.refit_at
-            if pred.kind == "vo":
+            if pred.risk:                                       # planner v2 (docs/PLANNER_V2.md)
+                if len(q):
+                    ppl, Qs, short_pos = pred.risk_inputs(q, sim, cmd, dt, k * dt)
+                else:
+                    ppl = {c: np.zeros(0) for c in ("px", "py", "vx", "vy", "theta")}
+                    Qs, short_pos = np.zeros((0, len(P.RISK_STEPS), 2, len(P.RISK_QS))), None
+                tp1 = time.perf_counter()
+                cmd, info = P.choose_risk(p_robot, goal, ppl, Qs, lam=args.risk_lambda, max_speed=args.max_speed,
+                                          margin=args.risk_margin, bounds=meta["bounds"], obstacles=obstacles,
+                                          short_pos=short_pos, form=args.risk_form)
+                risk_chosen.append(info["risk"]); risk_floor.append(info["risk_min"])
+                risk_sat += int(info["risk_med"] > 0.95) if np.isfinite(info["risk_med"]) else 0
+                pr = q
+            elif pred.kind == "vo":
                 v_robot = np.array([state[0]["vx"], state[0]["vy"]])
                 cmd, info = P.choose_vo(p_robot, v_robot, goal, q.drop_duplicates("agent_id") if len(q) else q,
                                         max_speed=args.max_speed, w=args.vo_w, horizon=args.vo_h,
@@ -471,6 +569,11 @@ def run_episode(pred, seed, args, log=False):
            "pred_seconds": t_pred, "pred_ms_per_plan": 1000 * t_pred / max(n_plans, 1),
            "policy_override_rate": n_override / max(n_plans, 1) if pred.kind == "tabpfn_policy" else np.nan,
            "policy_agree": n_agree / max(n_plans, 1) if pred.kind == "tabpfn_policy" else np.nan,
+           # planner v2: mean risk of the chosen move, mean lowest risk on offer, share of replans whose median
+           # allowed candidate has risk > 0.95 (saturation check of the union form)
+           "risk_mean": float(np.mean(risk_chosen)) if risk_chosen else np.nan,
+           "risk_floor_mean": float(np.nanmean(risk_floor)) if risk_floor and np.isfinite(risk_floor).any() else np.nan,
+           "risk_sat_rate": risk_sat / max(n_plans, 1) if pred.risk else np.nan,
            **pred.offset_stats(),
            **pred.inloop_stats(hist, obst_df, meta, seed,
                                (args.duration / 2 if getattr(args, "switch_t", None) is None else args.switch_t)
@@ -533,6 +636,13 @@ def main():
     ap.add_argument("--sm-hyst", type=float, default=0.1, help="keep the previous command if within this much score (m)")
     ap.add_argument("--vo-w", type=float, default=1.0, help="velocity-obstacle collision weight")
     ap.add_argument("--vo-h", type=float, default=5.0, help="velocity-obstacle time horizon (s)")
+    ap.add_argument("--risk-lambda", type=float, default=1.0, help="planner v2 caution dial (cost per unit risk)")
+    ap.add_argument("--risk-bank", default=None, help="planner v2 bank (rows at --risk-horizons)")
+    ap.add_argument("--risk-horizons", type=float, nargs="*", default=[1.0, 2.0, 3.0],
+                    help="planner v2 predicted horizons (multiples of the 0.2 s step); 0.5/1.5/2.5 interpolated")
+    ap.add_argument("--risk-margin", type=float, default=0.1, help="planner v2: extra radius of the robot's disc, m")
+    ap.add_argument("--risk-form", default="union", choices=["union", "sum"], help="planner v2 risk aggregation")
+    ap.add_argument("--lgbm-jobs", type=int, default=2, help="LightGBM threads (risk_lgbm)")
     ap.add_argument("--tag", default="", help="suffix for the run id (parallel runs)")
     ap.add_argument("--log", action="store_true")
     a = ap.parse_args()
@@ -543,21 +653,35 @@ def main():
         torch.set_num_threads(a.threads)
 
     a.hz = tuple(a.horizons)
+    a.risk_hz = tuple(a.risk_horizons)
     bank_path = a.bank or f"data/{a.sim}"
-    bank = rows_for(bank_path, a.noise, horizons=a.hz)
-    if a.bank_exclude_regime:
-        import json
-        em = json.loads((Path(bank_path) / "meta.json").read_text())["episodes"]
-        bad = set(bank[bank.regime == a.bank_exclude_regime].episode.unique())
-        bad |= {int(e) for e, m in em.items() if a.bank_exclude_regime in (m.get("regime_before"), m.get("regime_after"))}
-        bank = bank[~bank.episode.isin(bad)].reset_index(drop=True)
-        print(f"bank: {bank.episode.nunique()} episodes, {len(bank)} rows without '{a.bank_exclude_regime}'", flush=True)
+
+    def load_bank(path, hz):
+        b = rows_for(path, a.noise, horizons=hz)
+        if a.bank_exclude_regime:
+            import json
+            em = json.loads((Path(path) / "meta.json").read_text())["episodes"]
+            bad = set(b[b.regime == a.bank_exclude_regime].episode.unique())
+            bad |= {int(e) for e, m in em.items() if a.bank_exclude_regime in (m.get("regime_before"), m.get("regime_after"))}
+            b = b[~b.episode.isin(bad)].reset_index(drop=True)
+            print(f"bank {path}: {b.episode.nunique()} episodes, {len(b)} rows without '{a.bank_exclude_regime}'", flush=True)
+        return b
+
+    risk_kinds = [p for p in a.planners if p in RISK_PLANNERS]
+    bank = load_bank(bank_path, a.hz) if len(risk_kinds) < len(a.planners) else None
+    risk_bank = None
+    if risk_kinds:
+        assert a.risk_bank, "planner v2 arms need --risk-bank (rows at --risk-horizons)"
+        assert max(P.RISK_STEPS) <= max(a.risk_hz) + 1e-9, "planner v2 steps go beyond the last risk horizon"
+        assert all(abs(h / 0.2 - round(h / 0.2)) < 1e-9 for h in a.risk_hz), "risk horizons must be on the 0.2 s grid"
+        if any(p != "risk_oracle" for p in risk_kinds):
+            risk_bank = load_bank(a.risk_bank, a.risk_hz)
     bank_obj = C.Bank(bank) if any(p.endswith("_live") for p in a.planners) else None
     run_id = time.strftime("%Y%m%d-%H%M%S") + (f"-{a.tag}" if a.tag else "")
     out, feats = [], []
     Path("results/closed").mkdir(parents=True, exist_ok=True)
     csv_path = Path(f"results/closed/{run_id}.csv")
-    preds = {kind: Predictor(kind, bank, bank_obj, a) for kind in a.planners}
+    preds = {kind: Predictor(kind, risk_bank if kind in RISK_PLANNERS else bank, bank_obj, a) for kind in a.planners}
     if "tabpfn_policy" in preds:
         pol = preds["tabpfn_policy"].policy
         print(f"policy context: {pol.n_pos} positives + {pol.n_neg} negatives (of {pol.n_all} rows; ratio {a.neg_ratio:g})",
@@ -582,6 +706,12 @@ def main():
                     "vo_w": a.vo_w if kind == "vo" else np.nan, "vo_h": a.vo_h if kind == "vo" else np.nan,
                     "robot_repulsion": a.robot_repulsion, "ignore_robot": a.ignore_robot,
                     "features_version": F.FEATURES_VERSION, "goal_mode": a.goal_mode, "smooth": a.smooth}
+            if kind in RISK_PLANNERS:                            # planner v2: its own dial, bank and horizons
+                res |= {"risk_lambda": a.risk_lambda, "risk_form": a.risk_form, "risk_margin": a.risk_margin,
+                        "bank": a.risk_bank, "horizons": " ".join(f"{h:g}" for h in a.risk_hz),
+                        "risk_qs": " ".join(f"{x:g}" for x in P.RISK_QS), "frozen_ctx": "-", "margin": a.risk_margin}
+            else:
+                res |= {"risk_lambda": -1.0}
             out.append(res)
             pd.DataFrame([res]).to_csv(csv_path, mode="a", header=not csv_path.exists(), index=False)   # checkpoint
             if len(rf):
@@ -593,6 +723,9 @@ def main():
             if logd:
                 with open(f"results/closed/{a.sim}_{kind}_{seed}.pkl", "wb") as f:
                     pickle.dump(logd, f)
+    if not out:
+        print("no seeds run (models fitted and cached only)")
+        return
     df = pd.DataFrame(out)
     if feats:
         pd.concat(feats).to_csv(f"results/closed/robotfeat_{run_id}.csv", index=False)
