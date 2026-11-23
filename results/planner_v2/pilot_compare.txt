@@ -1,0 +1,377 @@
+
+=== t5: 5 common seeds; time floor mean 17.97 s (range 17.58-18.43, 5 seeds)
+             arm  n  time_capped  mc_rate  min_gap  reached  seconds_stopped  risk_sat_rate  pred_ms_per_plan crowd
+          cv:0.2  5        23.08      0.4    0.057      1.0             0.08            NaN            42.982    t5
+          cv:0.4  5        24.04      0.2    0.156      1.0             0.72            NaN            54.986    t5
+          cv:0.6  5        29.36      0.2    0.112      1.0             1.04            NaN            38.615    t5
+          cv:0.8  5        29.92      0.0    0.345      1.0             2.32            NaN            50.635    t5
+    reactive:0.2  5        23.44      0.4   -0.143      1.0             0.96            NaN            37.051    t5
+    reactive:0.4  5        25.88      0.2    0.072      1.0             2.48            NaN            35.632    t5
+    reactive:0.6  5        29.92      0.4   -0.024      1.0             4.08            NaN            48.787    t5
+    reactive:0.8  5        31.24      0.4    0.010      1.0             5.44            NaN            35.003    t5
+ risk_cvband:0.1  5        19.96      0.8   -0.124      1.0             0.00          0.049            15.879    t5
+risk_cvband:0.25  5        19.92      0.8   -0.124      1.0             0.00          0.049            11.714    t5
+ risk_cvband:0.5  5        19.96      0.8   -0.141      1.0             0.00          0.045            11.632    t5
+   risk_cvband:1  5        20.92      0.4    0.027      1.0             0.00          0.054            13.960    t5
+  risk_cvband:16  5        40.00      0.0    0.244      0.0             0.32          0.012            10.752    t5
+   risk_cvband:2  5        26.68      0.2    0.151      1.0             0.40          0.006            12.150    t5
+  risk_cvband:32  5        40.00      0.0    0.460      0.0             0.16          0.000            11.572    t5
+   risk_cvband:4  5        30.84      0.2    0.215      1.0             0.24          0.010            10.787    t5
+  risk_cvband:64  5        40.00      0.0    0.426      0.0             0.40          0.004            14.591    t5
+   risk_cvband:8  5        35.12      0.0    0.256      0.4             0.24          0.008            15.871    t5
+   risk_lgbm:0.1  5        20.08      0.8   -0.124      1.0             0.00          0.053           200.571    t5
+  risk_lgbm:0.25  5        19.64      0.8   -0.143      1.0             0.00          0.058           187.348    t5
+   risk_lgbm:0.5  5        19.76      0.8   -0.114      1.0             0.00          0.053           186.007    t5
+     risk_lgbm:1  5        20.72      0.4   -0.038      1.0             0.00          0.047           172.507    t5
+    risk_lgbm:16  5        35.24      0.0    0.366      0.8             0.24          0.013           146.637    t5
+     risk_lgbm:2  5        27.16      0.4    0.114      1.0             0.40          0.033           207.693    t5
+    risk_lgbm:32  5        36.76      0.2    0.317      0.4             0.16          0.007           163.539    t5
+     risk_lgbm:4  5        30.56      0.0    0.279      1.0             0.32          0.015           183.899    t5
+    risk_lgbm:64  5        37.84      0.4    0.227      0.4             0.40          0.016           186.640    t5
+     risk_lgbm:8  5        33.04      0.0    0.283      0.8             0.08          0.007           193.950    t5
+ risk_oracle:0.1  5        19.00      0.6   -0.062      1.0             0.00          0.270            42.209    t5
+risk_oracle:0.25  5        19.24      0.2    0.024      1.0             0.08          0.255            31.531    t5
+ risk_oracle:0.5  5        19.40      0.4    0.067      1.0             0.00          0.305            31.512    t5
+   risk_oracle:1  5        20.44      0.0    0.117      1.0             0.00          0.244            40.521    t5
+  risk_oracle:16  5        20.44      0.0    0.117      1.0             0.00          0.244            31.760    t5
+   risk_oracle:2  5        20.44      0.0    0.117      1.0             0.00          0.244            31.594    t5
+  risk_oracle:32  5        20.44      0.0    0.117      1.0             0.00          0.244            31.085    t5
+   risk_oracle:4  5        20.44      0.0    0.117      1.0             0.00          0.244            29.907    t5
+  risk_oracle:64  5        20.44      0.0    0.117      1.0             0.00          0.244            46.930    t5
+   risk_oracle:8  5        20.44      0.0    0.117      1.0             0.00          0.244            42.672    t5
+       stop_go:-  5        31.52      0.0   -0.364      1.0             2.36            NaN             0.000    t5
+          vo:0.5  5        20.64      0.8   -0.045      1.0             0.08            NaN            21.343    t5
+            vo:1  5        20.96      0.2    0.113      1.0             0.00            NaN            20.961    t5
+            vo:2  5        22.92      0.2    0.105      1.0             0.00            NaN            21.093    t5
+
+gate 1, oracle vs control (diff = control time - oracle time at matched safety, s):
+          a                b axis            how   diff    lo     hi     p  beats
+risk_oracle  risk_cvband:0.1  gap      dominance  0.960  0.32  1.601 0.000  False
+risk_oracle  risk_cvband:0.1   mc      dominance  0.960  0.24  1.601 0.001  False
+risk_oracle risk_cvband:0.25  gap      dominance  0.920  0.32  1.561 0.000  False
+risk_oracle risk_cvband:0.25   mc      dominance  0.920  0.24  1.561 0.001  False
+risk_oracle  risk_cvband:0.5  gap      dominance  0.960  0.28  1.680 0.000  False
+risk_oracle  risk_cvband:0.5   mc      dominance  0.960  0.24  1.680 0.001  False
+risk_oracle    risk_cvband:1  gap         interp  1.667   NaN  2.371 0.044  False
+risk_oracle    risk_cvband:1   mc         interp  1.800  1.08  2.400 0.006  False
+risk_oracle   risk_cvband:16  gap not comparable    NaN   NaN    NaN 1.000  False
+risk_oracle   risk_cvband:16   mc         interp 19.560 18.84 21.440 0.000   True
+risk_oracle    risk_cvband:2  gap not comparable    NaN   NaN    NaN 1.000  False
+risk_oracle    risk_cvband:2   mc         interp  7.440  5.96  9.240 0.000   True
+risk_oracle   risk_cvband:32  gap not comparable    NaN   NaN    NaN 1.000  False
+risk_oracle   risk_cvband:32   mc         interp 19.560 18.84 21.440 0.000   True
+risk_oracle    risk_cvband:4  gap not comparable    NaN   NaN    NaN 1.000  False
+risk_oracle    risk_cvband:4   mc         interp 11.600   NaN 14.241 0.092  False
+risk_oracle   risk_cvband:64  gap not comparable    NaN   NaN    NaN 1.000  False
+risk_oracle   risk_cvband:64   mc         interp 19.560 18.84 21.440 0.000   True
+risk_oracle    risk_cvband:8  gap not comparable    NaN   NaN    NaN 1.000  False
+risk_oracle    risk_cvband:8   mc         interp 14.680  9.04 20.880 0.000   True
+
+gate 2, lgbm vs control:
+        a                b axis            how   diff     lo     hi     p  beats
+risk_lgbm  risk_cvband:0.1  gap         interp  0.241 -0.120  0.640 0.329  False
+risk_lgbm  risk_cvband:0.1   mc         interp  0.320  0.000  0.840 0.045  False
+risk_lgbm risk_cvband:0.25  gap         interp  0.201 -0.160  0.520 0.330  False
+risk_lgbm risk_cvband:0.25   mc         interp  0.280  0.000  0.840 0.046  False
+risk_lgbm  risk_cvband:0.5  gap         interp  0.315  0.000  0.568 0.033  False
+risk_lgbm  risk_cvband:0.5   mc         interp  0.320  0.000  0.961 0.033  False
+risk_lgbm    risk_cvband:1  gap         interp -2.554 -8.158  0.547 0.833  False
+risk_lgbm    risk_cvband:1   mc         interp  0.200  0.120  1.440 0.000  False
+risk_lgbm   risk_cvband:16  gap         interp 10.170  7.610 18.103 0.000   True
+risk_lgbm   risk_cvband:16   mc         interp  9.440  7.880 19.360 0.000   True
+risk_lgbm    risk_cvband:2  gap         interp -1.239    NaN  5.779 0.679  False
+risk_lgbm    risk_cvband:2   mc         interp  1.040 -3.920  6.360 0.372  False
+risk_lgbm   risk_cvband:32  gap not comparable    NaN    NaN    NaN 1.000  False
+risk_lgbm   risk_cvband:32   mc         interp  9.440  7.880 19.360 0.000   True
+risk_lgbm    risk_cvband:4  gap         interp  1.612    NaN  9.296 0.234  False
+risk_lgbm    risk_cvband:4   mc         interp  5.200 -0.040 10.380 0.032  False
+risk_lgbm   risk_cvband:64  gap not comparable    NaN    NaN    NaN 1.000  False
+risk_lgbm   risk_cvband:64   mc         interp  9.440  7.880 19.360 0.000   True
+risk_lgbm    risk_cvband:8  gap         interp  5.035    NaN 12.987 0.157  False
+risk_lgbm    risk_cvband:8   mc         interp  4.560  0.440 12.250 0.011   True
+  reverse (control beats lgbm every point): (False, 1.0)
+
+secondary (closest lambda pair): pair         risk_lgbm:16 vs risk_cvband:8
+dt                                    0.12
+n                                        5
+mc_diff                                0.0
+mc_lo                                  0.0
+mc_hi                                  0.0
+mc_p                                   1.0
+gap_diff                          0.110091
+gap_lo                           -0.066653
+gap_hi                            0.272043
+gap_p                                0.114
+time_diff                             0.12
+time_lo                             -6.406
+time_hi                               6.52
+time_p                               0.515
+
+=== g1: 5 common seeds; time floor mean 17.79 s (range 17.50-18.01, 5 seeds)
+             arm  n  time_capped  mc_rate  min_gap  reached  seconds_stopped  risk_sat_rate  pred_ms_per_plan crowd
+          cv:0.2  5        20.72      0.0    0.312      1.0             0.56            NaN            42.764    g1
+          cv:0.4  5        21.08      0.0    0.429      1.0             0.08            NaN            41.754    g1
+          cv:0.6  5        24.36      0.0    0.259      1.0             0.72            NaN            40.722    g1
+          cv:0.8  5        25.88      0.0    0.508      1.0             1.44            NaN            45.072    g1
+    reactive:0.2  5        20.76      0.0    0.241      1.0             0.08            NaN            36.043    g1
+    reactive:0.4  5        21.80      0.0    0.394      1.0             0.16            NaN            33.147    g1
+    reactive:0.6  5        23.76      0.0    0.311      1.0             1.60            NaN            35.388    g1
+    reactive:0.8  5        24.80      0.0    0.391      1.0             1.76            NaN            50.632    g1
+ risk_cvband:0.1  5        17.92      0.0    0.277      1.0             0.00          0.000             6.059    g1
+risk_cvband:0.25  5        17.92      0.0    0.281      1.0             0.00          0.000             8.993    g1
+ risk_cvband:0.5  5        17.92      0.0    0.281      1.0             0.00          0.000             6.222    g1
+   risk_cvband:1  5        17.92      0.0    0.286      1.0             0.00          0.000             6.353    g1
+  risk_cvband:16  5        39.52      0.0    1.053      0.2             0.32          0.000             9.452    g1
+   risk_cvband:2  5        22.16      0.2    0.304      1.0             0.00          0.000             6.584    g1
+  risk_cvband:32  5        40.00      0.0    1.090      0.0             0.64          0.000             6.108    g1
+   risk_cvband:4  5        33.60      0.0    0.479      1.0             0.56          0.002             5.982    g1
+  risk_cvband:64  5        40.00      0.0    1.133      0.0             1.04          0.000             6.168    g1
+   risk_cvband:8  5        35.64      0.0    0.872      0.6             0.16          0.000             6.693    g1
+   risk_lgbm:0.1  5        17.92      0.0    0.277      1.0             0.00          0.000           181.396    g1
+  risk_lgbm:0.25  5        17.92      0.0    0.281      1.0             0.00          0.000           175.645    g1
+   risk_lgbm:0.5  5        17.92      0.0    0.276      1.0             0.00          0.000           177.147    g1
+     risk_lgbm:1  5        18.68      0.2    0.268      1.0             0.00          0.008           129.074    g1
+    risk_lgbm:16  5        39.36      0.0    0.897      0.2             0.32          0.000           193.985    g1
+     risk_lgbm:2  5        23.12      0.0    0.463      1.0             0.08          0.000           162.701    g1
+    risk_lgbm:32  5        35.72      0.0    0.897      0.8             0.00          0.000           125.086    g1
+     risk_lgbm:4  5        30.72      0.0    0.709      0.8             0.08          0.009           166.360    g1
+    risk_lgbm:64  5        39.56      0.0    0.988      0.2             0.64          0.000           232.416    g1
+     risk_lgbm:8  5        34.00      0.2    0.710      1.0             0.08          0.005           186.931    g1
+ risk_oracle:0.1  5        17.88      0.0    0.291      1.0             0.00          0.192            23.594    g1
+risk_oracle:0.25  5        18.04      0.0    0.304      1.0             0.00          0.157            31.088    g1
+ risk_oracle:0.5  5        18.16      0.0    0.297      1.0             0.00          0.152            24.505    g1
+   risk_oracle:1  5        18.16      0.0    0.297      1.0             0.00          0.152            24.671    g1
+  risk_oracle:16  5        18.16      0.0    0.297      1.0             0.00          0.152            34.188    g1
+   risk_oracle:2  5        18.16      0.0    0.297      1.0             0.00          0.152            23.579    g1
+  risk_oracle:32  5        18.16      0.0    0.297      1.0             0.00          0.152            21.707    g1
+   risk_oracle:4  5        18.16      0.0    0.297      1.0             0.00          0.152            21.594    g1
+  risk_oracle:64  5        18.16      0.0    0.297      1.0             0.00          0.152            20.180    g1
+   risk_oracle:8  5        18.16      0.0    0.297      1.0             0.00          0.152            21.837    g1
+       stop_go:-  5        26.36      0.0    0.258      1.0             0.08            NaN             0.000    g1
+          vo:0.5  5        18.48      0.2    0.265      1.0             0.08            NaN            16.218    g1
+            vo:1  5        18.84      0.0    0.265      1.0             0.00            NaN            15.773    g1
+            vo:2  5        19.68      0.4    0.153      1.0             0.00            NaN            23.436    g1
+
+gate 1, oracle vs control (diff = control time - oracle time at matched safety, s):
+          a                b axis            how  diff    lo    hi     p  beats
+risk_oracle  risk_cvband:0.1  gap      dominance  0.04  0.00  0.12 0.321  False
+risk_oracle  risk_cvband:0.1   mc         interp  0.04  0.00  0.12 0.321  False
+risk_oracle risk_cvband:0.25  gap      dominance  0.04  0.00  0.12 0.321  False
+risk_oracle risk_cvband:0.25   mc         interp  0.04  0.00  0.12 0.321  False
+risk_oracle  risk_cvband:0.5  gap      dominance  0.04  0.00  0.12 0.321  False
+risk_oracle  risk_cvband:0.5   mc         interp  0.04  0.00  0.12 0.321  False
+risk_oracle    risk_cvband:1  gap      dominance  0.04   NaN  0.12 0.326  False
+risk_oracle    risk_cvband:1   mc         interp  0.04  0.00  0.12 0.321  False
+risk_oracle   risk_cvband:16  gap not comparable   NaN   NaN   NaN 1.000  False
+risk_oracle   risk_cvband:16   mc         interp 21.64 20.72 22.24 0.000   True
+risk_oracle    risk_cvband:2  gap not comparable   NaN   NaN   NaN 1.000  False
+risk_oracle    risk_cvband:2   mc not comparable   NaN   NaN   NaN 1.000  False
+risk_oracle   risk_cvband:32  gap not comparable   NaN   NaN   NaN 1.000  False
+risk_oracle   risk_cvband:32   mc         interp 22.12 21.92 22.28 0.000   True
+risk_oracle    risk_cvband:4  gap not comparable   NaN   NaN   NaN 1.000  False
+risk_oracle    risk_cvband:4   mc         interp 15.72 12.56 18.40 0.000   True
+risk_oracle   risk_cvband:64  gap not comparable   NaN   NaN   NaN 1.000  False
+risk_oracle   risk_cvband:64   mc         interp 22.12 21.92 22.28 0.000   True
+risk_oracle    risk_cvband:8  gap not comparable   NaN   NaN   NaN 1.000  False
+risk_oracle    risk_cvband:8   mc         interp 17.76 11.68 21.88 0.000   True
+
+gate 2, lgbm vs control:
+        a                b axis            how   diff     lo     hi     p  beats
+risk_lgbm  risk_cvband:0.1  gap      dominance  0.000  0.000  0.000 1.000  False
+risk_lgbm  risk_cvband:0.1   mc         interp  0.000  0.000  0.000 1.000  False
+risk_lgbm risk_cvband:0.25  gap         interp  0.000  0.000  0.000 1.000  False
+risk_lgbm risk_cvband:0.25   mc         interp  0.000  0.000  0.000 1.000  False
+risk_lgbm  risk_cvband:0.5  gap         interp  0.000  0.000  0.000 1.000  False
+risk_lgbm  risk_cvband:0.5   mc         interp  0.000  0.000  0.000 1.000  False
+risk_lgbm    risk_cvband:1  gap         interp -0.147 -1.194  0.000 1.000  False
+risk_lgbm    risk_cvband:1   mc         interp  0.000  0.000  0.000 1.000  False
+risk_lgbm   risk_cvband:16  gap not comparable    NaN    NaN    NaN 1.000  False
+risk_lgbm   risk_cvband:16   mc         interp 21.600 20.720 22.160 0.000   True
+risk_lgbm    risk_cvband:2  gap         interp  3.572 -0.191  5.686 0.040  False
+risk_lgbm    risk_cvband:2   mc      dominance -0.960 -0.960  6.962 0.179  False
+risk_lgbm   risk_cvband:32  gap not comparable    NaN    NaN    NaN 1.000  False
+risk_lgbm   risk_cvband:32   mc         interp 22.080 21.920 22.200 0.000   True
+risk_lgbm    risk_cvband:4  gap         interp  9.986  6.325 15.374 0.000   True
+risk_lgbm    risk_cvband:4   mc         interp 15.680 12.520 18.360 0.000   True
+risk_lgbm   risk_cvband:64  gap not comparable    NaN    NaN    NaN 1.000  False
+risk_lgbm   risk_cvband:64   mc         interp 22.080 21.920 22.200 0.000   True
+risk_lgbm    risk_cvband:8  gap         interp  0.152    NaN  8.627 0.483  False
+risk_lgbm    risk_cvband:8   mc         interp 17.720 11.640 21.880 0.000   True
+  reverse (control beats lgbm every point): (False, 1.0)
+
+secondary (closest lambda pair): pair         risk_lgbm:0.1 vs risk_cvband:0.1
+dt                                        0.0
+n                                           5
+mc_diff                                   0.0
+mc_lo                                     0.0
+mc_hi                                     0.0
+mc_p                                      1.0
+gap_diff                                  0.0
+gap_lo                                    0.0
+gap_hi                                    0.0
+gap_p                                     1.0
+time_diff                                 0.0
+time_lo                                   0.0
+time_hi                                   0.0
+time_p                                    1.0
+
+=== g2: 5 common seeds; time floor mean 17.72 s (range 17.50-18.18, 5 seeds)
+             arm  n  time_capped  mc_rate  min_gap  reached  seconds_stopped  risk_sat_rate  pred_ms_per_plan crowd
+          cv:0.2  5        23.08      0.4   -0.062      1.0             0.64            NaN            62.807    g2
+          cv:0.4  5        26.36      0.4   -0.021      1.0             1.92            NaN            51.486    g2
+          cv:0.6  5        29.56      0.6   -0.079      1.0             2.08            NaN            30.066    g2
+          cv:0.8  5        34.64      0.6   -0.074      0.8             3.52            NaN            45.428    g2
+    reactive:0.2  5        24.00      0.6   -0.100      1.0             1.20            NaN            27.283    g2
+    reactive:0.4  5        27.28      0.6   -0.227      1.0             2.88            NaN            51.927    g2
+    reactive:0.6  5        34.20      0.2   -0.081      0.8             7.68            NaN            30.594    g2
+    reactive:0.8  5        37.20      0.8   -0.198      0.4             9.20            NaN            38.430    g2
+ risk_cvband:0.1  5        19.96      0.6   -0.136      1.0             0.00          0.205            20.741    g2
+risk_cvband:0.25  5        19.96      0.6   -0.129      1.0             0.00          0.205            10.866    g2
+ risk_cvband:0.5  5        19.64      0.6   -0.129      1.0             0.00          0.204            23.495    g2
+   risk_cvband:1  5        20.76      0.6   -0.012      1.0             0.00          0.143            11.210    g2
+  risk_cvband:16  5        39.12      0.6   -0.143      0.4             0.32          0.021            15.133    g2
+   risk_cvband:2  5        29.60      0.6    0.015      1.0             0.48          0.028            14.231    g2
+  risk_cvband:32  5        37.04      0.4    0.064      0.4             0.32          0.004            13.878    g2
+   risk_cvband:4  5        35.28      0.2    0.115      0.8             0.40          0.023            10.047    g2
+  risk_cvband:64  5        39.56      0.2    0.272      0.2             0.40          0.000            10.903    g2
+   risk_cvband:8  5        38.04      0.8   -0.160      0.6             0.32          0.031            11.700    g2
+   risk_lgbm:0.1  5        19.96      0.6   -0.136      1.0             0.00          0.190           217.121    g2
+  risk_lgbm:0.25  5        19.96      0.6   -0.129      1.0             0.00          0.190           313.884    g2
+   risk_lgbm:0.5  5        19.40      0.6   -0.128      1.0             0.00          0.171           212.792    g2
+     risk_lgbm:1  5        21.64      0.6   -0.098      1.0             0.00          0.136           273.189    g2
+    risk_lgbm:16  5        37.96      0.4   -0.050      0.2             0.40          0.029           142.530    g2
+     risk_lgbm:2  5        27.72      0.2    0.151      1.0             0.08          0.026           195.224    g2
+    risk_lgbm:32  5        40.00      0.2    0.112      0.0             0.56          0.032           141.673    g2
+     risk_lgbm:4  5        35.08      0.6   -0.100      0.6             0.40          0.030            90.802    g2
+    risk_lgbm:64  5        36.72      0.4   -0.073      0.2             0.56          0.028           200.373    g2
+     risk_lgbm:8  5        37.04      0.4    0.051      0.4             0.24          0.040            94.980    g2
+ risk_oracle:0.1  5        19.68      0.6    0.019      1.0             0.00          0.379            50.306    g2
+risk_oracle:0.25  5        19.52      0.6    0.057      1.0             0.00          0.354            27.659    g2
+ risk_oracle:0.5  5        20.28      0.6   -0.062      1.0             0.00          0.458            55.902    g2
+   risk_oracle:1  5        21.00      0.2    0.092      1.0             0.08          0.449            31.800    g2
+  risk_oracle:16  5        21.72      0.4    0.090      1.0             0.00          0.410            30.491    g2
+   risk_oracle:2  5        21.72      0.4    0.090      1.0             0.00          0.410            43.814    g2
+  risk_oracle:32  5        21.72      0.4    0.090      1.0             0.00          0.410            32.987    g2
+   risk_oracle:4  5        21.72      0.4    0.090      1.0             0.00          0.410            26.434    g2
+  risk_oracle:64  5        21.72      0.4    0.090      1.0             0.00          0.410            29.747    g2
+   risk_oracle:8  5        21.72      0.4    0.090      1.0             0.00          0.410            30.010    g2
+       stop_go:-  5        38.96      0.0   -0.428      0.4             6.88            NaN             0.000    g2
+          vo:0.5  5        21.64      0.8   -0.198      1.0             0.00            NaN            20.346    g2
+            vo:1  5        23.08      0.6   -0.059      1.0             0.16            NaN            30.481    g2
+            vo:2  5        27.24      0.6   -0.008      1.0             0.16            NaN            28.349    g2
+
+gate 1, oracle vs control (diff = control time - oracle time at matched safety, s):
+          a                b axis            how  diff    lo     hi     p  beats
+risk_oracle  risk_cvband:0.1  gap      dominance  0.44 -1.52  2.281 0.215  False
+risk_oracle  risk_cvband:0.1   mc         interp  0.44 -1.52  2.281 0.211  False
+risk_oracle risk_cvband:0.25  gap      dominance  0.44 -1.56  2.281 0.234  False
+risk_oracle risk_cvband:0.25   mc         interp  0.44 -1.52  2.281 0.211  False
+risk_oracle  risk_cvband:0.5  gap      dominance  0.12 -1.88  1.481 0.336  False
+risk_oracle  risk_cvband:0.5   mc         interp  0.12 -1.52  1.481 0.313  False
+risk_oracle    risk_cvband:1  gap      dominance  1.24  0.08  2.280 0.022  False
+risk_oracle    risk_cvband:1   mc         interp  1.24  0.08  2.280 0.022  False
+risk_oracle   risk_cvband:16  gap      dominance 19.60   NaN 21.560 0.081  False
+risk_oracle   risk_cvband:16   mc         interp 19.60 16.72 21.560 0.000   True
+risk_oracle    risk_cvband:2  gap      dominance 10.08   NaN 12.280 0.243  False
+risk_oracle    risk_cvband:2   mc         interp 10.08  7.52 12.280 0.003   True
+risk_oracle   risk_cvband:32  gap         interp 17.21   NaN 19.320 0.421  False
+risk_oracle   risk_cvband:32   mc         interp 16.78 13.56 19.402 0.000   True
+risk_oracle    risk_cvband:4  gap not comparable   NaN   NaN    NaN 1.000  False
+risk_oracle    risk_cvband:4   mc         interp 14.28 12.96 16.200 0.000   True
+risk_oracle   risk_cvband:64  gap not comparable   NaN   NaN    NaN 1.000  False
+risk_oracle   risk_cvband:64   mc         interp 18.56   NaN 20.560 0.351  False
+risk_oracle    risk_cvband:8  gap      dominance 18.52   NaN 19.961 0.037  False
+risk_oracle    risk_cvband:8   mc      dominance 18.52 17.00 20.000 0.003   True
+
+gate 2, lgbm vs control:
+        a                b axis            how   diff      lo     hi     p  beats
+risk_lgbm  risk_cvband:0.1  gap      dominance  0.560   0.000  1.680 0.323  False
+risk_lgbm  risk_cvband:0.1   mc         interp  0.560   0.000  1.680 0.323  False
+risk_lgbm risk_cvband:0.25  gap      dominance  0.560   0.000  1.680 0.323  False
+risk_lgbm risk_cvband:0.25   mc         interp  0.560   0.000  1.680 0.323  False
+risk_lgbm  risk_cvband:0.5  gap      dominance  0.240   0.000  0.720 0.323  False
+risk_lgbm  risk_cvband:0.5   mc         interp  0.240   0.000  0.720 0.323  False
+risk_lgbm    risk_cvband:1  gap         interp -2.985 -18.086  1.041 0.949  False
+risk_lgbm    risk_cvband:1   mc         interp  1.360   0.480  2.280 0.000  False
+risk_lgbm   risk_cvband:16  gap      dominance 19.720  11.799 20.920 0.000   True
+risk_lgbm   risk_cvband:16   mc         interp 19.720   9.120 20.920 0.000   True
+risk_lgbm    risk_cvband:2  gap         interp  5.196   1.309 11.640 0.009   True
+risk_lgbm    risk_cvband:2   mc         interp 10.200   1.357 11.640 0.000   True
+risk_lgbm   risk_cvband:32  gap         interp 11.441     NaN 19.720 0.309  False
+risk_lgbm   risk_cvband:32   mc         interp 13.480   8.920 20.286 0.000   True
+risk_lgbm    risk_cvband:4  gap         interp  8.435     NaN 14.283 0.233  False
+risk_lgbm    risk_cvband:4   mc         interp  7.560   6.480 15.280 0.000   True
+risk_lgbm   risk_cvband:64  gap not comparable    NaN     NaN    NaN 1.000  False
+risk_lgbm   risk_cvband:64   mc         interp 11.840     NaN 20.200 0.196  False
+risk_lgbm    risk_cvband:8  gap      dominance 18.640  12.487 19.760 0.000   True
+risk_lgbm    risk_cvband:8   mc      dominance 18.640  10.398 19.802 0.000   True
+  reverse (control beats lgbm every point): (False, 1.0)
+
+secondary (closest lambda pair): pair         risk_lgbm:0.1 vs risk_cvband:0.1
+dt                                        0.0
+n                                           5
+mc_diff                                   0.0
+mc_lo                                     0.0
+mc_hi                                     0.0
+mc_p                                      1.0
+gap_diff                                  0.0
+gap_lo                                    0.0
+gap_hi                                    0.0
+gap_p                                     1.0
+time_diff                                 0.0
+time_lo                                   0.0
+time_hi                                   0.0
+time_p                                    1.0
+
+=== verdicts
+gate 1 (sanity) t5: oracle beats control every point = False, worst p 1.000
+gate 1 (sanity) g1: oracle beats control every point = False, worst p 1.000
+gate 1 (sanity) g2: oracle beats control every point = False, worst p 1.000
+gate 2 t5: lgbm beats control every point = False, worst p 1.000, Holm pass False, PASS = False
+gate 2 g1: lgbm beats control every point = False, worst p 1.000, Holm pass False, PASS = False
+gate 2 g2: lgbm beats control every point = False, worst p 1.000, Holm pass False, PASS = False
+secondary mc t5: +0.000 [+0.000, +0.000] p 1.000 Holm pass False  (risk_lgbm:16 vs risk_cvband:8, dt 0.12 s)
+secondary mc g1: +0.000 [+0.000, +0.000] p 1.000 Holm pass False  (risk_lgbm:0.1 vs risk_cvband:0.1, dt 0.00 s)
+secondary mc g2: +0.000 [+0.000, +0.000] p 1.000 Holm pass False  (risk_lgbm:0.1 vs risk_cvband:0.1, dt 0.00 s)
+secondary gap t5: +0.110 [-0.067, +0.272] p 0.114 Holm pass False  (risk_lgbm:16 vs risk_cvband:8, dt 0.12 s)
+secondary gap g1: +0.000 [+0.000, +0.000] p 1.000 Holm pass False  (risk_lgbm:0.1 vs risk_cvband:0.1, dt 0.00 s)
+secondary gap g2: +0.000 [+0.000, +0.000] p 1.000 Holm pass False  (risk_lgbm:0.1 vs risk_cvband:0.1, dt 0.00 s)
+
+context (no claim):
+crowd           a        b  beats     p
+   t5 risk_cvband  stop_go  False 0.462
+   t5 risk_cvband       cv  False 0.780
+   t5 risk_cvband reactive  False 0.639
+   t5 risk_cvband       vo  False 1.000
+   t5   risk_lgbm  stop_go  False 0.271
+   t5   risk_lgbm       cv  False 0.891
+   t5   risk_lgbm reactive  False 0.499
+   t5   risk_lgbm       vo  False 1.000
+   t5 risk_oracle  stop_go   True 0.000
+   t5 risk_oracle       cv  False 1.000
+   t5 risk_oracle reactive  False 0.328
+   t5 risk_oracle       vo  False 0.427
+   g1 risk_cvband  stop_go   True 0.000
+   g1 risk_cvband       cv  False 0.855
+   g1 risk_cvband reactive  False 0.738
+   g1 risk_cvband       vo  False 0.375
+   g1   risk_lgbm  stop_go   True 0.000
+   g1   risk_lgbm       cv  False 0.630
+   g1   risk_lgbm reactive  False 0.373
+   g1   risk_lgbm       vo  False 0.241
+   g1 risk_oracle  stop_go  False 0.097
+   g1 risk_oracle       cv  False 1.000
+   g1 risk_oracle reactive  False 1.000
+   g1 risk_oracle       vo  False 0.346
+   g2 risk_cvband  stop_go  False 1.000
+   g2 risk_cvband       cv  False 0.689
+   g2 risk_cvband reactive  False 0.499
+   g2 risk_cvband       vo  False 0.212
+   g2   risk_lgbm  stop_go  False 1.000
+   g2   risk_lgbm       cv  False 0.359
+   g2   risk_lgbm reactive  False 0.316
+   g2   risk_lgbm       vo  False 0.305
+   g2 risk_oracle  stop_go  False 1.000
+   g2 risk_oracle       cv  False 0.233
+   g2 risk_oracle reactive  False 0.361
+   g2 risk_oracle       vo  False 0.087
