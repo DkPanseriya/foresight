@@ -468,3 +468,87 @@ D and T_mc are against the control, in collision-crowd share (0.278 = 27.8 point
   - G1 was excluded from the family on pilot data (0% collisions for every arm). On the 40 confirmatory seeds the control does have some collision crowds there (2–18%).
 - **TabPFN:** not run (A1.8). This result says nothing about it. The TabPFN arms are wired for the same test; the question they would answer is whether a forecast that adapts better than these changes the matched-time collision rate at all, given that LightGBM's better in-distribution forecast did not.
 - **Wording** (`docs/STORY.md` section 2 style). Say: "With perfect forecasts, the new planner has 28–39 points fewer collision crowds at the same speed after behaviour changes. None of the learned or adaptive forecasts we tested passed against a fixed band; the intervals still allow gains of up to about 13 points." Never say: "LightGBM is useless", "forecasting does not matter", "no effect", or anything about TabPFN.
+
+## Amendment 2: TabPFN arms on a rented GPU (written before any TabPFN confirmatory episode exists)
+
+**When and why.** Written after Amendment 1's results, at the parent session's request. No `risk_tabpfn` or `risk_tabpfn_split` episode exists on any confirmatory seed (the only TabPFN episode in planner v2 is the smoke on seed 8099, A1.8). The owner asked that heavy compute leave the laptop, so these arms run on one rented GPU pod (RunPod, one RTX 4090-class GPU, about 12 vCPU), in a session of at most 60 minutes including setup. Because the session is time-boxed, the run order and the reporting rule for an early stop are fixed here, before any result exists.
+
+**What stays as in Amendment 1.**
+- **Arms:** `risk_tabpfn` (frozen TabPFN on `context.frozen(bank, 2000)`, natural move frequency, fitted once per process) and `risk_tabpfn_split` (the same frozen model averaged per axis with a TabPFN scene model refitted every 2 s on ≤ 250 recent completed rows, observed labels; frozen alone below 20 rows). The planner is unchanged: sum form, containing square, steps 0.5–3 s, margin 0.1 m, the same 11 quantile levels.
+- **Seeds:** the same confirmatory blocks, 8100–8139 (T5) and 8300–8339 (G2). G1 and the no-switch condition are not run (time).
+- **λ list:** 0.1, 0.25, 0.5, 1, 2.
+- **Statistic:** D against the same control (`risk_cvband`) rows already stored from the laptop run (A1.1), with the same 2,000-draw paired-seed bootstrap.
+- **Holm:** family T5 and G2, per arm, one-sided p at 0.025. A pass needs the lower bound above 0 and survival under Holm.
+- Implementation: `tools/planner_v2_amend.py --cond switch --gpu [--control pod]`.
+
+**Device and model.**
+- TabPFN-3.5-Fast, 1 estimator, `fit_mode="fit_with_cache"`, `tabpfn==10.2.0`, CUDA.
+- Local weights `tabpfn-v3.5-fast-20260909.safetensors` (334 MB) copied from this laptop into `$TABPFN_MODEL_CACHE_DIR`. No download, no login, no licence step, no hosted API (the script unsets the API token variables).
+- Up to N worker processes share the GPU (default 6), each with vCPU / N torch threads.
+
+**Are laptop control rows and pod TabPFN rows comparable?**
+- The simulator runs in virtual time and is seeded per seed. Observation noise is seeded per (seed, agent). Planning time never enters the simulation, so a slow or fast device changes wall time, not behaviour.
+- **Verified on the laptop:**
+  - two stored control episodes (T5, λ 0.5, seeds 8100 and 8101) rerun with identical time, collision steps, closest gap and path length;
+  - this includes running the control arm alone, where the stored rows came from a process running four arms, so arms in one process do not affect each other;
+  - the pilot oracle rerun (G2, five seeds) was also identical.
+- **Not verified:** that the pod (Linux, native x86, possibly a different numpy build) reproduces the laptop's control rows bit for bit. Small floating-point differences could grow in the crowd simulation.
+- **So the pod checks parity first.** It reruns `risk_cvband`, T5, λ 0.5, seeds 8100–8104, and compares with the stored rows.
+  - **Identical:** D uses the laptop control rows.
+  - **Any difference:** the pod reruns the control arm for T5 and G2 (five λ, 40 seeds; cheap, no TabPFN) before any TabPFN block, and D uses the pod control rows (`--control pod`). The parity outcome is reported either way (`results/planner_v2/pod_parity.txt`).
+- TabPFN's own numbers differ between CPU and GPU (`docs/DEPLOYMENT.md`). No CPU TabPFN rows exist in planner v2, so nothing is mixed across devices within an arm.
+
+**Priority order (fixed).** A block is (arm, crowd, λ) over that crowd's 40 seeds, run as four chunks of 10 seeds. Workers take chunks in this order:
+0. Smoke (seed 8099, both arms; speed only, not used) and the parity check above.
+1. `risk_tabpfn_split`: T5 λ 0.5, G2 λ 0.5, T5 λ 1, G2 λ 1, T5 λ 0.25, G2 λ 0.25, T5 λ 2, G2 λ 2, T5 λ 0.1, G2 λ 0.1.
+2. `risk_tabpfn` (frozen): the same order.
+- **Why this order:**
+  - the scene-reading arm is the project's main TabPFN design (`tabpfn_split` was T5's primary planner), and it is the arm that joins the "adapting to the scene" comparison;
+  - alternating crowds gives both family crowds usable curves as early as possible;
+  - the middle λ come first because they most often fall inside the control's time range, which the matched-time rule needs.
+- **Stopping:** no new chunk starts after the budget (default 40 minutes of the 60); running chunks finish. A rerun of the same command resumes, and partial chunk files are moved aside.
+
+**Reporting rule if the hour ends early.**
+- Only complete 40-seed blocks count. A partial block is listed, never analysed.
+- A (crowd, arm) pair is analysed only if at least 3 of its 5 λ blocks are complete. Otherwise it is reported as "not run" in that crowd.
+- In Holm, a family crowd that is "not run" counts as p = 1. So a missing crowd can only make a pass harder.
+- D uses whichever complete λ points of the arm lie inside the control's time range, as in A1.1.
+- The blocks that ran, the ones that did not, the device, N and the seconds per episode are reported (`results/planner_v2/pod_blocks.csv`).
+
+**The sentences each outcome allows** (simulated crowds, planner v2, GPU device disclosed):
+- `risk_tabpfn_split` passes in T5 and G2, or in one of them: "Inside a planner that uses the range's shape, TabPFN reading the scene's recent rows bought safety at the same speed over a fixed band in <crowds>." Add, always: "LightGBM with scene rows did not pass on the same seeds; the two were not tested against each other."
+- `risk_tabpfn_split` does not pass: "TabPFN reading the scene's recent rows did not turn into safety at the same speed either."
+- `risk_tabpfn` passes: "A frozen TabPFN forecast beat a fixed band at the same speed in <crowds>," against the offline prediction for frozen learned forecasts. No pass: "A frozen TabPFN forecast does not beat a fixed band when behaviour is new."
+- A pair reported as "not run" carries no sentence.
+- In every case: GPU device, laptop or pod control rows (parity outcome), and 40 seeds per complete block.
+
+**Speed estimate (unverified; the smoke measures it in the first two minutes).**
+- **Basis:**
+  - laptop CPU smoke: 38 s per episode at 411 ms per plan;
+  - an NVIDIA L4 earlier in this project: 71 ms per replan against 452 ms on the laptop CPU (`docs/DEPLOYMENT.md`);
+  - the non-TabPFN part of an episode (features, simulation, planner) took about 5–9 s on the laptop's emulated x64 Python; on a native x86 pod it should be a few seconds.
+- **Per process:** about 6–10 s per episode for the frozen arm and 12–25 s for the scene arm, plus about 10–20 s per chunk to load the bank and fit the frozen model.
+- **With 6 processes on one GPU:** roughly 25–45 episodes per minute (frozen) and 12–25 (scene arm).
+- **What fits:** the full priority list is 800 episodes (400 per arm). The scene arm needs about 16–33 minutes and the frozen arm 9–16, so a 40-minute budget probably completes the scene arm and part or all of the frozen arm.
+
+**Commands on the pod** (`tools/pod_planner_tabpfn.sh`):
+```
+bash tools/pod_planner_tabpfn.sh setup          # once: venv on the template's CUDA torch + pinned packages
+bash tools/pod_planner_tabpfn.sh smoke 6        # one episode per arm: s/episode, ms/plan
+bash tools/pod_planner_tabpfn.sh run 6 40       # parity, then the priority list; no new chunk after 40 min
+```
+Back on the laptop (light): `python tools/planner_v2_amend.py --cond switch --gpu [--control pod] --out results/planner_v2/gpu`.
+
+**Files the pod needs.**
+- **The repository** at this commit, for example `git archive`. It includes `tools/`, `foresight/`, `run_closed.py`, `run_offline.py` and the committed laptop control rows `results/closed/*pv2c-t5-risk-l0.5-a.csv` used by the parity check.
+- **`data/crowd_cross_t2_h123/`**, untracked, to be copied:
+  - `rows_f4_noise0.1_h1_2_3_kq0.01_kr0.05.parquet` (158 MB);
+  - `meta.json` (20 KB; erratic exclusion);
+  - `kalman.json` (1 KB; filter settings).
+  - `tracks.csv` is not needed while the cached parquet exists.
+- **The weights:** `tabpfn-v3.5-fast-20260909.safetensors` (334 MB), into `$TABPFN_MODEL_CACHE_DIR` (default `/workspace/tabpfn-weights`).
+- No LightGBM cache and no other bank are needed (the arms are TabPFN only; G1 and no-switch are not run).
+- **Packages:**
+  - torch from the RunPod CUDA template; the laptop has torch 2.15.0, CPU;
+  - `tabpfn==10.2.0`, `pandas==2.3.3`, `pyarrow==25.0.1`, `scikit-learn==1.9.0`, `lightgbm==4.7.0`, `scipy==1.18.1`;
+  - the template's numpy; the laptop has numpy 2.5.5. A numpy difference is one reason for the parity check.

@@ -111,6 +111,32 @@ def analyse(d, seeds, arms, n_boot, rng):
     return pd.DataFrame(rows), pts
 
 
+def gpu_rows(crowd, seeds, n_full, min_lambdas=3):
+    """Amendment 2 pod rows for one crowd: only complete blocks (all n_full seeds) count, and an arm needs at least
+    min_lambdas complete lambda blocks, otherwise it is reported as not run."""
+    fs = [f for f in sorted((ROOT / "results/closed").glob(f"*pv2c-{crowd}-gpu*.csv")) if not f.name.startswith("robotfeat_")]
+    notes = []
+    if not fs:
+        return pd.DataFrame(columns=["planner"]), [f"{crowd}: no pod rows"]
+    g = pd.concat([pd.read_csv(f).assign(_file=f.name) for f in fs], ignore_index=True)
+    g = g[g.seed.isin(seeds) & (g.features_version == "f4")].copy()
+    g["dial"] = g.risk_lambda
+    g["arm"] = g.planner + ":" + g.dial.map(lambda v: f"{v:g}")
+    dup = g[g.duplicated(["arm", "seed"], keep=False)]
+    assert dup.empty, f"duplicate pod rows: {dup[['arm', 'seed', '_file']].head().to_dict('records')}"
+    n = g.groupby("arm").seed.nunique()
+    keep = set(n[n >= n_full].index)
+    for arm, k in n.items():
+        if arm not in keep:
+            notes.append(f"{crowd}: block {arm} incomplete ({k}/{n_full} seeds): not counted")
+    g = g[g.arm.isin(keep)]
+    for pl, h in g.groupby("planner"):
+        if pl != "risk_cvband" and h.arm.nunique() < min_lambdas:
+            notes.append(f"{crowd}: {pl} has {h.arm.nunique()} complete lambda blocks (< {min_lambdas}): reported as not run")
+            g = g[g.planner != pl]
+    return g, notes
+
+
 def holm(p, level=0.025):
     order = sorted(p, key=p.get); out, ok = {}, True
     for i, k in enumerate(order):
@@ -158,13 +184,26 @@ def main():
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--out", default=None)
     ap.add_argument("--fig", action="store_true", help="write media/fig_planner_v2_<cond>_<crowd>.png")
+    ap.add_argument("--gpu", action="store_true", help="Amendment 2: add the pod rows (*-gpu-*), complete blocks only")
+    ap.add_argument("--control", default="laptop", choices=["laptop", "pod"],
+                    help="Amendment 2: control rows from the laptop (parity identical) or the pod (*-gpuctl-*)")
     a = ap.parse_args()
     tag, crowds = COND[a.cond]
     pd.set_option("display.width", 220)
     res, pts_all, base_all = [], {}, {}
     for c, (s0, s1) in crowds.items():
-        d, _ = CC.load(f"*{tag}-{c}-*", set(range(s0, s1 + 1)),
-                       "~(planner.str.startswith('risk_') & ((risk_form != 'sum') | (risk_box != 'outer')))")
+        q = "~(planner.str.startswith('risk_') & ((risk_form != 'sum') | (risk_box != 'outer')))"
+        d, _ = CC.load(f"*{tag}-{c}-*", set(range(s0, s1 + 1)), q + " & ~_file.str.contains('-gpu')")
+        if a.gpu:                                       # Amendment 2: pod rows, complete blocks only
+            g, notes = gpu_rows(c, set(range(s0, s1 + 1)), s1 - s0 + 1)
+            print("\n".join(notes))
+            if a.control == "pod":
+                if "risk_cvband" not in set(g.planner):
+                    print(f"{c}: no complete pod control blocks; control not comparable"); continue
+                d = d[d.planner != "risk_cvband"]
+            else:
+                g = g[g.planner != "risk_cvband"]
+            d = pd.concat([d, g[[x for x in d.columns if x in g.columns]]], ignore_index=True)
         d = d[~d.planner.isin(ARMS) | d.risk_lambda.round(6).isin([round(x, 6) for x in LAMBDAS])]
         arms = [x for x in ARMS if x in set(d.planner)]
         common = sorted(set.intersection(*[set(g.seed) for _, g in d[d.planner.isin(arms)].groupby("arm")]))
@@ -189,7 +228,9 @@ def main():
     R["family"] = R.crowd.isin(FAMILY)
     R["holm_pass"] = False
     for arm, g in R[R.family].groupby("arm"):
-        hp = holm(dict(zip(g.crowd, g.p)))
+        ps = dict(zip(g.crowd, g.p))
+        ps |= {c: 1.0 for c in FAMILY if c not in ps}      # a family crowd not run counts as p = 1 (Amendment 2)
+        hp = holm(ps)
         R.loc[g.index, "holm_pass"] = [hp[c] for c in g.crowd]
     R["PASS"] = R.family & R.holm_pass & (R.D_lo > 0)
     print("\n=== D = control's collision rate at A's time - A's rate (positive = safer at the same speed)")
