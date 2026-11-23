@@ -1,0 +1,71 @@
+
+=== t5: 20 common seeds
+              arm  risk_lambda  time_capped  mc_rate  min_gap  reached
+      risk_cvband         0.10        18.37     0.25    0.081     1.00
+      risk_cvband         0.25        19.05     0.25    0.076     1.00
+      risk_cvband         0.50        20.72     0.25    0.133     1.00
+      risk_cvband         1.00        24.99     0.20    0.260     1.00
+      risk_cvband         2.00        27.60     0.15    0.414     0.95
+risk_cvband_adapt         0.10        18.39     0.30    0.078     1.00
+risk_cvband_adapt         0.25        18.98     0.25    0.089     1.00
+risk_cvband_adapt         0.50        21.29     0.25    0.109     1.00
+risk_cvband_adapt         1.00        24.68     0.10    0.233     1.00
+risk_cvband_adapt         2.00        27.87     0.05    0.437     1.00
+        risk_lgbm         0.10        18.40     0.25    0.088     1.00
+        risk_lgbm         0.25        19.17     0.30    0.097     1.00
+        risk_lgbm         0.50        20.97     0.35    0.054     1.00
+        risk_lgbm         1.00        25.07     0.15    0.243     1.00
+        risk_lgbm         2.00        27.35     0.05    0.355     0.95
+  risk_lgbm_split         0.10        18.41     0.25    0.091     1.00
+  risk_lgbm_split         0.25        19.49     0.30    0.123     1.00
+  risk_lgbm_split         0.50        21.09     0.20    0.181     1.00
+  risk_lgbm_split         1.00        24.43     0.00    0.261     1.00
+  risk_lgbm_split         2.00        26.93     0.05    0.312     1.00
+      risk_oracle         0.10        18.36     0.25    0.108     1.00
+      risk_oracle         0.25        18.78     0.00    0.172     1.00
+      risk_oracle         0.50        19.15     0.00    0.258     1.00
+      risk_oracle         1.00        19.35     0.00    0.249     1.00
+      risk_oracle         2.00        19.59     0.00    0.252     1.00
+closest-time pair (lgbm vs control): {'pair': 'risk_lgbm:0.1 vs risk_cvband:0.1', 'dt': 0.029999999999997584, 'n': 20, 'mc_diff': np.float64(0.0), 'mc_lo': np.float64(0.0), 'mc_hi': np.float64(0.0), 'mc_p': 1.0, 'gap_diff': np.float64(0.007423423090354086), 'gap_lo': np.float64(-0.0011090178725573301), 'gap_hi': np.float64(0.019538497037315562), 'gap_p': 0.142, 'time_diff': np.float64(0.030000000000000072), 'time_lo': np.float64(-0.01999999999999922), 'time_hi': np.float64(0.08999999999999968), 'time_p': 0.929}
+
+=== g2: 20 common seeds
+              arm  risk_lambda  time_capped  mc_rate  min_gap  reached
+      risk_cvband         0.10        20.67     0.85   -0.172     1.00
+      risk_cvband         0.25        21.95     0.80   -0.169     1.00
+      risk_cvband         0.50        24.05     0.65   -0.023     1.00
+      risk_cvband         1.00        28.76     0.25    0.180     0.90
+      risk_cvband         2.00        34.72     0.30    0.122     0.60
+risk_cvband_adapt         0.10        20.73     0.85   -0.164     1.00
+risk_cvband_adapt         0.25        21.87     0.80   -0.173     1.00
+risk_cvband_adapt         0.50        25.04     0.70   -0.070     0.90
+risk_cvband_adapt         1.00        28.72     0.40    0.105     0.90
+risk_cvband_adapt         2.00        34.53     0.10    0.217     0.65
+        risk_lgbm         0.10        20.76     0.85   -0.187     1.00
+        risk_lgbm         0.25        22.71     0.80   -0.147     1.00
+        risk_lgbm         0.50        25.23     0.60   -0.053     0.95
+        risk_lgbm         1.00        28.40     0.20    0.157     0.95
+        risk_lgbm         2.00        32.61     0.25    0.156     0.70
+  risk_lgbm_split         0.10        20.48     0.80   -0.190     1.00
+  risk_lgbm_split         0.25        22.33     0.90   -0.107     1.00
+  risk_lgbm_split         0.50        24.29     0.40   -0.003     1.00
+  risk_lgbm_split         1.00        28.97     0.35    0.154     0.95
+  risk_lgbm_split         2.00        32.84     0.25    0.126     0.75
+      risk_oracle         0.10        20.52     0.55   -0.045     1.00
+      risk_oracle         0.25        21.24     0.30    0.047     1.00
+      risk_oracle         0.50        21.79     0.00    0.155     1.00
+      risk_oracle         1.00        22.93     0.20    0.121     1.00
+      risk_oracle         2.00        22.60     0.15    0.115     1.00
+closest-time pair (lgbm vs control): {'pair': 'risk_lgbm:0.1 vs risk_cvband:0.1', 'dt': 0.08999999999999986, 'n': 20, 'mc_diff': np.float64(0.0), 'mc_lo': np.float64(0.0), 'mc_hi': np.float64(0.0), 'mc_p': 1.0, 'gap_diff': np.float64(-0.015033901600284106), 'gap_lo': np.float64(-0.03598448998266191), 'gap_hi': np.float64(0.00528625125446458), 'gap_p': 0.9285, 'time_diff': np.float64(0.09000000000000022), 'time_lo': np.float64(-0.15024999999999997), 'time_hi': np.float64(0.36000000000000015), 'time_p': 0.766}
+
+=== D = control's collision rate at A's time - A's rate (positive = safer at the same speed)
+crowd               arm  n_seeds  n_points  n_dropped      D   D_lo  D_hi     p  empty_draws  holm_pass  PASS  D_gap  D_gap_lo  D_gap_hi   T_mc  T_mc_lo  T_mc_hi
+   t5 risk_cvband_adapt       20         4          1  0.012 -0.050 0.083 0.314            0      False False -0.012    -0.042     0.005 -0.755   -1.857    3.419
+   t5         risk_lgbm       20         5          0  0.000 -0.106 0.091 0.549            0      False False -0.026    -0.080     0.027  1.755   -2.945    4.023
+   t5   risk_lgbm_split       20         5          0  0.063 -0.020 0.169 0.078            0      False False  0.007    -0.037     0.061  2.435   -1.520    4.664
+   t5       risk_oracle       20         4          1  0.250  0.088 0.386 0.000            0       True  True  0.148     0.065     0.201  1.020   -0.050    9.134
+   g2 risk_cvband_adapt       20         5          0 -0.016 -0.101 0.029 0.794            0      False False -0.013    -0.058     0.022  0.320   -1.924    1.603
+   g2         risk_lgbm       20         5          0  0.001 -0.070 0.085 0.501            0      False False -0.024    -0.072     0.025 -1.089   -2.107    2.633
+   g2   risk_lgbm_split       20         4          1  0.010 -0.098 0.117 0.406            0      False False  0.002    -0.063     0.058  2.249   -1.475    5.287
+   g2       risk_oracle       20         4          1  0.617  0.450 0.745 0.000            0       True  True  0.251     0.150     0.338 10.029    2.851   13.183
+wrote C:\Dk\Projects\1_Physical_AI\Foresight\.claude\worktrees\planner-v2-11a680\media\fig_planner_v2_noswitch_t5.png
+wrote C:\Dk\Projects\1_Physical_AI\Foresight\.claude\worktrees\planner-v2-11a680\media\fig_planner_v2_noswitch_g2.png
