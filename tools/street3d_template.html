@@ -176,6 +176,7 @@
   body.video .chip { font-size: 22px; padding: 4px 10px; }
   body.video .pill.event { background: rgba(30,34,39,0.95); color: #F7F2EA; border-left: 8px solid #E0603C; border-radius: 12px;
     padding: 10px 18px; font-size: 28px; font-weight: 650; max-width: 520px; white-space: normal; line-height: 1.25; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+  body.video .pill.event[data-aff="route"] { border-left-color: #4f9bff; }
   body.video .pill.event .why { display: block; font-size: 22px; font-weight: 400; color: #E2DBCF; margin-top: 4px; }
   body.video #banner { max-width: 760px; }
   #pcard { right: 96px; top: 50%; transform: translateY(-50%); width: 520px; padding: 30px; display: none; }
@@ -234,6 +235,10 @@ const D = JSON.parse(document.getElementById('data').textContent);
 const QP = new URLSearchParams(location.search);
 const VIDEO = QP.has('video');                        // the final video: presentation only, same data and numbers
 if (VIDEO) document.body.classList.add('video');
+// ?video&sceneonly: the scenario part of the video alone (no title, intro or proofs)
+const SCENE_ONLY = VIDEO && QP.has('sceneonly');
+// D.story (tools/street3d_story.py): callouts found in the tracks, who they affect, and the shot list
+const STORY = D.story || null;
 const SCENE = D.scene || 'street';                    // 'street' (last-metre delivery) or 'doorway' (bottleneck)
 const M = D.map, ACT = D.acts;
 const W = D.bounds[2], H = D.bounds[3];             // half sizes (street 20 x 12.5, doorway 8 x 8)
@@ -270,7 +275,7 @@ document.body.appendChild(labels.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 500);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 4; controls.maxDistance = 140;
+controls.enableDamping = !QP.has('pause'); controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 4; controls.maxDistance = 140;
 
 scene.add(new THREE.HemisphereLight(0xfffaf2, 0x8c8272, 1.25));
 const sun = new THREE.DirectionalLight(0xfff1df, 2.3);
@@ -574,6 +579,8 @@ function robot() {
   return { g, wheels, kind: 'robot' };
 }
 
+// static scenery that can hide an agent from the camera (buildings, walls, trees, lamp posts)
+const STATIC_OCC = scene.children.filter(o => o.isMesh && o.castShadow);
 const agents = D.agents.map(a => {
   const v = a.type === 'car' ? car(a.id, a.len, a.wid) : a.type === 'cyclist' ? cyclist(a.id) : a.type === 'robot' ? robot() : person(a.id);
   v.data = a; v.dist = cumulative(a); scene.add(v.g); v.g.visible = false;
@@ -605,7 +612,7 @@ function truthDot() {                                    // "where it really was
   const rim = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.18, 24), new THREE.MeshBasicMaterial({ color: '#26262a', depthWrite: false }));
   dot.rotation.x = rim.rotation.x = -Math.PI / 2; dot.renderOrder = rim.renderOrder = 4; g.add(dot, rim); return g;
 }
-let videoFocusId = null;                                 // the agent a video close-up is about (its range never fades)
+let videoFocusId = null, curShot = null;                                 // the agent a video close-up is about (its range never fades)
 // rows: [agent_id, frame, x0, y0, x1, y1, x2, y2, x3, y3, true_x, true_y, inside]
 const PRED = D.pred || null;
 if (PRED) {
@@ -651,7 +658,8 @@ function drawPred(v, f) {
     p.edge.geometry.attributes.position.needsUpdate = true; p.edge.geometry.computeBoundingSphere();
     const rp = robotV.g.position, d = Math.hypot(v.g.position.x - rp.x, v.g.position.z - rp.z);
     const k = v.data.type === 'car' || v.data.id === videoFocusId ? 1 : d <= 6 ? 1 : Math.max(0.15, 1 - (d - 6) / 3);
-    p.fill.material.opacity = p.st.op * k; p.edge.material.opacity = 0.75 * k;
+    const boost = curShot === 'crowd' && d <= 4 ? 1.8 : 1;   // crowd shot: ranges around the robot stand out
+    p.fill.material.opacity = Math.min(0.62, p.st.op * k * boost); p.edge.material.opacity = Math.min(1, 0.75 * k * boost);
     p.mark.position.set(r[10], z(r[11]) + 0.03, -r[11]); p.mark.visible = k > 0.5;
     return;
   }
@@ -708,6 +716,9 @@ const EVENT_WHY = { sudden_stop: 'A “keep walking” guess would put them metr
   rush_hour: 'Everyone hurries. The ranges have to keep up with the new pace.',
   robot_waits_door: 'The robot gives way at a tight door, then goes.',
   robot_door_clear: 'The doorway is free: the robot moves on.' };
+// story callouts (video mode with D.story): robot- and route-affecting ones only
+const STORY_CUES = VIDEO && STORY ? STORY.callouts.filter(c => STORY.show.includes(c.id)) : null;
+const cueHTML = c => `<b>${c.text}</b><span class="why">${c.why}</span>`;
 const eventHTML = n => VIDEO ? `<b>${EVENT_TEXT[n] || n}</b><span class="why">${EVENT_WHY[n] || ''}</span>` : (EVENT_TEXT[n] || n);
 const EVENT_TEXT = { sudden_stop: 'A person stops suddenly', steps_onto_crosswalk: 'A person steps onto the crossing', car_brake_crosswalk: 'A car brakes hard for them',
                      jaywalk: 'Someone crosses away from the crossing', rush_hour: 'Rush hour: more people, more cars',
@@ -771,9 +782,15 @@ function update() {
     }
     if (v.pred) drawPred(v, f);
     // event label: shown for SHOW_S after an event involving this agent
-    const ev = D.events.find(e => e.agent_id === a.id && t >= e.t && t < e.t + SHOW_S);
+    const ev = STORY_CUES ? null : D.events.find(e => e.agent_id === a.id && t >= e.t && t < e.t + SHOW_S);
     const el = v.eventLabel.element;
-    if (introOn || outroOn) el.style.opacity = 0;      // the intro and outro have their own labels
+    v.cue = null;
+    if (STORY_CUES) {                                  // story mode: only callouts found in the tracks, gated later
+      const c = STORY_CUES.filter(c => c.agent === a.id && t >= c.t0 && t <= c.t1).at(-1);
+      if (c && !introOn && !outroOn) { v.cue = c; el.innerHTML = cueHTML(c); el.dataset.aff = c.affects; el.style.opacity = 1; }
+      else el.style.opacity = 0;
+    }
+    else if (introOn || outroOn) el.style.opacity = 0;      // the intro and outro have their own labels
     else if (ev) { el.innerHTML = eventHTML(ev.name); el.style.opacity = 1; }
     else if (a.type === 'robot' && act === 'wait_door') { el.innerHTML = eventHTML('robot_waits_door'); el.style.opacity = 1; }   // the whole wait
     else el.style.opacity = 0;
@@ -790,7 +807,7 @@ function update() {
     const due = PRED.rows.filter(r => r[1] + PRED.h / D.dt <= f + 1e-6), hit = due.filter(r => r[12]).length;
     const sw = (c, e) => `<span style="display:inline-block;width:22px;height:16px;border-radius:8px;background:${c};border:2px solid ${e};vertical-align:middle;margin-right:4px"></span>`;
     if (VIDEO) document.getElementById('stat').innerHTML =
-      `Where each will be in ${PRED.h} s (80% range):<br>${sw('rgba(79,155,255,.5)', '#2a78d6')}cars ${sw('rgba(155,111,214,.45)', '#7d4fc0')}cyclists ${sw('rgba(240,138,93,.45)', '#d9622f')}people<br>`
+      `Where each will be in ${PRED.h} s (${PRED.level || '80% range'}):<br>${sw('rgba(79,155,255,.5)', '#2a78d6')}cars ${sw('rgba(155,111,214,.45)', '#7d4fc0')}cyclists ${sw('rgba(240,138,93,.45)', '#d9622f')}people<br>`
       + `<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid #26262a;vertical-align:middle;margin-right:6px"></span>where it really was`
       ;
     else document.getElementById('stat').innerHTML =
@@ -1163,12 +1180,13 @@ const SEG = [   // [scene t0, t1, speed, shot, event]
   [20.5, 25.5, 1, 'event', 'car_brake_crosswalk'], [25.5, 30.5, 2, 'follow'],
   [30.5, 35.5, 1, 'event', 'jaywalk'], [35.5, 39, 2, 'follow'],
   [39, 44, 1, 'event', 'rush_hour'], [44, Math.min(48, T_END), 2, 'overview']];
+if (STORY) SEG.splice(0, SEG.length, ...STORY.segments.map(g => [g.t0, g.t1, g.speed, g.shot, null, g.focus]));
 // Cut to docs/VIDEO_BRIEF.md (darshak/core): open 11 s, challenge 15 s, the five steps without their title and
 // "every agent" cards, the street without its establishing shot, then the team's three proofs, limits and the close.
-const LOPEN = VIDEO && IN ? 11 : 0;
+const LOPEN = VIDEO && IN && !SCENE_ONLY ? 11 : 0;
 const I0 = TL[1], I1 = TL[TL.length - 2];             // intro steps 1-5 only
-const LP = VIDEO && IN ? 15 : 0;                       // the challenge, before the solution
-const LI = VIDEO && IN ? (I1 - I0) / SI : 0, LS = SEG.reduce((a, g) => a + (g[1] - g[0]) / g[2], 0);
+const LP = VIDEO && IN && !SCENE_ONLY ? 15 : 0;                       // the challenge, before the solution
+const LI = VIDEO && IN && !SCENE_ONLY ? (I1 - I0) / SI : 0, LS = SEG.reduce((a, g) => a + (g[1] - g[0]) / g[2], 0);
 // the proofs: [seconds, kicker, title, figure, caption]; figures and wording from docs/VIDEO_BRIEF.md and docs/STORY.md
 const PROOFS = [
   [10, 'Proof 1 · adapts when behaviour changes', 'Swapping rows works', 'gif',
@@ -1177,7 +1195,7 @@ const PROOFS = [
   [20, '', 'Where it breaks', 'limits', ''],
   [9, '', '', 'end', '']];
 const BOARD_AT = { proofs: [0, 9.5, 19], limits: [0.5, 10.5] };   // when each column appears (s into the board)
-const LR = VIDEO && IN ? PROOFS.reduce((a, p) => a + p[0], 0) : 0, LO = 0;
+const LR = VIDEO && IN && !SCENE_ONLY ? PROOFS.reduce((a, p) => a + p[0], 0) : 0, LO = 0;
 const VLEN = LOPEN + LP + LI + LS + LR;
 // same tagline and framing as docs/PRESENTATION.md and the pitch deck
 const PCAPS = [
@@ -1201,7 +1219,7 @@ function orbitCam(T) {                                   // a slow turn around t
 }
 // the open: a title card (the editor may put the on-camera shot here instead)
 const OPEN_HTML = '<h1>Foresight</h1><p>Where will everyone be in two seconds, and how sure are we?</p><div class="lt">Foresight · Prior Labs track</div>';
-const NOTE_HTML = 'Illustration: a held-out simulated street. The robot’s route is scripted; the ranges are TabPFN’s.';
+const NOTE_HTML = (PRED && PRED.note) || 'Illustration: a held-out simulated street. The robot’s route is scripted; the ranges are TabPFN’s.';
 // proof 1's clip: Darshak's calibration_seed3013.gif as frames, drawn by index so every video frame is exact
 const GIF_N = 172, gifFrames = [];
 window.__assetsReady = !VIDEO;
@@ -1337,7 +1355,7 @@ function sceneAt(ts) {                                   // video seconds into t
   let acc = 0;
   for (const g of SEG) { const d = (g[1] - g[0]) / g[2];
     if (ts < acc + d || g === SEG.at(-1)) { const e = g[4] ? EVT(g[4]) : null;
-      return { t: Math.min(g[1], g[0] + (ts - acc) * g[2]), speed: g[2], shot: g[3], local: ts - acc, ev: e }; }
+      return { t: Math.min(g[1], g[0] + (ts - acc) * g[2]), speed: g[2], shot: g[3], local: ts - acc, ev: e, focus: g[5] ?? null, t0: g[0] }; }
     acc += d; }
 }
 function sceneCam(sp, T, dt) {
@@ -1348,6 +1366,20 @@ function sceneCam(sp, T, dt) {
     pos = new THREE.Vector3().lerpVectors(P(-20, -40, 33), P(-17, -24, 20), u);
   } else if (sp.shot === 'follow') {
     tg = robotV.g.position.clone().add(new THREE.Vector3(0, 1.0, 0)); pos = tg.clone().add(new THREE.Vector3(-5.5, 6.4, 8.2));
+  } else if (sp.shot === 'robot') {                      // close on the robot
+    tg = robotV.g.position.clone().add(new THREE.Vector3(0, 1.5, 0)); pos = tg.clone().add(new THREE.Vector3(-4.6, 5.4, 7.0));
+  } else if (sp.shot === 'pair' && byId.get(sp.focus)?.g.visible) {   // the agent and the robot in one frame
+    const a = byId.get(sp.focus).g.position, r = robotV.g.position, sep = Math.hypot(a.x - r.x, a.z - r.z);
+    tg = a.clone().add(r).multiplyScalar(0.5).add(new THREE.Vector3(0, 1.2, 0));
+    // look at the pair side-on (camera on the line's perpendicular, from the south side when it can), so both stay in frame
+    let nx = sep > 0.5 ? -(a.z - r.z) / sep : -0.6, nz = sep > 0.5 ? (a.x - r.x) / sep : 0.8;
+    if (nz < 0 || (Math.abs(nz) < 0.2 && nx > 0)) { nx = -nx; nz = -nz; }
+    nx = 0.8 * nx - 0.35; nz = 0.8 * nz + 0.25; const nn = Math.hypot(nx, nz); nx /= nn; nz /= nn;   // a little from the west, like the follow shot
+    const Hd = Math.max(9, 5 + 0.95 * sep);
+    pos = tg.clone().add(new THREE.Vector3(nx * Hd, 0.78 * Hd, nz * Hd));
+  } else if (sp.shot === 'crowd' || sp.shot === 'pair') {   // close and low, slowly circling the robot
+    const ang = Math.atan2(8.2, -5.5) - 0.025 * (sp.t - sp.t0), rad = 8.6;
+    tg = robotV.g.position.clone().add(new THREE.Vector3(0, 1.6, 0)); pos = tg.clone().add(new THREE.Vector3(rad * Math.cos(ang), 6.6, rad * Math.sin(ang)));
   } else if (sp.shot === 'event' && sp.ev) {
     const v = sp.ev.agent_id >= 0 ? byId.get(sp.ev.agent_id) : null;
     if (v && v.g.visible && v.data.type === 'car') {      // a car: frame it together with the zebra it brakes for
@@ -1360,6 +1392,35 @@ function sceneCam(sp, T, dt) {
   camera.position.copy(camSm.pos); controls.target.copy(camSm.tg);
 }
 const STATION_DOOR = (M.buildings || []).find(b => b.name === 'Station')?.door || [12.5, -7.5];
+// a callout shows only while its agent is in frame and not hidden behind scenery or a car
+const ray = new THREE.Raycaster();
+function agentSeen(v) {
+  const top = v.data.type === 'car' ? 1.4 : v.data.type === 'robot' ? 1.2 : 1.7;
+  const pts = [0.35, 0.5 * top + 0.2, top].map(h => v.g.position.clone().add(new THREE.Vector3(0, h, 0)));
+  const ndc = pts[1].clone().project(camera);
+  const inFrame = ndc.z < 1 && Math.abs(ndc.x) < 0.9 && Math.abs(ndc.y) < 0.85;
+  const cars = agents.filter(o => o !== v && o.kind === 'car' && o.g.visible).map(o => o.g);
+  let blocked = 0;
+  for (const p of pts) {
+    const dir = p.clone().sub(camera.position), dist = dir.length(); ray.set(camera.position, dir.normalize()); ray.far = dist - 0.3;
+    if (ray.intersectObjects(STATIC_OCC, false).length || ray.intersectObjects(cars, true).length) blocked++;
+  }
+  return { inFrame, occluded: blocked === pts.length };
+}
+let cueLog = [];
+function gateCues() {
+  cueLog = [];
+  if (!STORY_CUES) return;
+  camera.updateMatrixWorld();
+  for (const v of agents) if (v.cue) {
+    const s = agentSeen(v), ok = s.inFrame && !s.occluded && v.g.visible;
+    if (!ok) v.eventLabel.element.style.opacity = 0;
+    cueLog.push({ id: v.cue.id, agent: v.data.id, inFrame: s.inFrame, occluded: s.occluded, el: v.eventLabel.element });
+  }
+}
+window.__frameLog = () => ({ T: +videoT.toFixed(3), t: +t.toFixed(2), shot: curShot, focus: videoFocusId,
+  cues: cueLog.map(c => ({ id: c.id, agent: c.agent, inFrame: c.inFrame, occluded: c.occluded,
+                           shown: +c.el.style.opacity > 0.05 && c.el.style.visibility !== 'hidden' })) });
 function safeArea() {                                    // labels inside 5% margins and not under a card, else hidden
   const W = innerWidth, H = innerHeight, cards = ['info', 'caption', 'panel', 'rows', 'tab', 'meter', 'speedbadge', 'pcard', 'banner', 'note', 'open', 'proof']
     .map(id => document.getElementById(id)).filter(el => el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none')
@@ -1371,6 +1432,12 @@ function safeArea() {                                    // labels inside 5% mar
   for (const el of labels.domElement.children) if (!els.includes(el)) el.style.visibility = 'hidden';
   const placed = [], hit = (r, c, m = 6) => r.left < c.right + m && r.right > c.left - m && r.top < c.bottom + m && r.bottom > c.top - m;
   for (const el of els) {
+    if (STORY_CUES && el.classList.contains('event')) {   // story callouts: slide a wide card back inside the margins
+      el.style.marginLeft = '0px'; el.style.marginTop = '0px';
+      const r0 = el.getBoundingClientRect();
+      const dx = Math.min(0, 0.945 * W - r0.right) + Math.max(0, 0.055 * W - r0.left), dy = Math.max(0, 0.055 * H - r0.top);
+      if (dx || dy) { el.style.marginLeft = `${dx}px`; el.style.marginTop = `${dy}px`; }
+    }
     const r = el.getBoundingClientRect(); if (!r.width) { el.style.visibility = 'hidden'; continue; }
     const inside = r.left >= 0.05 * W && r.right <= 0.95 * W && r.top >= 0.05 * H && r.bottom <= 0.95 * H;
     const ok = inside && !cards.some(c => hit(r, c, 0)) && !placed.some(c => hit(r, c));
@@ -1383,6 +1450,7 @@ function videoPost(part, T, dt, sp) {
   show('open', part === 'open'); show('note', false); show('proof', part === 'proofs');   // the honesty note lives in the info card's subtitle
   if (part !== 'scene') { banner.style.opacity = 0; }                    // scene banners only in the scenario
   document.getElementById('speedbadge').style.display = part === 'scene' && sp && sp.speed > 1 ? 'block' : 'none';
+  if (sp && sp.speed > 1) document.getElementById('speedbadge').textContent = `▶▶ ${sp.speed}× speed`;
   let dim = 0;                                           // panels fade in and out; the scene dims and blurs behind them
   const own = { panel: 'outro', rows: 'intro', tab: 'intro', meter: 'intro', pcard: 'problem', proof: 'proofs', open: 'open' };   // each panel only in its own part
   for (const id of ['panel', 'rows', 'tab', 'meter', 'pcard', 'proof', 'open']) {
@@ -1410,8 +1478,8 @@ function videoFrame(T) {
     videoFocusId = null; update(); introUpdate(introT);
   } else if (U < LI + LS) {
     part = 'scene'; if (introOn) introEnd(); introOn = false; outroOn = false; playing = false;
-    sp = sceneAt(U - LI); t = sp.t; videoFocusId = sp.ev && sp.ev.agent_id >= 0 ? sp.ev.agent_id : null;
-    update(); sceneCam(sp, T, dt);
+    sp = sceneAt(U - LI); t = sp.t; videoFocusId = sp.focus || (sp.ev && sp.ev.agent_id >= 0 ? sp.ev.agent_id : null);
+    curShot = sp.shot; update(); sceneCam(sp, T, dt); gateCues();
   } else {
     part = 'proofs'; if (introOn) introEnd(); introOn = false; outroOn = false; playing = false;
     const R = U - LI - LS; t = Math.min(T_END, 48 + R * 0.4); videoFocusId = null; predShow = 'all';

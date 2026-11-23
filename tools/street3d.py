@@ -12,11 +12,20 @@ The scene is read from meta.json ("sim"); one template draws both.
 Writes results/street3d_ep<N>.html (doorway: results/doorway3d_ep<N>.html): one self-contained page (three.js from a CDN, the episode's
 data inlined). Drag to orbit, scroll to zoom; camera buttons for overview, follow-the-robot and
 street level. Scripted events show as labels above the agents involved and as marks on the timeline.
+
+Rebuilding from a page that is already built (no simulator data or predictions needed), with the
+robot-centred story of tools/street3d_story.py (callouts found in the tracks, shot list):
+
+    python tools/street3d.py --from-page media/street3d_demo.html --story --out results/street3d_wip/story_ep0.html
+
+Author: Nooshin Pourkamali (MIT licence, origin/nooshin/dev). --from-page, --story and the Windows
+opener added on darshak/core.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -30,6 +39,17 @@ from foresight.domains import street as S  # noqa: E402
 ACTS = ["walk", "wait", "cross", "jaywalk", "phone_slow", "phone", "stop", "drive", "queue", "door", "robot", "order", "wait_door"]
 TYPE_OF_KIND = {"person": "pedestrian", "robot": "robot", "car": "car", "cyclist": "cyclist"}
 TEMPLATE = Path(__file__).with_name("street3d_template.html")
+
+
+def load_page_data(src) -> dict:
+    """The episode dict from a page this tool wrote (the JSON between the template's halves), or a .json file."""
+    text = Path(src).read_text(encoding="utf-8")
+    if str(src).endswith(".json"):
+        return json.loads(text)
+    head = '<script type="application/json" id="data">'      # where the template inlines the episode
+    if head not in text:
+        raise SystemExit(f"{src}: no episode data found (not a page written by tools/street3d.py)")
+    return json.JSONDecoder().raw_decode(text[text.index(head) + len(head):])[0]
 
 
 def scene_of(meta: dict) -> str:
@@ -181,10 +201,16 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--open", action="store_true", help="open the page in Chrome")
     ap.add_argument("--predict", action="store_true", help="draw TabPFN's +2 s range (held-out episodes only)")
+    ap.add_argument("--from-page", help="reuse the episode (and its predictions) inlined in a page built earlier, or a .json")
+    ap.add_argument("--story", action="store_true", help="add the robot-centred callouts and shot list (tools/street3d_story.py)")
     a = ap.parse_args()
-    tracks = pd.read_csv(Path(a.data) / "tracks.csv", low_memory=False)
-    meta = json.loads((Path(a.data) / "meta.json").read_text(encoding="utf-8"))
-    data = export(tracks, meta, a.episode)
+    if a.from_page:
+        data = load_page_data(a.from_page)
+        a.predict = False
+    else:
+        tracks = pd.read_csv(Path(a.data) / "tracks.csv", low_memory=False)
+        meta = json.loads((Path(a.data) / "meta.json").read_text(encoding="utf-8"))
+        data = export(tracks, meta, a.episode)
     if a.predict:
         name = Path(a.data).name
         if not name.endswith("_test"):
@@ -194,14 +220,25 @@ def main():
         it["sensor"] = sensor_track(tracks, a.episode, it["agent"], it["k"])
         data["evidence"] = evidence_numbers()
         print(f"intro: agent {it['agent']} at {it['k'] * 0.2:.1f} s, straight-line guess off by {it['cv_err']} m")
+    if a.story:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from street3d_story import story
+        data["story"] = story(data)
+        print(f"story: {len(data['story']['callouts'])} callouts found, {len(data['story']['show'])} about the robot or its route; "
+              f"scenario {data['story']['length']:.1f} s in the video")
     html = TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", json.dumps(data, separators=(",", ":")))
-    prefix = ("doorway3d" if data["scene"] == "doorway" else "street3d") + ("_pred" if a.predict else "")
-    out = Path(a.out or f"results/{prefix}_ep{a.episode}.html")
+    prefix = ("doorway3d" if data["scene"] == "doorway" else "street3d") + ("_pred" if (a.predict or "pred" in data) else "")
+    out = Path(a.out or f"results/{prefix}_ep{data.get('episode', a.episode)}.html")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB, {len(data['agents'])} agents, {data['n']} frames)")
     if a.open:
-        subprocess.run(["open", "-a", "Google Chrome", str(out)], check=False)
+        if sys.platform == "darwin":
+            subprocess.run(["open", "-a", "Google Chrome", str(out)], check=False)
+        elif sys.platform == "win32":
+            os.startfile(str(out.resolve()))                      # the default browser
+        else:
+            subprocess.run(["xdg-open", str(out)], check=False)
 
 
 if __name__ == "__main__":
