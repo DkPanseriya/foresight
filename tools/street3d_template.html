@@ -1,0 +1,1464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last-metre delivery</title>
+<style>
+  :root {
+    --ink: #2b2a28; --muted: #6d6a64; --card: rgba(250, 248, 244, 0.92); --pill: rgba(38, 38, 42, 0.88);
+    --accent: #e0603c; --bg1: #8d8b88; --bg2: #5f5e5c;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink);
+    background: radial-gradient(ellipse at 50% 35%, var(--bg1), var(--bg2)); }
+  #stage { position: fixed; inset: 0; }
+  .card { position: fixed; background: var(--card); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+  #info { top: 18px; left: 18px; padding: 14px 18px; min-width: 250px; }
+  #info h1 { margin: 0 0 2px; font-size: 20px; letter-spacing: -.01em; }
+  #info .sub { color: var(--muted); font-size: 12.5px; }
+  #info .row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  #clock { font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 650; }
+  .phase { font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #e6e1d8; color: var(--ink); }
+  .phase.rush { background: var(--accent); color: white; }
+  #bar { left: 50%; bottom: 18px; transform: translateX(-50%); width: min(920px, calc(100% - 36px)); padding: 12px 16px 10px;
+    display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+  button, select { font: inherit; font-size: 13px; border: 0; border-radius: 999px; padding: 7px 13px; background: #ebe6dd; color: var(--ink); cursor: pointer; }
+  button.on { background: var(--ink); color: white; }
+  #play { width: 40px; height: 40px; padding: 0; font-size: 16px; background: var(--ink); color: white; }
+  #track { position: relative; height: 58px; }
+  #slider { position: absolute; left: 0; right: 0; bottom: 2px; width: 100%; accent-color: var(--ink); margin: 0; }
+  .tick { position: absolute; bottom: 22px; background: var(--card); padding: 0 3px; border-radius: 4px; transform: translateX(-50%); font-size: 11px; white-space: nowrap; color: var(--ink); cursor: pointer; }
+  .tick.up { bottom: 38px; }
+  .tick.up::after { height: 23px; }
+  .tick::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 7px; background: var(--accent); transform: translateX(-50%); }
+  .tick b { font-weight: 650; }
+  .views { display: flex; gap: 6px; }
+  .pill { background: var(--pill); color: white; font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 999px; white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0,0,0,.25); transition: opacity .35s; pointer-events: none; }
+  .pill.event { background: var(--accent); font-size: 14px; }
+  .pill.robot { background: rgba(38,38,42,.82); font-size: 12px; }
+  #banner { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); opacity: 0; font-size: 16px; padding: 8px 16px; }
+  #help { right: 18px; top: 18px; padding: 10px 14px; font-size: 12px; color: var(--muted); }
+  /* intro: how the prediction works */
+  #caption { left: 50%; bottom: 22px; transform: translateX(-50%); width: min(860px, calc(100% - 36px)); padding: 16px 22px; display: none; }
+  #caption .step { font-size: 13px; font-weight: 650; color: var(--accent); letter-spacing: .02em; text-transform: uppercase; }
+  #caption h2 { margin: 2px 0 6px; font-size: 24px; letter-spacing: -.01em; }
+  #caption p { margin: 0; font-size: 16px; color: #46433e; line-height: 1.45; }
+  #rows { left: 50%; top: 20px; transform: translateX(-50%); padding: 10px 14px; display: none; font-size: 13px; }
+  #rows table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #rows th { font-weight: 600; color: var(--muted); text-align: right; padding: 3px 10px; font-size: 12px; }
+  #rows td { text-align: right; padding: 4px 10px; border-top: 1px solid #e6e1d8; }
+  #rows th:first-child, #rows td:first-child { text-align: left; }
+  #rows tr.me td { background: rgba(224, 96, 60, .14); font-weight: 650; }
+  #rows .q { color: var(--accent); font-weight: 700; }
+  #tab { right: 26px; top: 50%; transform: translateY(-50%); width: 220px; padding: 18px; display: none; text-align: center; }
+  #tab .name { font-size: 26px; font-weight: 750; letter-spacing: -.02em; }
+  #tab .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  #tab .count { font-size: 22px; font-weight: 650; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .chip { position: fixed; padding: 3px 8px; border-radius: 6px; background: #f2ede4; border: 1px solid #d8d0c2; font-size: 11px; color: #5a564f; pointer-events: none; white-space: nowrap; }
+  #meter { right: 26px; top: 50%; transform: translateY(-50%); width: 240px; padding: 18px; display: none; }
+  #meter .big { font-size: 40px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  #meter .lbl { font-size: 13px; color: var(--muted); }
+  #meter .barbox { height: 10px; background: #e6e1d8; border-radius: 6px; margin-top: 10px; position: relative; overflow: hidden; }
+  #meter .fillbar { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 6px; }
+  #meter .target { position: absolute; left: 80%; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+  .pill.card { background: rgba(250,248,244,.96); color: var(--ink); font-weight: 500; font-size: 12.5px; padding: 10px 12px; border-radius: 10px; line-height: 1.55; white-space: normal; width: 220px; box-shadow: 0 6px 20px rgba(0,0,0,.22); }
+  .pill.card b { font-weight: 650; }
+  .pill.tag { background: rgba(38,38,42,.78); font-size: 11.5px; padding: 3px 8px; font-weight: 600; }
+  .pill.blue { background: #2a78d6; }
+  /* outro: the evidence */
+  #panel { right: 26px; top: 50%; transform: translateY(-50%); width: 470px; padding: 18px 20px; display: none; }
+  #panel h3 { margin: 0 0 2px; font-size: 18px; letter-spacing: -.01em; }
+  #panel .sub { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+  #panel svg { display: block; width: 100%; height: auto; }
+  #panel .verdict { margin-top: 10px; padding: 9px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.4; }
+  #panel .verdict.yes { background: rgba(27,175,122,.14); }
+  #panel .verdict.no { background: #ece7de; }
+  #panel .verdict b { display: block; font-size: 14px; margin-bottom: 2px; }
+  #panel ul { margin: 6px 0 0; padding-left: 18px; font-size: 14.5px; line-height: 1.55; }
+  /* ---------- video mode (?video): the final hackathon video ----------
+     one type scale at 1080p: 22 / 28 / 36 / 48 px; everything inside 5% safe margins (96 x 54 px) */
+  body.video { background: linear-gradient(180deg, #f2eee7 0%, #e4ddd2 55%, #d4ccbf 100%); }
+  body.video #help, body.video #bar { display: none !important; }
+  body.video #info { top: auto; bottom: 54px; left: 96px; padding: 18px 24px; min-width: 0; max-width: 560px; }
+  body.video .pill, body.video .card { transition: none !important; }   /* frame-by-frame rendering: no real-time transitions */
+  body.video #info h1 { font-size: 36px; }
+  body.video #info .sub { font-size: 22px; }
+  body.video #clock { font-size: 48px; }
+  body.video .phase { font-size: 22px; padding: 6px 14px; }
+  body.video #stat { font-size: 22px !important; line-height: 1.5; }
+  body.video #caption { bottom: 54px; width: min(1320px, 88%); padding: 22px 32px; }
+  body.video #caption .step { font-size: 22px; }
+  body.video #caption h2 { font-size: 36px; margin: 2px 0 8px; }
+  body.video #caption p { font-size: 28px; line-height: 1.35; }
+  #open, #note, #proof { position: fixed; display: none; z-index: 6; }
+  #open { left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; padding: 48px 72px; }
+  #open h1 { margin: 0; font-size: 112px; letter-spacing: -.03em; line-height: 1; }
+  #open p { margin: 18px 0 0; font-size: 36px; color: #46433e; }
+  #open .lt { margin-top: 30px; font-size: 26px; font-weight: 650; color: var(--accent); letter-spacing: .02em; text-transform: uppercase; }
+  #note { left: 50%; top: 40px; transform: translateX(-50%); padding: 10px 22px; font-size: 22px; color: #46433e; white-space: nowrap; }
+  #proof { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1640px; max-width: 92%; padding: 34px 44px 30px; text-align: left; }
+  #proof .step { font-size: 22px; font-weight: 650; color: var(--accent); letter-spacing: .02em; text-transform: uppercase; }
+  #proof h2 { margin: 4px 0 18px; font-size: 48px; letter-spacing: -.015em; }
+  #proof .fig { display: flex; justify-content: center; align-items: center; height: 600px; background: #fff; border-radius: 14px; overflow: hidden; }
+  #proof .fig img, #proof .fig canvas { max-width: 100%; max-height: 600px; display: block; }
+  #proof p.cap { margin: 18px 0 0; font-size: 30px; line-height: 1.35; color: #2b2925; }
+  #proof ul { margin: 6px 0 0; padding-left: 34px; font-size: 38px; line-height: 1.6; }
+  #proof .end { text-align: center; padding: 40px 0 20px; }
+  #proof .end h1 { margin: 0; font-size: 104px; letter-spacing: -.03em; }
+  #proof .end .tag { font-size: 40px; color: #2b2925; margin-top: 14px; }
+  #proof .end .url { font-size: 36px; font-weight: 650; color: var(--accent); margin-top: 40px; }
+  #proof .end .small { font-size: 26px; color: #46433e; margin-top: 14px; }
+  #proof .end.lead h1 { font-size: 64px; letter-spacing: -.02em; line-height: 1.15; }
+  #proof .chart-h { font-size: 24px; color: #6d6a64; margin: 0 0 18px; }
+  #proof .bars { display: grid; grid-template-columns: 470px 1fr; row-gap: 22px; align-items: center; }
+  #proof .lab { text-align: right; padding-right: 26px; font-size: 30px; line-height: 1.15; color: #2b2a28; }
+  #proof .lab small { display: block; font-size: 22px; color: #6d6a64; margin-top: 2px; }
+  #proof .track { position: relative; display: flex; flex-direction: column; gap: 8px; }
+  #proof .brow { display: flex; align-items: center; gap: 16px; }
+  #proof .bar { height: 42px; border-radius: 8px; flex: none; }
+  #proof .bar.thin { height: 30px; }
+  #proof .val { font-size: 30px; font-weight: 700; color: #2b2a28; white-space: nowrap; }
+  #proof .tgt { position: absolute; top: -10px; bottom: -10px; border-left: 3px dashed #2b2a28; }
+  #proof .tgt span { position: absolute; top: -30px; left: 6px; font-size: 20px; color: #2b2a28; white-space: nowrap; }
+  #proof .legend { display: flex; gap: 34px; justify-content: center; font-size: 24px; color: #46433e; margin-top: 22px; }
+  #proof .legend i { display: inline-block; width: 26px; height: 18px; border-radius: 4px; margin-right: 8px; vertical-align: -2px; }
+  #proof .verdict { margin-top: 26px; padding: 18px 24px; border-radius: 14px; font-size: 27px; line-height: 1.4; color: #2b2a28; }
+  #proof .verdict.yes { background: rgba(27,175,122,.14); }
+  #proof .verdict.no { background: #ece7de; }
+  #proof .verdict b { display: block; font-size: 30px; margin-bottom: 4px; }
+  #proof .src { margin-top: 14px; font-size: 20px; color: #8a867e; line-height: 1.4; }
+  #proof .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  #proof .pair .bars { grid-template-columns: 300px 1fr; }
+  #proof .pair h4 { margin: 0 0 16px; font-size: 30px; }
+  #proof.board { width: 1780px; padding: 30px 36px 26px; }
+  #proof .sub2 { font-size: 26px; color: #46433e; margin: -10px 0 20px; }
+  #proof .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  #proof .cols.two { grid-template-columns: repeat(2, 1fr); }
+  #proof .col { background: #fff; border-radius: 16px; padding: 22px 24px 18px; border: 3px solid transparent; display: flex; flex-direction: column; }
+  #proof .col.on { border-color: var(--accent); }
+  #proof .col .k { font-size: 20px; font-weight: 650; color: var(--accent); letter-spacing: .02em; text-transform: uppercase; }
+  #proof .col h3 { margin: 4px 0 14px; font-size: 32px; line-height: 1.15; letter-spacing: -.01em; min-height: 74px; }
+  #proof .col .ch { font-size: 22px; color: #6d6a64; margin-bottom: 12px; min-height: 54px; }
+  #proof .cb { display: grid; grid-template-columns: 150px 1fr; row-gap: 14px; align-items: center; }
+  #proof .cb .l { font-size: 24px; text-align: right; padding-right: 14px; line-height: 1.1; }
+  #proof .cb .l small { display: block; font-size: 20px; color: #6d6a64; }
+  #proof .cb .t { display: flex; align-items: center; gap: 10px; position: relative; }
+  #proof .cb .b { height: 34px; border-radius: 7px; flex: none; }
+  #proof .cb .v { font-size: 26px; font-weight: 700; white-space: nowrap; }
+  #proof .cb .tg { position: absolute; top: -8px; bottom: -8px; border-left: 3px dashed #2b2a28; }
+  #proof .col .vd { margin-top: 16px; padding: 12px 16px; border-radius: 12px; font-size: 23px; line-height: 1.35; flex: 1; }
+  #proof .col .vd.yes { background: rgba(27,175,122,.14); }
+  #proof .col .vd.no { background: #ece7de; }
+  #proof .col .vd b { display: block; font-size: 24px; margin-bottom: 2px; }
+  #proof .col .vd.short { flex: none; padding: 16px 18px; }
+  #proof .col .vd.short b { font-size: 30px; margin: 0; }
+  #proof .col .s { margin-top: 10px; font-size: 18px; color: #8a867e; line-height: 1.35; }
+  #proof .foot { margin-top: 16px; font-size: 22px; color: #6d6a64; text-align: center; }
+  body.video .pill { font-size: 22px; padding: 6px 13px; }
+  body.video .pill.tag { font-size: 22px; padding: 5px 12px; }
+  body.video .pill.event { font-size: 28px; }
+  body.video .pill.robot { font-size: 28px; padding: 7px 16px; }
+  body.video .pill.card { font-size: 22px; width: 400px; padding: 14px 18px; }
+  body.video .pill.sign { background: rgba(250,248,244,.95); color: var(--ink); font-size: 22px; font-weight: 650; border: 2px solid #6b5847; }
+  body.video #banner { top: 54px; font-size: 28px; padding: 10px 20px; }
+  body.video #rows { top: 54px; padding: 14px 20px; }
+  body.video #rows th, body.video #rows td { font-size: 22px; padding: 6px 16px; }
+  body.video #tab { right: 96px; width: 380px; padding: 24px; }
+  body.video #tab .name { font-size: 48px; } body.video #tab .sub { font-size: 22px; } body.video #tab .count { font-size: 36px; }
+  body.video #meter { right: 96px; width: 440px; padding: 24px; }
+  body.video #meter .big { font-size: 48px; } body.video #meter .lbl { font-size: 22px; }
+  body.video #meter .barbox { height: 16px; }
+  body.video #panel { right: 96px; top: 54px; transform: none; width: 840px; padding: 24px 30px; }
+  body.video #panel h3 { font-size: 28px; } body.video #panel .sub { font-size: 22px; margin-bottom: 12px; }
+  body.video #panel .verdict { font-size: 22px; padding: 14px 18px; } body.video #panel .verdict b { font-size: 28px; margin-bottom: 4px; }
+  body.video #panel ul { font-size: 28px; line-height: 1.45; }
+  body.video .chip { font-size: 22px; padding: 4px 10px; }
+  body.video .pill.event { background: rgba(30,34,39,0.95); color: #F7F2EA; border-left: 8px solid #E0603C; border-radius: 12px;
+    padding: 10px 18px; font-size: 28px; font-weight: 650; max-width: 520px; white-space: normal; line-height: 1.25; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+  body.video .pill.event .why { display: block; font-size: 22px; font-weight: 400; color: #E2DBCF; margin-top: 4px; }
+  body.video #banner { max-width: 760px; }
+  #pcard { right: 96px; top: 50%; transform: translateY(-50%); width: 520px; padding: 30px; display: none; }
+  #pcard .big { font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 48px; font-weight: 700; margin: 0 0 8px; }
+  #pcard .lbl { font-size: 28px; line-height: 1.35; margin: 0; color: #46433e; }
+  #speedbadge { position: fixed; top: 54px; right: 96px; display: none; font-size: 22px; }
+  #fade { position: fixed; inset: 0; background: linear-gradient(180deg, #f2eee7 0%, #e4ddd2 55%, #d4ccbf 100%); opacity: 0; pointer-events: none; z-index: 50; }
+  @media (max-width: 700px) { #help { display: none; } #bar { grid-template-columns: auto 1fr; } .views { grid-column: 1 / -1; justify-content: center; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="info" class="card">
+  <h1>Last-metre delivery</h1>
+  <div class="sub" id="sub"></div>
+  <div class="row"><span id="clock">0.0 s</span><span id="phase" class="phase">Normal traffic</span></div>
+  <div class="sub" id="stat" style="margin-top:8px"></div>
+</div>
+<div id="help" class="card">Drag to orbit · right-drag to pan · scroll to zoom</div>
+<div id="banner" class="pill event"></div>
+<div id="caption" class="card"><div class="step" id="cap-step"></div><h2 id="cap-title"></h2><p id="cap-text"></p></div>
+<div id="rows" class="card"></div>
+<div id="panel" class="card"></div>
+<div id="pcard" class="card"></div>
+<div id="speedbadge" class="pill tag">▶▶ 2× speed</div>
+<div id="open" class="card"></div>
+<div id="note" class="card"></div>
+<div id="proof" class="card"></div>
+<div id="fade"></div>
+<div id="tab" class="card"><div class="name">TabPFN</div><div class="sub">pretrained on tables, no training here</div><div class="count" id="tab-count">0 rows</div><div class="sub">example rows with known answers</div></div>
+<div id="meter" class="card"><div class="lbl">Validation episodes: real positions inside the patch</div><div class="big" id="meter-val">80%</div><div class="barbox"><div class="fillbar" id="meter-bar"></div><div class="target"></div></div><div class="lbl" style="margin-top:8px">patch size <b id="meter-f">×1.00</b> · target 80%</div></div>
+<div id="bar" class="card">
+  <button id="play" title="Play / pause">❚❚</button>
+  <div id="track"><input id="slider" type="range" min="0" max="1" step="0.001" value="0"></div>
+  <div class="views">
+    <select id="speed" title="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <button data-view="overview" class="on">Overview</button>
+    <button data-view="follow">Follow robot</button>
+    <button data-view="street">Street level</button>
+  </div>
+</div>
+<script type="application/json" id="data">__DATA__</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const D = JSON.parse(document.getElementById('data').textContent);
+const QP = new URLSearchParams(location.search);
+const VIDEO = QP.has('video');                        // the final video: presentation only, same data and numbers
+if (VIDEO) document.body.classList.add('video');
+const SCENE = D.scene || 'street';                    // 'street' (last-metre delivery) or 'doorway' (bottleneck)
+const M = D.map, ACT = D.acts;
+const W = D.bounds[2], H = D.bounds[3];             // half sizes (street 20 x 12.5, doorway 8 x 8)
+const CURB = M.curb_abs_y ?? 0, WALL = M.wall_abs_y ?? 0, ROAD = M.road ? M.road.y[1] : 0, CX = M.crosswalk ? M.crosswalk.x[1] : 0;
+const SIDE_H = 0.15;                                  // sidewalk height
+const FLOOR_H = 0.1;                                  // doorway: floor slab height
+const groundZ = (type, y) => SCENE === 'doorway' ? FLOOR_H : (Math.abs(y) >= CURB && type !== 'car' && type !== 'cyclist' ? SIDE_H : 0.02);
+const TXT = SCENE === 'doorway'
+  ? { title: 'Doorway bottleneck', sub: 'Simulated rooms', calm: 'Trickle', rush: 'Rush: meeting ended', eye: 'At the door' }
+  : { title: 'Last-metre delivery', sub: 'Simulated street', calm: 'Normal traffic', rush: 'Rush hour', eye: 'Street level' };
+document.title = TXT.title;
+document.querySelector('#info h1').textContent = TXT.title;
+document.getElementById('phase').textContent = TXT.calm;
+document.querySelector('[data-view="street"]').textContent = TXT.eye;
+document.getElementById('sub').textContent = `${TXT.sub} · episode ${D.episode} · ${D.agents.length} agents`;
+const VIDEO_SUB = 'Simulated street, never seen by the model · robot route scripted';
+
+// ---------- renderer, scene, camera ----------
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+const labels = new CSS2DRenderer();
+labels.setSize(innerWidth, innerHeight);
+Object.assign(labels.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
+document.body.appendChild(labels.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 4; controls.maxDistance = 140;
+
+scene.add(new THREE.HemisphereLight(0xfffaf2, 0x8c8272, 1.25));
+const sun = new THREE.DirectionalLight(0xfff1df, 2.3);
+sun.position.set(-18, 32, 16); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, near: 1, far: 90 });
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
+scene.add(sun);
+
+// sim (x, y) -> world (x, 0, -y): north is away from the default camera
+const P = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, ...o });
+function mesh(geo, material, { x = 0, y = 0, z = 0, cast = true, receive = true } = {}) {
+  const m = new THREE.Mesh(geo, material); m.position.set(x, z, -y); m.castShadow = cast; m.receiveShadow = receive; return m;
+}
+function box(w, d, h, color, x, y, z0 = 0, o = {}) {   // w along x, d along sim y, h up; z0 = bottom
+  const m = mesh(new THREE.BoxGeometry(w, h, d), typeof color === 'string' || typeof color === 'number' ? mat(color, o) : color, { x, y, z: z0 + h / 2 });
+  scene.add(m); return m;
+}
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function floorText(text, x, y, z, size, color = '#3a3733', { sub = '', dot = null, rot = 0 } = {}) {
+  const pxPerM = 90, wM = Math.max(text.length * size * 0.62, sub.length * size * 0.33) + size * (dot ? 0.9 : 0.2), hM = size * (sub ? 1.75 : 1.2);
+  const tex = canvasTex(Math.ceil(wM * pxPerM), Math.ceil(hM * pxPerM), (g, w, h) => {
+    const s = size * pxPerM, off = dot ? s * 0.7 : 0;
+    if (dot) { g.fillStyle = dot; g.beginPath(); g.arc(s * 0.28, s * 0.55, s * 0.17, 0, 7); g.fill(); }
+    g.fillStyle = color; g.font = `700 ${s}px system-ui, sans-serif`; g.textBaseline = 'top'; g.fillText(text, off, s * 0.05);
+    if (sub) { g.globalAlpha = 0.75; g.font = `500 ${s * 0.42}px system-ui, sans-serif`; g.fillText(sub, off, s * 1.15); }
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(wM, hM), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 1, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = rot; m.position.set(x, z + 0.006, -y); m.receiveShadow = true; scene.add(m); return m;
+}
+
+const BLABELS = [];                                   // building names: {m, name, x, y, z}
+// ---------- shared pieces: trees, walls ----------
+const trunk = mat('#7a5c45'), leaf = mat('#8fb07a'), leaf2 = mat('#7ea36a'), metal = mat('#3d3f43', { roughness: 0.5, metalness: 0.4 });
+function tree(x, y, z0, s = 1) {
+  scene.add(mesh(new THREE.CylinderGeometry(0.07 * s, 0.1 * s, 1.1 * s, 8), trunk, { x, y, z: z0 + 0.55 * s }));
+  scene.add(mesh(new THREE.SphereGeometry(0.62 * s, 20, 14), leaf, { x, y, z: z0 + 1.45 * s }));
+  scene.add(mesh(new THREE.SphereGeometry(0.45 * s, 20, 14), leaf2, { x: x + 0.15 * s, y: y - 0.1 * s, z: z0 + 2.05 * s }));
+}
+const wallM = mat('#f4f1ea'), wallTop = mat('#6b5847'), glass = new THREE.MeshPhysicalMaterial({ color: '#cfe0e6', transparent: true, opacity: 0.35, roughness: 0.1 });
+function wall(x0, y0, x1, y1, h = 1.7, m = wallM, z0 = SIDE_H, thick = 0.2) {
+  const len = Math.hypot(x1 - x0, y1 - y0), w = mesh(new THREE.BoxGeometry(len, h, thick), m, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: z0 + h / 2 });
+  w.rotation.y = Math.atan2(y1 - y0, x1 - x0); scene.add(w);
+  const cap = mesh(new THREE.BoxGeometry(len + 0.02, 0.06, thick + 0.04), wallTop, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: z0 + h + 0.03 });
+  cap.rotation.y = w.rotation.y; scene.add(cap);
+}
+function tileTex(base, line, n = 8) {
+  const t = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h); g.strokeStyle = line; g.lineWidth = 3;
+    for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * w / n, 0); g.lineTo(i * w / n, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / n); g.lineTo(w, i * h / n); g.stroke(); }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function plankTex() {
+  const t = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#dcc6a5'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? 'rgba(120,85,50,.07)' : 'rgba(255,255,255,.06)'; g.fillRect(0, i * h / 16, w, h / 16 - 2); }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+if (SCENE === 'doorway') buildDoorway();
+else {
+// ---------- the model base and the street ----------
+box(2 * W + 1.6, 2 * H + 1.6, 0.5, '#6b5847', 0, 0, -0.65);                 // dark trim like a model's plinth
+box(2 * W + 1.0, 2 * H + 1.0, 0.5, '#e6e0d5', 0, 0, -0.5);
+const tiles = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#e9e4da'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,110,95,.18)'; g.lineWidth = 3;
+  for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * w / 8, 0); g.lineTo(i * w / 8, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 8); g.lineTo(w, i * h / 8); g.stroke(); }
+});
+tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping;
+for (const s of [1, -1]) {                                                    // raised sidewalks with tiles
+  const t = tiles.clone(); t.needsUpdate = true; t.repeat.set(2 * W / 4, (WALL - CURB) / 4);
+  box(2 * W, WALL - CURB, SIDE_H, mat('#ffffff', { map: t }), 0, s * (CURB + WALL) / 2);
+  box(2 * W, 0.18, SIDE_H + 0.02, '#cfc7b8', 0, s * (CURB + 0.09));            // curb stones
+}
+box(2 * W, 2 * ROAD, 0.02, '#4b4e54', 0, 0);                                  // asphalt
+for (const s of [1, -1]) box(2 * W, CURB - ROAD, 0.025, '#b2674f', 0, s * (ROAD + CURB) / 2);   // bike lanes
+for (const s of [1, -1]) box(2 * W, 0.12, 0.03, '#f4f1ea', 0, s * (ROAD - 0.06));                // edge lines
+for (let x = -W + 1; x < W; x += 4) if (Math.abs(x + 1) > CX + 1.2) box(2.0, 0.12, 0.03, '#f4f1ea', x + 1, 0);   // centre dashes
+for (let y = -CURB + 0.45; y < CURB; y += 1.0) box(2 * CX, 0.5, 0.035, '#fbfaf6', 0, y);           // zebra stripes
+box(0.3, ROAD, 0.032, '#fbfaf6', -(CX + 1.0), -ROAD / 2);                      // stop lines
+box(0.3, ROAD, 0.032, '#fbfaf6', CX + 1.0, ROAD / 2);
+for (const [s, dir] of [[-1, 1], [1, -1]]) {                                  // bike symbols + arrows
+  for (const x of [-12, 12]) floorText('BIKE ' + (dir > 0 ? '→' : '←'), x, s * (ROAD + CURB) / 2 - 0.33, 0.03, 0.55, 'rgba(255,255,255,.85)');
+}
+floorText('Bike lane', -17.5, (ROAD + CURB) / 2 - 0.3, 0.03, 0.5, 'rgba(255,255,255,.9)');
+floorText('Pedestrian crossing', CX + 1.6, -CURB - 0.9, SIDE_H, 0.45, '#5b5750');
+
+// lamp posts and planters with round trees (from the simulation's obstacles)
+for (const [x, y, r] of D.obstacles) {
+  if (r < 0.3) {
+    scene.add(mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 12), metal, { x, y, z: SIDE_H + 2.1 }));
+    const arm = mesh(new THREE.BoxGeometry(0.05, 0.05, 0.9), metal, { x, y: y - Math.sign(y) * 0.45, z: SIDE_H + 4.15 }); scene.add(arm);
+    scene.add(mesh(new THREE.BoxGeometry(0.35, 0.12, 0.25), mat('#fff3d6', { emissive: '#ffe3a3', emissiveIntensity: 0.6 }), { x, y: y - Math.sign(y) * 0.85, z: SIDE_H + 4.05 }));
+  } else {
+    box(1.3, 1.3, 0.5, '#b9a58b', x, y, SIDE_H);
+    tree(x, y, SIDE_H + 0.5, 1.0);
+  }
+}
+
+// ---------- buildings: cut-away rooms like an architect's model ----------
+function room(b, floor, doorW = b.door_width ?? 1.8) {
+  const [x0, x1] = b.x, [y0, y1] = b.y, s = Math.sign(y0 + y1);      // s: +1 north side, -1 south side
+  const front = s > 0 ? y0 : y1, back = s > 0 ? y1 : y0, dx = b.door[0];
+  box(x1 - x0, y1 - y0, 0.04, floor, (x0 + x1) / 2, (y0 + y1) / 2, SIDE_H);
+  wall(x0, back, x1, back); wall(x0, y0, x0, y1); wall(x1, y0, x1, y1);
+  wall(x0, front, dx - doorW / 2, front, 0.55); wall(dx + doorW / 2, front, x1, front, 0.55);   // low street front ...
+  for (const [a, c] of [[x0, dx - doorW / 2], [dx + doorW / 2, x1]]) {                       // ... with glass above
+    const g = mesh(new THREE.BoxGeometry(c - a, 1.1, 0.05), glass, { x: (a + c) / 2, y: front, z: SIDE_H + 0.55 + 0.55, cast: false }); scene.add(g);
+  }
+  return { x0, x1, y0, y1, s, front, back };
+}
+const planks = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#dcc6a5'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? 'rgba(120,85,50,.07)' : 'rgba(255,255,255,.06)'; g.fillRect(0, i * h / 16, w, h / 16 - 2); }
+});
+planks.wrapS = planks.wrapT = THREE.RepeatWrapping; planks.repeat.set(3, 1.5);
+const cafe = room(M.buildings.find(b => b.name.startsWith('Caf')), mat('#ffffff', { map: planks }));
+const station = room(M.buildings.find(b => b.name === 'Station'), mat('#d9dad6'));
+// café furniture
+const wood = mat('#b58c62'), white = mat('#f7f5f0'), dark = mat('#3b3a38');
+box(4.2, 0.8, 1.0, white, cafe.x0 + 3.2, cafe.back - 0.8, SIDE_H);                          // counter
+box(4.2, 0.85, 0.06, wood, cafe.x0 + 3.2, cafe.back - 0.8, SIDE_H + 1.0);
+box(0.45, 0.4, 0.55, dark, cafe.x0 + 2.0, cafe.back - 0.75, SIDE_H + 1.06);                  // coffee machine
+for (const [tx, ty] of [[cafe.x0 + 2.2, cafe.front + 1.6], [cafe.x0 + 5.2, cafe.front + 1.8], [cafe.x0 + 8.2, cafe.front + 1.5], [cafe.x0 + 7.4, cafe.back - 1.2]]) {
+  scene.add(mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 24), wood, { x: tx, y: ty, z: SIDE_H + 0.75 }));
+  scene.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 8), dark, { x: tx, y: ty, z: SIDE_H + 0.37 }));
+  for (const a of [0, Math.PI]) { box(0.42, 0.42, 0.45, white, tx + Math.cos(a) * 0.75, ty, SIDE_H); box(0.06, 0.42, 0.45, white, tx + Math.cos(a) * 0.96, ty, SIDE_H + 0.45); }
+}
+tree(cafe.x1 - 0.8, cafe.back - 0.8, SIDE_H, 0.8);
+const cafeDoor = M.buildings.find(b => b.name.startsWith('Caf')).door[0];
+for (let i = 0; i < 4; i++) box(1.0, 0.35, 0.05, ['#e0603c', '#f4f1ea'][i % 2], cafeDoor + 1.6 + i, cafe.front - 0.3, SIDE_H + 2.2, { side: THREE.DoubleSide });   // awning, clear of the door
+BLABELS.push({ m: floorText('Café', cafe.x0 + 0.6, cafe.back - 1.7, SIDE_H + 0.04, 1.0, '#3a3733', { sub: 'Robot pickup point', dot: '#e0603c' }),
+               name: 'Café · robot pickup', x: (cafe.x0 + cafe.x1) / 2, y: (cafe.y0 + cafe.y1) / 2, z: SIDE_H + 2.6 });
+// station furniture
+for (let i = 0; i < 5; i++) {                                                                // ticket gates
+  const gx = station.x0 + 3.5 + i * 1.3;
+  box(0.25, 1.2, 1.0, '#9aa1a6', gx, station.front - 2.6, SIDE_H);
+  box(0.26, 1.21, 0.05, '#2f7d5c', gx, station.front - 2.6, SIDE_H + 1.0, { emissive: '#2f7d5c', emissiveIntensity: 0.5 });
+}
+for (const bx of [station.x0 + 2, station.x1 - 3]) { box(2.4, 0.5, 0.45, wood, bx, station.back + 0.6, SIDE_H); box(2.4, 0.08, 0.5, wood, bx, station.back + 0.35, SIDE_H + 0.45); }
+box(3.2, 0.2, 0.9, dark, station.x0 + 9.5, station.back + 0.25, SIDE_H + 1.3);                 // departures board
+const boardTex = canvasTex(512, 144, (g, w, h) => { g.fillStyle = '#1d2326'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffcf5a'; g.font = '600 34px ui-monospace, monospace';
+  g.fillText('Departures', 18, 44); g.font = '500 28px ui-monospace, monospace'; g.fillText('U2  Central   2 min', 18, 88); g.fillText('S5  Airport   6 min', 18, 126); });
+const board = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 0.85), new THREE.MeshBasicMaterial({ map: boardTex }));
+board.position.set(station.x0 + 9.5, SIDE_H + 1.75, -(station.back + 0.36)); scene.add(board);
+BLABELS.push({ m: floorText('Station', station.x0 + 0.7, station.front - 0.6, SIDE_H + 0.04, 1.0, '#3a3733', { sub: 'Robot drop-off', dot: '#e0603c' }),
+               name: 'Station · robot drop-off', x: (station.x0 + station.x1) / 2, y: (station.y0 + station.y1) / 2, z: SIDE_H + 2.6 });
+// the other plots along the street: low shop blocks with flat roofs
+const roofM = mat('#d6cfc3'), roofLip = mat('#bfb6a7');
+function block(x0, x1, s, label) {
+  const y0 = s * WALL, y1 = s * H, h = 0.9;                // low, so they never hide the street
+  box(x1 - x0 - 0.3, Math.abs(y1 - y0) - 0.2, h, roofM, (x0 + x1) / 2, (y0 + y1) / 2 + s * 0.05, SIDE_H);
+  box(x1 - x0 - 0.3, 0.15, 0.25, roofLip, (x0 + x1) / 2, y0 + s * 0.12, SIDE_H + h);
+  if (label) BLABELS.push({ m: floorText(label, x0 + 0.6, (y0 + y1) / 2 + s * 0.7, SIDE_H + h, 0.6, '#5b5750'),
+                            name: label, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: SIDE_H + h + 1.2 });
+}
+block(-20, cafe.x0, 1); block(cafe.x1, 2, 1, 'Bookshop'); block(2, 12, 1, 'Pharmacy'); block(12, 20, 1, 'Flats');
+block(-20, -9, -1, 'Bakery'); block(-9, station.x0, -1, 'Offices'); block(station.x1, 20, -1);
+}   // end of the street
+
+// ---------- the doorway scene: two rooms, one 1.5 m door, a meeting room and the exits ----------
+function buildDoorway() {
+  const L = W, DH = M.door.y[1], WT = M.wall.thickness, ANNEX = 4.5, HALL = 2.6;
+  const ey = M.entry.y, xy = M.exits.y;                       // openings in the outer walls
+  const x0 = -L - HALL, x1 = L + ANNEX, cx = (x0 + x1) / 2;
+  box(x1 - x0 + 1.6, 2 * L + 1.6, 0.5, '#6b5847', cx, 0, -0.65);              // plinth
+  box(x1 - x0 + 1.0, 2 * L + 1.0, 0.5, '#e6e0d5', cx, 0, -0.5);
+  const pl = plankTex(); pl.repeat.set(2, 4);
+  box(L, 2 * L, FLOOR_H, mat('#ffffff', { map: pl }), -L / 2, 0, 0);              // room A: wooden floor
+  const tl = tileTex('#e9e4da', 'rgba(120,110,95,.18)'); tl.repeat.set(1, 2);
+  box(L, 2 * L, FLOOR_H, mat('#ffffff', { map: tl }), L / 2, 0, 0);               // room B: stone tiles
+  box(ANNEX, xy[1] - xy[0], FLOOR_H, '#a9bcb0', L + ANNEX / 2, 0, 0);            // meeting room: carpet
+  box(HALL, xy[1] - xy[0], FLOOR_H, '#d9dad6', -L - HALL / 2, 0, 0);             // exit hall
+  const Z = FLOOR_H, hi = 1.6, mid = 1.0, lo = 0.35;          // cut-away: tall at the back, low at the front
+  wall(-L, L, L, L, hi, wallM, Z); wall(-L, -L, L, -L, lo, wallM, Z);
+  wall(-L, -L, -L, xy[0], mid, wallM, Z); wall(-L, xy[1], -L, L, mid, wallM, Z);          // left wall, exits open
+  wall(L, -L, L, ey[0], mid, wallM, Z); wall(L, ey[1], L, L, mid, wallM, Z);              // right wall, opening to the meeting room
+  wall(L, xy[1], x1, xy[1], hi, wallM, Z); wall(L, xy[0], x1, xy[0], lo, wallM, Z); wall(x1, xy[0], x1, xy[1], hi, wallM, Z);
+  wall(x0, xy[1], -L, xy[1], hi, wallM, Z); wall(x0, xy[0], -L, xy[0], lo, wallM, Z); wall(x0, xy[0], x0, xy[1], hi, wallM, Z);
+  // the wall between the rooms, as thick as in the simulation, low enough to see over; dark door frame
+  for (const s of [1, -1]) wall(0, s * DH, 0, s * L, 1.1, wallM, Z, WT);
+  for (const s of [1, -1]) box(WT + 0.08, 0.12, 1.25, '#6b5847', 0, s * (DH + 0.06), Z);
+  const doorEl = document.createElement('div'); doorEl.className = 'pill'; doorEl.textContent = 'Door · 1.5 m';
+  const doorLbl = new CSS2DObject(doorEl); doorLbl.position.copy(P(0, 0, 2.2)); scene.add(doorLbl);
+  // meeting room: long table and chairs
+  const wood = mat('#b58c62'), white = mat('#f7f5f0'), dark = mat('#3b3a38');
+  box(1.3, 5.0, 0.06, wood, L + ANNEX / 2 + 0.3, 0, Z + 0.72);
+  for (const sy of [-1.8, 1.8]) box(0.1, 0.1, 0.72, dark, L + ANNEX / 2 + 0.3, sy, Z);
+  for (let i = 0; i < 5; i++) for (const sx of [-1, 1]) {
+    const cxh = L + ANNEX / 2 + 0.3 + sx * 1.0, cy = -2 + i;
+    box(0.45, 0.45, 0.45, white, cxh, cy, Z); box(0.06, 0.45, 0.5, white, cxh + sx * 0.22, cy, Z + 0.45);
+  }
+  box(0.1, 2.4, 1.3, dark, x1 - 0.15, 0, Z + 0.6);                               // screen on the far wall
+  floorText('Meeting room', L + ANNEX / 2 + 0.3, xy[0] + 0.7, Z, 0.55, '#2f4a3c');
+  // exits: green sign
+  const signTex = canvasTex(256, 96, (g, w, h) => { g.fillStyle = '#1f8a4c'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '700 54px system-ui, sans-serif'; g.fillText('← EXIT', 24, 68); });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.52), new THREE.MeshBasicMaterial({ map: signTex }));
+  sign.position.copy(P(x0 + 0.12, 0, Z + 1.25)); sign.rotation.y = Math.PI / 2; scene.add(sign);
+  floorText('Exits', -L - HALL / 2, xy[0] + 0.7, Z, 0.55, '#3a3733');
+  // room names painted on the floor at the back, plants in the corners
+  floorText('Room A', -L / 2, L - 1.0, Z, 0.9, '#3a3733', { sub: 'Open office' });
+  floorText('Room B', L / 2 + 1.2, L - 1.0, Z, 0.9, '#3a3733', { sub: 'Lobby' });
+  for (const [px, py] of [[-L + 0.6, L - 0.6], [L - 0.6, L - 0.6], [-L + 0.6, -L + 0.6], [L - 0.6, -L + 0.6]]) { box(0.7, 0.7, 0.4, '#b9a58b', px, py, Z); tree(px, py, Z + 0.4, 0.55); }
+}
+
+// ---------- agents ----------
+const SHIRTS = ['#c4683c', '#5b7fa6', '#7a9a5b', '#c7a64a', '#8e6aa8', '#3f7a74', '#a64f5b', '#d9d6cc', '#4a4a52', '#e08a6a'];
+const PANTS = ['#3b3d45', '#55524c', '#2e3a4f', '#6d5b4b', '#262626'];
+const SKIN = ['#f1c7a5', '#d9a07a', '#a8714d', '#7a4e33', '#f5d6bd'];
+const CARS = ['#eae7e0', '#2f4b7c', '#9aa3ab', '#b33a3a', '#3c6e71', '#d9a441', '#2b2b2b', '#6f8f5a'];
+const pick = (arr, id, k = 7) => arr[(id * k) % arr.length];
+
+function person(id) {
+  const g = new THREE.Group(), shirt = mat(pick(SHIRTS, id)), pants = mat(pick(PANTS, id, 3)), skin = mat(pick(SKIN, id, 5)), hair = mat(id % 3 ? '#3a2b22' : '#c9a36b');
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(0, 0.86, s * 0.09);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.62, 4, 10), pants); leg.position.y = -0.4; leg.castShadow = true; hip.add(leg);
+    g.add(hip); legs.push(hip);
+  }
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.42, 6, 14), shirt); torso.position.y = 1.18; torso.scale.set(0.75, 1, 1); torso.castShadow = true; g.add(torso);
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Group(); sh.position.set(0, 1.42, s * 0.25);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.48, 4, 8), shirt); arm.position.y = -0.3; arm.castShadow = true; sh.add(arm);
+    g.add(sh); arms.push(sh);
+  }
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), skin); head.position.y = 1.68; head.castShadow = true; g.add(head);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), hair); cap.position.set(-0.015, 1.69, 0); g.add(cap);
+  const phone = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.15, 0.09), mat('#1a1a1a', { emissive: '#7fd2ff', emissiveIntensity: 1.2 }));
+  phone.position.set(0.3, 1.33, 0); phone.rotation.z = 0.5; phone.visible = false; g.add(phone);
+  const wait = new THREE.Mesh(new THREE.RingGeometry(0.27, 0.37, 32), new THREE.MeshBasicMaterial({ color: '#f2a922', transparent: true, opacity: 0.95 }));
+  wait.rotation.x = -Math.PI / 2; wait.position.y = 0.03; wait.visible = false; g.add(wait);   // doorway: waiting for the door
+  g.scale.setScalar(1.1);
+  return { g, legs, arms, phone, head, wait, kind: 'person' };
+}
+function cyclist(id) {
+  const g = new THREE.Group(), frameM = mat(pick(['#2f7d5c', '#1f5fa8', '#c23b22', '#333333'], id), { roughness: 0.4, metalness: 0.3 }), tyre = mat('#1d1d1d');
+  const wheels = [];
+  for (const x of [-0.52, 0.52]) {
+    const w = new THREE.Group(); w.position.set(x, 0.34, 0);
+    const t = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 8, 28), tyre); t.castShadow = true; w.add(t);
+    for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.012, 0.012), mat('#9a9a9a')); sp.rotation.z = i * Math.PI / 3; w.add(sp); }
+    g.add(w); wheels.push(w);
+  }
+  const tube = (a, b, r = 0.025) => { const v = new THREE.Vector3().subVectors(b, a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, v.length(), 8), frameM);
+    m.position.copy(a).addScaledVector(v, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); m.castShadow = true; g.add(m); };
+  const V = (x, y) => new THREE.Vector3(x, y, 0);
+  tube(V(-0.52, 0.34), V(-0.05, 0.36)); tube(V(-0.05, 0.36), V(-0.15, 0.85)); tube(V(-0.15, 0.82), V(0.42, 0.82)); tube(V(-0.05, 0.36), V(0.42, 0.8));
+  tube(V(0.52, 0.34), V(0.45, 0.98)); tube(V(-0.52, 0.34), V(-0.15, 0.82));
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 8), mat('#2a2a2a')); bar.rotation.x = Math.PI / 2; bar.position.set(0.45, 1.0, 0); g.add(bar);
+  const jersey = mat(pick(['#f2c14e', '#e0603c', '#5aa0d8', '#7bc47f'], id, 3)), skin = mat(pick(SKIN, id, 5)), helmetM = mat('#f2f2f2', { roughness: 0.35 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.42, 6, 12), jersey); torso.position.set(0.12, 1.3, 0); torso.rotation.z = -0.75; torso.castShadow = true; g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), skin); head.position.set(0.43, 1.62, 0); g.add(head);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), helmetM); helmet.position.set(0.42, 1.65, 0); helmet.castShadow = true; g.add(helmet);
+  for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.42, 4, 8), jersey); a.position.set(0.35, 1.28, s * 0.2); a.rotation.z = -1.05; g.add(a); }
+  const crank = new THREE.Group(); crank.position.set(-0.05, 0.36, 0); g.add(crank);
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.55, 4, 8), mat('#2b2b30')); leg.castShadow = true; leg.userData.side = s; g.add(leg); legs.push(leg);
+  }
+  return { g, wheels, legs, kind: 'cyclist' };
+}
+function car(id, len, wid) {
+  const g = new THREE.Group(), paint = mat(pick(CARS, id, 3), { roughness: 0.35, metalness: 0.25 }), glassM = mat('#4a5a66', { roughness: 0.12, metalness: 0.35 });
+  const body = new THREE.Mesh(new RoundedBoxGeometry(len, 0.72, wid, 4, 0.18), paint); body.position.y = 0.58; body.castShadow = true; body.receiveShadow = true; g.add(body);
+  const cabin = new THREE.Mesh(new RoundedBoxGeometry(len * 0.5, 0.6, wid * 0.88, 4, 0.16), glassM); cabin.position.set(-len * 0.06, 1.12, 0); cabin.castShadow = true; g.add(cabin);
+  const roof = new THREE.Mesh(new RoundedBoxGeometry(len * 0.44, 0.08, wid * 0.86, 2, 0.04), paint); roof.position.set(-len * 0.07, 1.43, 0); g.add(roof);
+  const wheels = [];
+  for (const x of [len * 0.32, -len * 0.32]) for (const z of [wid / 2 - 0.12, -wid / 2 + 0.12]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 20), mat('#1b1b1b')); w.rotation.x = Math.PI / 2; w.position.set(x, 0.34, z); w.castShadow = true; g.add(w); wheels.push(w);
+  }
+  for (const z of [wid / 2 - 0.3, -wid / 2 + 0.3]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.13, 0.32), mat('#fffbe8', { emissive: '#fff2c2', emissiveIntensity: 0.9 })); hl.position.set(len / 2 + 0.01, 0.68, z); g.add(hl);
+  }
+  const brakeM = mat('#6e1414', { emissive: '#ff2a1a', emissiveIntensity: 0 });
+  for (const z of [wid / 2 - 0.3, -wid / 2 + 0.3]) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.13, 0.34), brakeM); bl.position.set(-len / 2 - 0.01, 0.7, z); g.add(bl); }
+  return { g, wheels, brakeM, kind: 'car' };
+}
+function robot() {
+  const g = new THREE.Group(), shell = mat('#f6f5f2', { roughness: 0.45 }), trim = mat('#3c3d41'), accent = mat('#e0603c');
+  const body = new THREE.Mesh(new RoundedBoxGeometry(0.75, 0.42, 0.58, 4, 0.1), shell); body.position.y = 0.42; body.castShadow = true; g.add(body);
+  const lid = new THREE.Mesh(new RoundedBoxGeometry(0.66, 0.1, 0.5, 3, 0.05), shell); lid.position.y = 0.66; lid.castShadow = true; g.add(lid);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.06, 0.59), accent); band.position.y = 0.32; g.add(band);
+  const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.05, 0.34), mat('#111', { emissive: '#62e0ff', emissiveIntensity: 1.4 })); eyes.position.set(0.38, 0.5, 0); g.add(eyes);
+  const wheels = [];
+  for (const x of [-0.26, 0, 0.26]) for (const z of [0.3, -0.3]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16), trim); w.rotation.x = Math.PI / 2; w.position.set(x, 0.12, z); w.castShadow = true; g.add(w); wheels.push(w);
+  }
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 6), trim); pole.position.set(-0.3, 1.3, 0.2); g.add(pole);
+  const flag = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.22, 0), new THREE.Vector3(-0.32, -0.11, 0)]), mat('#ff7a2e', { side: THREE.DoubleSide, emissive: '#ff7a2e', emissiveIntensity: 0.3 }));
+  flag.geometry.computeVertexNormals(); flag.position.set(-0.3, 1.95, 0.2); g.add(flag);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 40), new THREE.MeshBasicMaterial({ color: '#e0603c', transparent: true, opacity: 0.55 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; g.add(ring);
+  g.scale.setScalar(1.6);                                    // a little larger than life so it reads from above
+  return { g, wheels, kind: 'robot' };
+}
+
+const agents = D.agents.map(a => {
+  const v = a.type === 'car' ? car(a.id, a.len, a.wid) : a.type === 'cyclist' ? cyclist(a.id) : a.type === 'robot' ? robot() : person(a.id);
+  v.data = a; v.dist = cumulative(a); scene.add(v.g); v.g.visible = false;
+  if (a.type === 'robot') {
+    const el = document.createElement('div'); el.className = 'pill robot'; el.textContent = 'Delivery robot';
+    const lbl = new CSS2DObject(el); lbl.position.set(0, 1.9, 0); v.g.add(lbl);
+  }
+  const el = document.createElement('div'); el.className = 'pill event'; el.style.opacity = 0;
+  v.eventLabel = new CSS2DObject(el); v.eventLabel.position.set(0, a.type === 'car' ? 2.4 : a.type === 'robot' ? 2.2 : 2.6, 0); v.g.add(v.eventLabel);
+  return v;
+});
+const byId = new Map(agents.map(v => [v.data.id, v]));
+
+// ---------- predictions (optional): the model's 80% range at +h s under each agent ----------
+// video mode: colour by agent type, soft rounded shape inscribed in the same box, white truth dots
+const RANGE_STYLE = { car: { fill: '#4f9bff', edge: '#cfe3ff', op: 0.34 }, cyclist: { fill: '#9b6fd6', edge: '#7d4fc0', op: 0.24 },
+                      pedestrian: { fill: '#f08a5d', edge: '#d9622f', op: 0.22 } };
+const SOFT_N = 32;
+function softPoints(c) {                                 // a squircle inside the box with corners c (two edges from c[0])
+  const cx = (c[0][0] + c[2][0]) / 2, cy = (c[0][1] + c[2][1]) / 2;
+  const ux = (c[1][0] - c[0][0]) / 2, uy = (c[1][1] - c[0][1]) / 2, vx = (c[3][0] - c[0][0]) / 2, vy = (c[3][1] - c[0][1]) / 2;
+  return Array.from({ length: SOFT_N }, (_, k) => { const th = 2 * Math.PI * k / SOFT_N, co = Math.cos(th), si = Math.sin(th);
+    const a = Math.sign(co) * Math.sqrt(Math.abs(co)), b = Math.sign(si) * Math.sqrt(Math.abs(si));
+    return [cx + ux * a + vx * b, cy + uy * a + vy * b]; }).concat([[cx, cy]]);
+}
+function truthDot() {                                    // "where it really was": a small white dot, dark outline
+  const g = new THREE.Group();
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24), new THREE.MeshBasicMaterial({ color: '#ffffff', depthWrite: false }));
+  const rim = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.18, 24), new THREE.MeshBasicMaterial({ color: '#26262a', depthWrite: false }));
+  dot.rotation.x = rim.rotation.x = -Math.PI / 2; dot.renderOrder = rim.renderOrder = 4; g.add(dot, rim); return g;
+}
+let videoFocusId = null;                                 // the agent a video close-up is about (its range never fades)
+// rows: [agent_id, frame, x0, y0, x1, y1, x2, y2, x3, y3, true_x, true_y, inside]
+const PRED = D.pred || null;
+if (PRED) {
+  const per = new Map();
+  for (const r of PRED.rows) { if (!per.has(r[0])) per.set(r[0], []); per.get(r[0]).push(r); }
+  const fillM = new THREE.MeshBasicMaterial({ color: '#eb6834', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
+  const edgeM = new THREE.LineBasicMaterial({ color: '#c4471c' });
+  const trueM = new THREE.MeshBasicMaterial({ color: '#26262a' });
+  for (const [aid, rows] of per) {
+    const v = byId.get(aid); if (!v) continue;
+    if (VIDEO) {
+      const st = RANGE_STYLE[v.data.type] || RANGE_STYLE.pedestrian;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((SOFT_N + 1) * 3), 3));
+      g.setIndex(Array.from({ length: SOFT_N }, (_, k) => [SOFT_N, k, (k + 1) % SOFT_N]).flat());
+      const fill = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: st.fill, transparent: true, opacity: st.op, depthWrite: false, side: THREE.DoubleSide }));
+      const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SOFT_N * 3), 3));
+      const edge = new THREE.LineLoop(eg, new THREE.LineBasicMaterial({ color: st.edge, transparent: true, opacity: 0.75 }));
+      const mark = truthDot();
+      fill.renderOrder = 2; scene.add(fill, edge, mark); fill.visible = edge.visible = mark.visible = false;
+      v.pred = { fill, edge, mark, rows, st };
+      continue;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(15), 3));
+    const fill = new THREE.Mesh(g, fillM), edge = new THREE.Line(eg, edgeM);
+    const mark = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.05, 8, 24), trueM); mark.rotation.x = -Math.PI / 2;
+    fill.renderOrder = 2; scene.add(fill, edge, mark); fill.visible = edge.visible = mark.visible = false;
+    v.pred = { fill, edge, mark, rows };
+  }
+  document.getElementById('sub').textContent = VIDEO ? VIDEO_SUB : document.getElementById('sub').textContent + ' · held-out episode (never trained on)';
+}
+function drawPred(v, f) {
+  const p = v.pred; let r = null;
+  for (const x of p.rows) { if (x[1] <= f + 1e-6) r = x; else break; }
+  const show = predShow === 'all' && !!r && f - r[1] < PRED.every + 0.01 && v.g.visible;
+  p.fill.visible = p.edge.visible = p.mark.visible = show;
+  if (!show) return;
+  if (VIDEO) {                                           // soft shape; in crowds only ranges near the robot at full strength
+    const z = y => groundZ(v.data.type, y) + 0.05, pts = softPoints([[r[2], r[3]], [r[4], r[5]], [r[6], r[7]], [r[8], r[9]]]);
+    const pos = p.fill.geometry.attributes.position.array, e = p.edge.geometry.attributes.position.array;
+    pts.forEach(([x, y], i) => { pos.set([x, z(y), -y], 3 * i); if (i < SOFT_N) e.set([x, z(y) + 0.01, -y], 3 * i); });
+    p.fill.geometry.attributes.position.needsUpdate = true; p.fill.geometry.computeBoundingSphere();
+    p.edge.geometry.attributes.position.needsUpdate = true; p.edge.geometry.computeBoundingSphere();
+    const rp = robotV.g.position, d = Math.hypot(v.g.position.x - rp.x, v.g.position.z - rp.z);
+    const k = v.data.type === 'car' || v.data.id === videoFocusId ? 1 : d <= 6 ? 1 : Math.max(0.15, 1 - (d - 6) / 3);
+    p.fill.material.opacity = p.st.op * k; p.edge.material.opacity = 0.75 * k;
+    p.mark.position.set(r[10], z(r[11]) + 0.03, -r[11]); p.mark.visible = k > 0.5;
+    return;
+  }
+  const z = (y) => groundZ(v.data.type, y) + 0.05, pos = p.fill.geometry.attributes.position.array, e = p.edge.geometry.attributes.position.array;
+  for (let i = 0; i < 5; i++) {
+    const j = i % 4, x = r[2 + 2 * j], y = r[3 + 2 * j];
+    if (i < 4) { pos[3 * i] = x; pos[3 * i + 1] = z(y); pos[3 * i + 2] = -y; }
+    e[3 * i] = x; e[3 * i + 1] = z(y) + 0.01; e[3 * i + 2] = -y;
+  }
+  p.fill.geometry.attributes.position.needsUpdate = true; p.fill.geometry.computeBoundingSphere();
+  p.edge.geometry.attributes.position.needsUpdate = true; p.edge.geometry.computeBoundingSphere();
+  p.mark.position.set(r[10], z(r[11]) + 0.02, -r[11]);
+}
+function cumulative(a) {             // distance travelled so far, for leg swing and wheel spin
+  const out = new Array(a.x.length).fill(0);
+  for (let i = 1; i < a.x.length; i++) out[i] = out[i - 1] + (a.x[i] != null && a.x[i - 1] != null ? Math.hypot(a.x[i] - a.x[i - 1], a.y[i] - a.y[i - 1]) : 0);
+  return out;
+}
+const robotV = agents.find(v => v.data.type === 'robot');
+const trail = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: '#e0603c', dashSize: 0.35, gapSize: 0.25,
+  transparent: VIDEO, opacity: VIDEO ? 0.35 : 1 }));
+scene.add(trail);
+// video mode: the robot as the main character: a soft glow under it and its route ahead as a bright dashed line
+const routeDashes = [];
+if (VIDEO) {
+  const glowTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, 'rgba(255,122,46,0.55)'); gr.addColorStop(0.45, 'rgba(255,122,46,0.25)'); gr.addColorStop(1, 'rgba(255,122,46,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.015; glow.renderOrder = 1; robotV.g.add(glow);
+  const dashM = new THREE.MeshBasicMaterial({ color: '#ff6a1a' });
+  for (let i = 0; i < 70; i++) { const o = new THREE.Group(), d = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.13), dashM);
+    d.rotation.x = -Math.PI / 2; o.add(d); o.visible = false; scene.add(o); routeDashes.push(o); }
+}
+function drawRoute(f) {                                  // the robot's route over the next 12 s, a dash every 0.6 m
+  const r = robotV.data, k0 = Math.max(0, Math.floor(f) - r.k0), pts = [];
+  for (let k = k0; k < Math.min(r.x.length, k0 + 60); k++) if (r.x[k] != null) pts.push([r.x[k], r.y[k]]);
+  let i = 0, carry = 0.9;                                 // start a little ahead of the robot's body
+  for (let j = 1; j < pts.length && i < routeDashes.length; j++) {
+    const [ax, ay] = pts[j - 1], [bx, by] = pts[j], L = Math.hypot(bx - ax, by - ay);
+    let s_ = carry;
+    while (s_ < L && i < routeDashes.length) { const u = s_ / L, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, o = routeDashes[i++];
+      o.position.set(x, groundZ('robot', y) + 0.04, -y); o.rotation.y = Math.atan2(by - ay, bx - ax); o.visible = true; s_ += 0.6; }
+    carry = s_ - L;
+  }
+  for (; i < routeDashes.length; i++) routeDashes[i].visible = false;
+}
+
+// ---------- scripted events: labels over the agents involved, ticks on the timeline ----------
+// video mode: one line on why each event matters for prediction
+const EVENT_WHY = { sudden_stop: 'A “keep walking” guess would put them metres ahead. Their range has to stay with them.',
+  steps_onto_crosswalk: 'The robot’s way across is blocked. It can’t cross until it’s clear.',
+  car_brake_crosswalk: 'It slows fast, so where it will be in 2 seconds changes fast too.',
+  jaywalk: 'No usual path predicts this. A range covers what a single guess misses.',
+  rush_hour: 'Everyone hurries. The ranges have to keep up with the new pace.',
+  robot_waits_door: 'The robot gives way at a tight door, then goes.',
+  robot_door_clear: 'The doorway is free: the robot moves on.' };
+const eventHTML = n => VIDEO ? `<b>${EVENT_TEXT[n] || n}</b><span class="why">${EVENT_WHY[n] || ''}</span>` : (EVENT_TEXT[n] || n);
+const EVENT_TEXT = { sudden_stop: 'A person stops suddenly', steps_onto_crosswalk: 'A person steps onto the crossing', car_brake_crosswalk: 'A car brakes hard for them',
+                     jaywalk: 'Someone crosses away from the crossing', rush_hour: 'Rush hour: more people, more cars',
+                     rush: 'The meeting ends: 24 people head for one 1.5 m door',
+                     robot_waits_door: 'Waits: someone is coming in', robot_door_clear: 'Door clear: going' };
+const EVENT_TICK = { sudden_stop: 'Sudden stop', car_brake_crosswalk: 'Hard braking', jaywalk: 'Jaywalker', rush_hour: 'Rush hour', rush: 'Meeting ends',
+                     robot_waits_door: 'Robot at the door' };
+const SHOW_S = 3.5;
+const T_END = (D.n - 1) * D.dt;
+const track = document.getElementById('track');
+let nTick = 0;
+for (const e of D.events) if (EVENT_TICK[e.name]) {
+  const t = document.createElement('div'); t.className = 'tick' + (nTick++ % 2 ? ' up' : ''); t.style.left = `${100 * e.t / T_END}%`;
+  t.innerHTML = `<b>${EVENT_TICK[e.name]}</b> ${Math.round(e.t)} s`; t.onclick = () => seek(Math.max(0, e.t - 1.5)); track.appendChild(t);
+}
+const banner = document.getElementById('banner');
+
+// ---------- playback ----------
+let t = 0, playing = true, speed = 1, view = 'overview';
+const slider = document.getElementById('slider'), playBtn = document.getElementById('play');
+const lerpAngle = (a, b, f) => a + (((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * f;
+
+function sample(a, arr, f) {
+  const k = Math.floor(f) - a.k0, fr = f - Math.floor(f);
+  if (k < 0 || k >= arr.length || arr[k] == null) return null;
+  const nxt = k + 1 < arr.length && arr[k + 1] != null ? arr[k + 1] : arr[k];
+  return arr[k] + (nxt - arr[k]) * fr;
+}
+let nWait = 0, nPeople = 0;
+function update() {
+  const f = t / D.dt;
+  nWait = 0; nPeople = 0;
+  for (const v of agents) {
+    const a = v.data, x = sample(a, a.x, f);
+    if (x == null) { v.g.visible = false; continue; }
+    const y = sample(a, a.y, f), k = Math.floor(f) - a.k0, kn = Math.min(k + 1, a.h.length - 1);
+    const h = lerpAngle(a.h[k], a.h[kn] ?? a.h[k], f - Math.floor(f)), speedNow = sample(a, a.v, f), dist = sample(a, v.dist, f);
+    v.g.visible = true; v.g.position.set(x, groundZ(a.type, y), -y); v.g.rotation.y = h;
+    const act = ACT[a.a[k]];
+    if (v.kind === 'person') {
+      v.wait.visible = SCENE === 'doorway' && (act === 'wait' || act === 'queue');
+      if (v.wait.visible) { nWait++; } if (SCENE === 'doorway') nPeople++;
+      const moving = speedNow > 0.15, sw = moving ? Math.sin(dist * Math.PI * 2 / 1.3) * Math.min(1, speedNow) * 0.55 : 0;
+      v.legs[0].rotation.z = sw; v.legs[1].rotation.z = -sw;
+      const onPhone = act === 'phone' || act === 'phone_slow';
+      v.phone.visible = onPhone;
+      v.arms[0].rotation.z = onPhone ? 1.1 : -sw * 0.8; v.arms[1].rotation.z = onPhone ? 0.9 : sw * 0.8;
+      v.head.rotation.z = onPhone ? -0.35 : 0;
+    } else if (v.kind === 'cyclist') {
+      for (const w of v.wheels) w.rotation.z = -dist / 0.31;
+      const c = -dist / 0.9;
+      for (const leg of v.legs) { const s = leg.userData.side, ang = c + (s > 0 ? 0 : Math.PI);
+        const px = -0.05 + Math.cos(ang) * 0.17, py = 0.36 + Math.sin(ang) * 0.17, hip = new THREE.Vector3(-0.12, 1.02, s * 0.11), foot = new THREE.Vector3(px, py, s * 0.11);
+        leg.position.copy(hip).lerp(foot, 0.5); leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hip.clone().sub(foot).normalize()); }
+    } else if (v.kind === 'car') {
+      for (const w of v.wheels) w.rotation.y = 0, w.rotation.z = -dist / 0.34;
+      const kp = Math.max(0, k - 2), dv = (a.v[k] ?? 0) - (a.v[kp] ?? 0);
+      v.brakeM.emissiveIntensity = (dv < -0.25 || speedNow < 0.3) ? 2.2 : 0.05;     // braking or standing
+    } else if (v.kind === 'robot') {
+      for (const w of v.wheels) w.rotation.y = -dist / 0.12;
+    }
+    if (v.pred) drawPred(v, f);
+    // event label: shown for SHOW_S after an event involving this agent
+    const ev = D.events.find(e => e.agent_id === a.id && t >= e.t && t < e.t + SHOW_S);
+    const el = v.eventLabel.element;
+    if (introOn || outroOn) el.style.opacity = 0;      // the intro and outro have their own labels
+    else if (ev) { el.innerHTML = eventHTML(ev.name); el.style.opacity = 1; }
+    else if (a.type === 'robot' && act === 'wait_door') { el.innerHTML = eventHTML('robot_waits_door'); el.style.opacity = 1; }   // the whole wait
+    else el.style.opacity = 0;
+  }
+  // robot path so far
+  const r = robotV.data, kr = Math.min(Math.floor(f) - r.k0, r.x.length - 1), pts = [];
+  for (let i = 0; i <= kr; i++) if (r.x[i] != null) pts.push(new THREE.Vector3(r.x[i], groundZ('robot', r.y[i]) + 0.03, -r.y[i]));
+  if (pts.length > 1) { trail.geometry.dispose(); trail.geometry = new THREE.BufferGeometry().setFromPoints(pts); trail.computeLineDistances(); }
+  // clock, phase, scene-wide banner
+  document.getElementById('clock').textContent = `${t.toFixed(1)} s`;
+  const rush = D.rush_t != null && t >= D.rush_t, ph = document.getElementById('phase');
+  ph.textContent = rush ? TXT.rush : TXT.calm; ph.classList.toggle('rush', rush);
+  if (PRED) {                                          // live score: truths whose time has come
+    const due = PRED.rows.filter(r => r[1] + PRED.h / D.dt <= f + 1e-6), hit = due.filter(r => r[12]).length;
+    const sw = (c, e) => `<span style="display:inline-block;width:22px;height:16px;border-radius:8px;background:${c};border:2px solid ${e};vertical-align:middle;margin-right:4px"></span>`;
+    if (VIDEO) document.getElementById('stat').innerHTML =
+      `Where each will be in ${PRED.h} s (80% range):<br>${sw('rgba(79,155,255,.5)', '#2a78d6')}cars ${sw('rgba(155,111,214,.45)', '#7d4fc0')}cyclists ${sw('rgba(240,138,93,.45)', '#d9622f')}people<br>`
+      + `<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid #26262a;vertical-align:middle;margin-right:6px"></span>where it really was`
+      ;
+    else document.getElementById('stat').innerHTML =
+      `<span style="display:inline-block;width:12px;height:9px;background:rgba(235,104,52,.45);border:1.5px solid #c4471c;vertical-align:middle"></span> `
+      + `${PRED.model}: where each agent will be in ${PRED.h} s (80% range)<br>`
+      + `<span style="display:inline-block;width:9px;height:9px;border:2.5px solid #26262a;border-radius:50%;vertical-align:middle"></span> where it really was`
+      + `<br><b style="color:var(--ink)">Inside its range so far: ${due.length ? Math.round(100 * hit / due.length) : '–'}%</b> (${hit} of ${due.length})`;
+  }
+  if (SCENE === 'doorway') document.getElementById('stat').innerHTML =
+    `${nPeople} people · <span style="color:#c98a10;font-weight:650">◯ ${nWait} waiting or queueing</span> for the door`;
+  const scen = D.events.find(e => e.agent_id < 0 && t >= e.t && t < e.t + SHOW_S);
+  banner.innerHTML = scen ? eventHTML(scen.name) : ''; banner.style.opacity = scen ? 1 : 0;
+  slider.value = t / T_END;
+}
+function seek(s) { t = Math.min(Math.max(s, 0), T_END); update(); }
+slider.oninput = () => { t = slider.value * T_END; update(); };
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? '❚❚' : '▶'; if (playing && t >= T_END) t = 0; };
+document.getElementById('speed').onchange = e => speed = +e.target.value;
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); playBtn.onclick(); } });
+
+// ---------- cameras ----------
+const VIEWS = SCENE === 'doorway' ? {
+  overview: { pos: P(9, -24, 23), target: P(0.8, -0.5, 0) },
+  street:   { pos: P(8.5, -9.5, 6.0), target: P(0.6, 0.6, 0.6) },
+} : {
+  overview: VIDEO ? { pos: P(-13.5, -29, 24), target: P(-1, 0.3, 0) } : { pos: P(-19, -41, 38), target: P(-1.5, -0.5, 0) },
+  street:   { pos: P(5, -11, 3.4), target: P(-2.5, 2, 0.6) },
+};
+const followOffset = new THREE.Vector3(-7, 8.5, 9);
+function setView(name) {
+  view = name;
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
+  if (name !== 'follow') { camera.position.copy(VIEWS[name].pos); controls.target.copy(VIEWS[name].target); }
+  else { controls.target.copy(robotV.g.position).add(new THREE.Vector3(0, 1.2, 0)); camera.position.copy(controls.target).add(followOffset); }
+  controls.update();
+}
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+const params = new URLSearchParams(location.search);
+if (params.has('t')) t = +params.get('t');
+if (params.has('pause')) { playing = false; playBtn.textContent = '▶'; }
+setView(VIEWS[params.get('view')] || params.get('view') === 'follow' ? params.get('view') : 'overview');
+
+// ---------- intro (?intro): how the prediction works, on one person, then the scene ----------
+// Every number shown is real: the sensor dots are the person's true track + 0.1 m noise, the smooth
+// line is the core's Kalman filter over them, the card is the person's actual table row, the three
+// points are TabPFN's answer, and the meter is coverage on the validation episodes.
+const IN = PRED && PRED.intro && (QP.has('intro') || VIDEO) ? PRED.intro : null;
+let introOn = !!IN, introT = QP.has('it') ? +QP.get('it') : 0, introPaused = !!IN && QP.has('pause');
+let predShow = IN ? 'none' : 'all';
+const TL = [0, 3, 11, 20, 28, 37, 45, 50];
+const CAPS = [
+  ['How the prediction works', 'Five steps, on one person in this street', 'Pedestrian, held-out episode, 11 seconds in.'],
+  ['Step 1', 'Watching', 'Sensors are noisy (dots). A Kalman filter turns them into a smooth track: where the person is, and how fast they move.'],
+  ['Step 2', 'One row of a table', 'Every 0.4 seconds, each agent’s situation becomes numbers: speed, turning, neighbours, the robot, obstacles, crowd, type.'],
+  ['Step 3', 'The question', 'The simple guess: keep going straight at the same speed. The model only learns the correction to that guess.'],
+  ['Step 4', 'TabPFN answers', 'Shown thousands of example rows with known answers, it predicts this row in one step, with no training: a 5%, a 50% and a 95% point.'],
+  ['Step 5', 'Sizing the patch', 'On validation episodes the patch is stretched or shrunk until 80% of the real positions land inside. Never on the episode you see.'],
+  ['', 'Every agent, every 0.4 seconds', 'A patch for every person, car and cyclist. Now the street: an episode the model never saw.'],
+];
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const stepOf = it => Math.max(0, TL.findIndex((b, i) => i + 1 < TL.length && it >= b && it < TL[i + 1]));
+function introSceneT(it) {
+  const t0 = IN.k * D.dt;
+  if (it < 3) return t0 - 3;
+  if (it < 11) return t0 - 3 + (it - 3) * 3 / 8;                 // 3 s of street in 8 s (slow motion)
+  if (it < 20) return t0;
+  if (it < 24) return t0 + (it - 20) / 2;                         // 2 s ahead in 4 s
+  if (it < 28) return t0 + 2;
+  return t0;
+}
+let introUpdate = () => {}, introEnd = () => {};
+if (IN) {
+  const fv = byId.get(IN.agent), fa = fv.data, k0 = IN.k;
+  const at = (a, k) => ({ x: sample(a, a.x, k), y: sample(a, a.y, k) });
+  const F0 = at(fa, k0), zg = y => groundZ('pedestrian', y);
+  const W = (x, y, z = 0) => new THREE.Vector3(x, zg(y) + z, -y);
+  const tag = (text, cls = 'tag', pos) => { const el = document.createElement('div'); el.className = 'pill ' + cls; el.innerHTML = text;
+    const o = new CSS2DObject(el); if (pos) o.position.copy(pos); scene.add(o); o.visible = false; return o; };
+  const tube = (pts, color, r = 0.035) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 6), r, 8),
+    new THREE.MeshBasicMaterial({ color })); scene.add(m); m.visible = false; return m; };
+  const show = (o, on) => { if (Array.isArray(o)) o.forEach(x => show(x, on)); else if (o) o.visible = on; };
+  // step 1: noisy readings, the filtered track, the velocity
+  const S = IN.sensor;
+  const dots = S.noisy.map(([x, y], i) => { const m = mesh(new THREE.SphereGeometry(0.055, 12, 8), mat('#2f3034'), { x, y, z: zg(y) + 0.07 }); m.userData.k = S.k[i]; scene.add(m); m.visible = false; return m; });
+  const track = tube(S.smooth.map(([x, y]) => W(x, y, 0.06)), '#2a78d6', 0.045);
+  const trackN = track.geometry.index.count;
+  const [ex, ey] = S.smooth.at(-1), sp = Math.hypot(S.v[0], S.v[1]);
+  const vEnd = [ex + S.v[0], ey + S.v[1]], vM = new THREE.MeshBasicMaterial({ color: '#2a78d6' });
+  const vArrow = new THREE.Group();
+  vArrow.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(W(ex, ey, 0.12), W(ex + S.v[0] * 0.75, ey + S.v[1] * 0.75, 0.12)), 4, 0.05, 8), vM));
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36, 16), vM); head.position.copy(W(vEnd[0] - S.v[0] * 0.15, vEnd[1] - S.v[1] * 0.15, 0.12));
+  head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(S.v[0], 0, -S.v[1]).normalize()); vArrow.add(head);
+  scene.add(vArrow); vArrow.visible = false;
+  const vTag = tag(`velocity ${sp.toFixed(2)} m/s`, 'tag blue', W(ex + S.v[0] * 0.6, ey + S.v[1] * 0.6, 0.6));
+  const dotTag = tag('noisy readings', 'tag', W(S.noisy[0][0], S.noisy[0][1], 0.6));
+  // step 2: what the row looks at, and the row itself
+  const others = agents.filter(v => v !== fv && v.data.type !== 'robot').map(v => ({ v, p: at(v.data, k0) })).filter(o => o.p.x != null)
+    .sort((a, b) => Math.hypot(a.p.x - F0.x, a.p.y - F0.y) - Math.hypot(b.p.x - F0.x, b.p.y - F0.y)).slice(0, 3);
+  const rp = at(robotV.data, k0);
+  const ob = D.obstacles.map(([x, y, r]) => ({ x, y, d: Math.hypot(x - F0.x, y - F0.y) - r })).sort((a, b) => a.d - b.d)[0];
+  const links = [...others.map((o, i) => ({ to: o.p, color: '#6d6a64', name: `neighbour ${i + 1}` })),
+                 { to: rp, color: '#e0603c', name: 'robot' }, ...(ob ? [{ to: ob, color: '#8a7a64', name: 'obstacle' }] : [])]
+    .map(L => ({ line: tube([W(F0.x, F0.y, 1.0), W(L.to.x, L.to.y, 1.0)], L.color, 0.03),
+                 tag: tag(L.name, 'tag', W((F0.x + L.to.x) / 2, (F0.y + L.to.y) / 2, 1.35)) }));
+  const R = IN.row;
+  const card = tag(`<b>Pedestrian ${R.id} · one row</b><br>speed ${R.speed} m/s<br>turning ${R.turn}°/s<br>path: last 1 s, 5 points<br>`
+    + `nearest 3: ${R.n.join(' · ')} m<br>robot ${R.robot} m · obstacle ${R.obst} m<br>people within 3 m: ${R.crowd}<br>type: ${R.type}`, 'card', W(F0.x - 1.2, F0.y, 2.9));
+  const rowsEl = document.getElementById('rows');
+  const tr = (r, me) => `<tr class="${me ? 'me' : ''}"><td>${r.type} ${r.id}</td><td>${r.speed}</td><td>${r.turn}</td><td>${r.n[0]}</td><td>${r.robot}</td><td>${r.crowd}</td><td class="q">?</td></tr>`;
+  rowsEl.innerHTML = `<table><tr><th>agent</th><th>speed m/s</th><th>turning °/s</th><th>nearest m</th><th>robot m</th><th>within 3 m</th><th>where in 2 s?</th></tr>`
+    + tr(R, true) + IN.others.map(o => tr(o, false)).join('') + '</table>';
+  // step 3: the straight-line guess against what really happened
+  const ghost = person(IN.agent); ghost.g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; o.material.depthWrite = false; o.castShadow = false; } });
+  scene.add(ghost.g); ghost.g.visible = false;
+  const h0 = fa.h[k0 - fa.k0];
+  const ghostTag = tag('going straight (constant velocity)', 'tag', W(IN.cv[0], IN.cv[1], 2.4));
+  const corr = tube([W(IN.cv[0], IN.cv[1], 0.08), W(IN.truth[0], IN.truth[1], 0.08)], '#26262a', 0.05);
+  const corrTag = tag(`the correction the model learns · ${IN.cv_err} m`, 'tag', W((IN.cv[0] + IN.truth[0]) / 2, (IN.cv[1] + IN.truth[1]) / 2, 0.7));
+  // step 4: TabPFN's three points, then the patch
+  const [c0, , c2] = IN.corners, med = IN.median;
+  const pts = [[c0, '5%'], [med, '50%'], [c2, '95%']].map(([p, l]) => ({ m: (() => { const d = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 20), mat('#eb6834', { emissive: '#eb6834', emissiveIntensity: 0.4 }), { x: p[0], y: p[1], z: zg(p[1]) + 0.06 }); scene.add(d); d.visible = false; return d; })(),
+    tag: tag(l, 'tag', W(p[0], p[1], 0.5)) }));
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); pg.setIndex([0, 1, 2, 0, 2, 3]);
+  const pFill = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: '#eb6834', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
+  const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(15), 3));
+  const pEdge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: '#c4471c' })); scene.add(pFill, pEdge); pFill.visible = pEdge.visible = false;
+  const setPatch = f => { const a = pg.attributes.position.array, e = eg.attributes.position.array;
+    for (let i = 0; i < 5; i++) { const c = IN.corners[i % 4], x = med[0] + (c[0] - med[0]) * f, y = med[1] + (c[1] - med[1]) * f, z = zg(y) + 0.05;
+      if (i < 4) a.set([x, z, -y], 3 * i); e.set([x, z + 0.01, -y], 3 * i); }
+    pg.attributes.position.needsUpdate = true; pg.computeBoundingSphere(); eg.attributes.position.needsUpdate = true; eg.computeBoundingSphere(); };
+  setPatch(1);
+  const truthRing = VIDEO ? truthDot() : mesh(new THREE.TorusGeometry(0.17, 0.05, 8, 24), new THREE.MeshBasicMaterial({ color: '#26262a' }), { x: IN.truth[0], y: IN.truth[1], z: zg(IN.truth[1]) + 0.08 });
+  if (VIDEO) truthRing.position.copy(W(IN.truth[0], IN.truth[1], 0.09)); else truthRing.rotation.x = -Math.PI / 2;
+  scene.add(truthRing); truthRing.visible = false;
+  const truthTag = tag('where they really were', 'tag', W(IN.truth[0], IN.truth[1], 0.55));
+  const patchTag = tag('80% range in 2 s', 'tag', W(c2[0], c2[1], 0.9));
+  const tabEl = document.getElementById('tab'), tabCount = document.getElementById('tab-count');
+  const chips = Array.from({ length: 16 }, (_, i) => { const el = document.createElement('div'); el.className = 'chip'; el.textContent = 'row · answer known';
+    el.style.display = 'none'; document.body.appendChild(el); return { el, y0: 120 + (i * 53) % (innerHeight - 300), d: 29 + i * 0.17 }; });
+  const meterEl = document.getElementById('meter'), mVal = document.getElementById('meter-val'), mBar = document.getElementById('meter-bar'), mF = document.getElementById('meter-f');
+  const cover = f => { let lo = 0, hi = IN.need.length; while (lo < hi) { const m = (lo + hi) >> 1; if (IN.need[m] <= f) lo = m + 1; else hi = m; } return lo / IN.need.length; };
+  // camera: a shot per step, eased in over 1.8 s from wherever the camera was
+  const off = (target, dx, up, dz) => ({ target, pos: target.clone().add(new THREE.Vector3(dx, up, dz)) });
+  const mid1 = S.smooth.at(Math.floor(S.smooth.length / 2));
+  const SHOTS = [off(W(F0.x, F0.y, 0.9), -4.5, 5.2, 7.5), off(W(mid1[0], mid1[1], 0.6), -4.2, 6.2, 8.4),
+    off(W(F0.x, F0.y, 0.8), -5.5, 7.5, 10.5), off(W((F0.x + IN.truth[0] + IN.cv[0]) / 3, (F0.y + IN.truth[1] + IN.cv[1]) / 3, 0.4), -1.6, 8.6, 4.8),
+    off(W(med[0], med[1], 0.2), -1.4, 8.2, 4.4), off(W(med[0], med[1], 0.2), -1.4, 8.2, 4.4), { target: VIEWS.overview.target.clone(), pos: VIEWS.overview.pos.clone() }];
+  let shotIdx = -1, shotFrom = null;
+  const cap = document.getElementById('caption');
+  const ui = on => { for (const id of ['info', 'bar', 'help']) document.getElementById(id).style.display = on ? '' : 'none'; cap.style.display = on ? 'none' : 'block'; };
+  ui(false); controls.enabled = false;
+  introUpdate = it => {
+    const s = stepOf(it), ls = it - TL[s];
+    if (s !== shotIdx) { shotIdx = s; shotFrom = { pos: camera.position.clone(), target: controls.target.clone() };
+      document.getElementById('cap-step').textContent = CAPS[s][0]; document.getElementById('cap-title').textContent = CAPS[s][1]; document.getElementById('cap-text').textContent = CAPS[s][2]; }
+    const e = ease(ls / 1.8), sh = SHOTS[s];
+    camera.position.lerpVectors(shotFrom.pos, sh.pos, e); controls.target.lerpVectors(shotFrom.target, sh.target, e);
+    const f = t / D.dt;
+    // step 1
+    dots.forEach(d => d.visible = (s === 1 || s === 2) && d.userData.k <= f + 1e-6);
+    track.visible = s === 1 || s === 2; track.geometry.setDrawRange(0, s === 1 ? Math.floor(trackN * ease((ls - 0.5) / 7) / 3) * 3 : trackN);
+    vArrow.visible = vTag.visible = (s === 1 && ls > 6.8) || s === 2; dotTag.visible = s === 1 && ls > 1 && ls < 6;
+    // step 2
+    links.forEach((L, i) => { const on = s === 2 && ls > 0.4 + i * 0.35; L.line.visible = on; L.tag.visible = on && ls < 5; });
+    card.visible = s === 2 && ls > 2;
+    rowsEl.style.display = s === 2 && ls > 4.5 ? 'block' : 'none';
+    // step 3
+    ghost.g.visible = ghostTag.visible = s === 3;
+    if (s === 3) { const g = ease(Math.min(1, ls / 4)) * 0 + Math.min(1, ls / 4);
+      ghost.g.position.copy(W(F0.x + (IN.cv[0] - F0.x) * g, F0.y + (IN.cv[1] - F0.y) * g)); ghost.g.rotation.y = h0;
+      const sw = ls < 4 ? Math.sin(ls * 5.5) * 0.5 : 0; ghost.legs[0].rotation.z = sw; ghost.legs[1].rotation.z = -sw; ghost.arms[0].rotation.z = -sw * 0.8; ghost.arms[1].rotation.z = sw * 0.8;
+      ghostTag.position.copy(ghost.g.position).add(new THREE.Vector3(0, 2.4, 0)); }
+    corr.visible = corrTag.visible = s === 3 && ls > 4.2;
+    // step 4
+    tabEl.style.display = s === 4 ? 'block' : 'none';
+    tabCount.textContent = `${Math.round(IN.n_ctx * ease((it - 29) / 3)).toLocaleString('en')} rows`;
+    const tb = tabEl.getBoundingClientRect();
+    chips.forEach(c => { const p = (it - c.d) / 0.9; c.el.style.display = s === 4 && p > 0 && p < 1 ? 'block' : 'none';
+      if (p > 0 && p < 1) { c.el.style.left = `${20 + (tb.left + 40 - 20) * ease(p)}px`; c.el.style.top = `${c.y0 + (tb.top + tb.height / 2 - c.y0) * ease(p)}px`; c.el.style.opacity = 1 - p * 0.6; } });
+    pts.forEach((P_, i) => { P_.m.visible = (s === 4 && ls > 4 + i * 0.4) || s === 5; P_.tag.visible = s === 4 && ls > 4 + i * 0.4; });
+    const fade = s === 4 ? ease((ls - 6) / 1.5) : s === 5 ? 1 : 0;
+    pFill.visible = pEdge.visible = fade > 0; pFill.material.opacity = 0.3 * fade; patchTag.visible = s === 4 && ls > 6.5;
+    truthRing.visible = (s === 4 && ls > 7.5) || s === 5; truthTag.visible = s === 4 && ls > 7.5;
+    // step 5
+    meterEl.style.display = s === 5 ? 'block' : 'none';
+    const fz = s === 5 && ls < 6 ? 1 + 0.55 * Math.sin(2 * Math.PI * ls / 3) * (1 - ls / 6) : 1;
+    setPatch(s === 5 ? fz : 1);
+    if (s === 5) { const c = cover(fz); mVal.textContent = `${Math.round(100 * c)}%`; mBar.style.width = `${100 * c}%`; mF.textContent = `×${fz.toFixed(2)}`; }
+    // trees turn see-through while the camera looks past them (steps 3-5)
+    const ghostly = s >= 3 && s <= 5;
+    for (const m of [leaf, leaf2, trunk]) { m.transparent = true; m.opacity = ghostly ? 0.15 : 1; m.depthWrite = !ghostly; }
+    // step 6: every agent's patch
+    predShow = s === 6 ? 'all' : 'none';
+    fv.g.visible = fv.g.visible && true;
+  };
+  introEnd = () => {
+    introOn = false; ui(true); controls.enabled = true; predShow = 'all';
+    for (const m of [leaf, leaf2, trunk]) { m.opacity = 1; m.depthWrite = true; }
+    [...dots, track, vArrow, vTag, dotTag, card, ghost.g, ghostTag, corr, corrTag, pFill, pEdge, patchTag, truthRing, truthTag,
+     ...links.flatMap(L => [L.line, L.tag]), ...pts.flatMap(p => [p.m, p.tag])].forEach(o => o.visible = false);
+    for (const id of ['rows', 'tab', 'meter']) document.getElementById(id).style.display = 'none';
+    chips.forEach(c => c.el.style.display = 'none');
+    t = 0; playing = true; playBtn.textContent = '❚❚'; setView('overview');
+  };
+}
+
+// ---------- outro (?outro): the evidence, over the same street ----------
+// Numbers come from results/evidence.json (D.evidence) and, for Test 1's close-up, from each model's
+// +2 s box for the intro's pedestrian, sized on validation exactly as in the evidence run (PRED.compare).
+const EVD = D.evidence, FD = PRED && PRED.intro, CMP = PRED && PRED.compare;
+const OUTRO = !!(EVD && FD && CMP && (VIDEO || (QP.has('outro') && !IN)));
+let outroOn = OUTRO, outT = QP.has('ot') ? +QP.get('ot') : 0, outPaused = OUTRO && QP.has('pause');
+const OL = [0, 4, 14, 22, 30, 37, 44, 48];
+let outroUpdate = () => {}, outroSceneT = () => 0;
+if (OUTRO) {
+  const C_TAB = '#eb6834', C_LGB = '#2a78d6', C_LG2 = '#1baf7a', C_CV = '#9a958c';
+  const f2 = (x, d = 2) => Number(x).toFixed(d), pc = x => `${Math.round(100 * x)}%`;
+  const T1 = EVD.t1, T3 = EVD.t3, REAL = EVD.real;
+  const best = s => ['lgbm_all', 'lgbm_same'].reduce((a, m) => REAL[s][m]['2'][0] < REAL[s][a]['2'][0] ? m : a, 'lgbm_all');
+  const FS1 = VIDEO ? 13.5 : 11, FS2 = VIDEO ? 14.5 : 13, CW = VIDEO ? 470 : 430;   // video: >= 22 px at 1080p
+  const svgBars = (items, max, unit) => {
+    const W_ = CW, rowH = VIDEO ? 46 : 38, H_ = items.length * rowH + 10, x0 = 150, w = W_ - x0 - 64;
+    return `<svg viewBox="0 0 ${W_} ${H_}">` + items.map((it, i) => { const y = 6 + i * rowH, bw = Math.max(2, w * it.v / max);
+      return `<text x="${x0 - 10}" y="${y + 16}" text-anchor="end" font-size="${FS2}" fill="#2b2a28">${it.label}</text>`
+        + (it.sub ? `<text x="${x0 - 10}" y="${y + 30}" text-anchor="end" font-size="${FS1}" fill="#6d6a64">${it.sub}</text>` : '')
+        + `<rect x="${x0}" y="${y + 4}" width="${bw}" height="20" rx="4" fill="${it.c}"/>`
+        + `<text x="${x0 + bw + 8}" y="${y + 19}" font-size="${FS2}" font-weight="650" fill="#2b2a28">${f2(it.v, it.d ?? 1)} ${unit}</text>`; }).join('') + '</svg>';
+  };
+  const svgLines = (series, o) => {
+    const W_ = CW, H_ = 230, L = VIDEO ? 54 : 46, R = VIDEO ? 158 : 132, T = 14, B = 34, xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.flatMap(p => [p[1] - (p[2] || 0), p[1] + (p[2] || 0)]));
+    const tx = o.log ? Math.log10 : (v => v), x0 = tx(Math.min(...xs)), x1 = tx(Math.max(...xs));
+    const y0 = o.ymin ?? Math.min(...ys) * 0.95, y1 = Math.max(...ys) * 1.03;
+    const X = v => L + (tx(v) - x0) / (x1 - x0) * (W_ - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H_ - T - B);
+    let g = '';
+    for (const yv of o.yticks) g += `<line x1="${L}" x2="${W_ - R}" y1="${Y(yv)}" y2="${Y(yv)}" stroke="#e6e1d8"/><text x="${L - 6}" y="${Y(yv) + 4}" text-anchor="end" font-size="${FS1}" fill="#6d6a64">${f2(yv, 1)}</text>`;
+    for (const xv of o.xticks) g += `<text x="${X(xv)}" y="${H_ - B + 16}" text-anchor="middle" font-size="${FS1}" fill="#6d6a64">${o.xfmt ? o.xfmt(xv) : xv}</text>`;
+    if (o.vline != null) g += `<line x1="${X(o.vline)}" x2="${X(o.vline)}" y1="${T}" y2="${H_ - B}" stroke="#2b2a28" stroke-dasharray="4 4"/><text x="${X(o.vline) + 5}" y="${T + 11}" font-size="${FS1}" fill="#2b2a28">${o.vlabel}</text>`;
+    g += `<text x="${(L + W_ - R) / 2}" y="${H_ - 2}" text-anchor="middle" font-size="${FS1}" fill="#6d6a64">${o.xlabel}</text>`;
+    g += `<text x="12" y="${T + (H_ - T - B) / 2}" transform="rotate(-90 12 ${T + (H_ - T - B) / 2})" text-anchor="middle" font-size="${FS1}" fill="#6d6a64">${o.ylabel}</text>`;
+    const used = [];
+    for (const s of series) {
+      for (const p of s.pts) if (p[2]) g += `<line x1="${X(p[0])}" x2="${X(p[0])}" y1="${Y(p[1] - p[2])}" y2="${Y(p[1] + p[2])}" stroke="${s.c}" stroke-width="1.5"/>`;
+      g += `<polyline fill="none" stroke="${s.c}" stroke-width="2.4" points="${s.pts.map(p => `${X(p[0])},${Y(p[1])}`).join(' ')}"/>`;
+      g += s.pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.2" fill="${s.c}"/>`).join('');
+      const last = s.pts.at(-1); let ly = Y(last[1]) + 4; while (used.some(u => Math.abs(u - ly) < FS1 + 3)) ly += FS1 + 3; used.push(ly);
+      g += `<text x="${X(last[0]) + 8}" y="${ly}" font-size="${FS1}" font-weight="650" fill="${s.c}">${s.name}</text>`;
+    }
+    return `<svg viewBox="0 0 ${W_} ${H_}">${g}</svg>`;
+  };
+  const verdict = (yes, head, text) => `<div class="verdict ${yes ? 'yes' : 'no'}"><b>${yes ? '✓ ' : ''}${head}</b>${text}</div>`;
+  const covs = ['cv_box', 'lgbm_all', 'lgbm_same', 'tabpfn'].map(m => T1[m].coverage);
+  const t2b = Object.keys(EVD.t2.tabpfn_refit).map(Number).sort((a, b) => a - b);
+  const t3n = Object.keys(T3).map(Number).sort((a, b) => a - b);
+  const PANELS = [null,
+    `<h3>Average patch at +2 s, held-out street</h3><div class="sub">each sized to 80% on validation · held-out coverage ${pc(Math.min(...covs))}–${pc(Math.max(...covs))} for all four</div>`
+      + svgBars([{ label: 'Constant velocity', sub: '+ fixed box', v: T1.cv_box.area_m2, c: C_CV }, { label: 'LightGBM', sub: 'all rows, tuned', v: T1.lgbm_all.area_m2, c: C_LGB },
+                 { label: 'LightGBM', sub: '5,000 rows, tuned', v: T1.lgbm_same.area_m2, c: C_LG2 }, { label: 'TabPFN', sub: '5,000 rows', v: T1.tabpfn.area_m2, c: C_TAB }], T1.cv_box.area_m2, 'm²')
+      + verdict(false, 'Tightest ranges, but no clear win', `TabPFN draws the smallest ranges: ${f2(T1.tabpfn.area_m2, 1)} m² on average, against ${f2(T1.lgbm_all.area_m2, 1)} m² for the best LightGBM and ${f2(T1.cv_box.area_m2, 1)} m² for the simple box. All four held the truth ${pc(Math.min(...covs))}–${pc(Math.max(...covs))} of the time, just under the 80% target, so we do not count it as a win.`),
+    `<h3>Error at +2 s around the rush-hour switch</h3><div class="sub">${EVD.t2_episodes} held-out episodes · refit every 1 s on the same rows</div>`
+      + svgLines([{ name: 'TabPFN', c: C_TAB, pts: t2b.map(b => [b + 0.5, EVD.t2.tabpfn_refit[b]]) }, { name: 'LightGBM retrained', c: C_LGB, pts: t2b.map(b => [b + 0.5, EVD.t2.lgbm_retrained[b]]) },
+                  { name: 'LightGBM frozen', c: C_LG2, pts: t2b.map(b => [b + 0.5, EVD.t2.lgbm_frozen[b]]) }],
+                 { xticks: [-5, 0, 5, 10, 15], xlabel: 'seconds since rush hour began', ylabel: 'error (m)', yticks: [0.6, 0.8, 1.0, 1.2], ymin: 0.55, vline: 0, vlabel: 'rush hour' })
+      + verdict(false, 'No faster adaptation here', 'On this street the switch is mild: all models recover within 1 s. TabPFN stays lowest throughout.'),
+    `<h3>Error at +2 s against amount of data</h3><div class="sub">held-out street · mean ± sd over 3 draws · LightGBM tuned for each size</div>`
+      + svgLines([{ name: 'LightGBM', c: C_LGB, pts: t3n.map(n => [n, ...T3[n].lgbm]) }, { name: 'TabPFN', c: C_TAB, pts: t3n.map(n => [n, ...T3[n].tabpfn]) }],
+                 { log: true, xticks: t3n, xfmt: v => v >= 1000 ? `${v / 1000}k` : v, xlabel: 'example rows', ylabel: 'error (m)', yticks: [0.8, 1.0, 1.2] })
+      + verdict(true, 'A clear win with little data', `With 100 example rows TabPFN is off by ${f2(T3[100].tabpfn[0])} m, LightGBM by ${f2(T3[100].lgbm[0])} m. With 5,000 rows: ${f2(T3[5000].tabpfn[0])} m against ${f2(T3[5000].lgbm[0])} m.`),
+    // the team's result on the final feature version (PLAN.md; results/context_size.csv), not recomputed here
+    `<h3>Error at +2 s, crossing crowd</h3><div class="sub">final feature version, after both leaks were fixed · results/context_size.csv</div>`
+      + svgBars([{ label: 'LightGBM', sub: '20,000 rows', v: 0.634, c: C_LGB, d: 3 }, { label: 'TabPFN', sub: '2,000 rows', v: 0.646, c: C_TAB, d: 3 },
+                 { label: 'LightGBM', sub: 'all 73,000 rows', v: 0.606, c: C_LG2, d: 3 }], 0.7, 'm')
+      + verdict(true, 'The same accuracy from 10× fewer rows', 'TabPFN on 2,000 rows matches LightGBM on 20,000. With all 73,000 rows LightGBM is best: TabPFN’s edge is small data, which is what a robot has in a new place.'),
+    `<h3>Honest limits</h3><ul><li>It is a simulation; real streets are messier.</li><li>Honest ranges for real people in a new place: being re-checked after we fixed a leak.</li>`
+      + `<li>TabPFN did not adapt faster here, and its ranges sit at 77%, not 80%.</li><li>Planning around the ranges: no clear gain yet; the final pre-registered test is running.</li></ul>`
+      + `<div class="verdict no"><b>Rules fixed before the run</b>Same rows, same features, held-out episodes, the baseline tuned too.</div>`,
+    null];
+  const OCAPS = [
+    ['', 'Why TabPFN, and not something simpler', 'Three tests on held-out street episodes. Same rows and features for every model; the rules were fixed before the run.'],
+    ['Test 1', 'Ranges you can trust', 'Each model’s patch is sized to 80% on validation. At the same coverage, a smaller patch leaves the robot more room.'],
+    ['Test 2', 'Adapting to a switch', 'At rush hour TabPFN is re-fed the latest rows every second, and LightGBM is retrained every second on exactly the same rows.'],
+    ['Test 3', 'Learning from little data', 'How accurate is each model with 50 to 5,000 example rows?'],
+    ['Confirmed', 'On the final feature version', 'After we found and fixed two leaks, every result was rerun. This one holds.'],
+    ['', 'What this does not show', 'We state where TabPFN does not win, and what is still being tested.'],
+    ['', 'Foresight', 'A new use of TabPFN · it works where data is scarce · every number can be checked. Darshak Panseriya · Nooshin Pourkamali'],
+  ];
+  // Test 1 close-up: the three models' boxes under the intro's pedestrian
+  const zg = y => groundZ('pedestrian', y), Wv = (x, y, z = 0) => new THREE.Vector3(x, zg(y) + z, -y);
+  const otag = (text, pos) => { const el = document.createElement('div'); el.className = 'pill tag'; el.innerHTML = text; const o = new CSS2DObject(el); o.position.copy(pos); scene.add(o); o.visible = false; return o; };
+  const patch = (b, color, op, lift) => { const g = new THREE.BufferGeometry(), c = b.corners;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c.flatMap(([x, y]) => [x, zg(y) + lift, -y])), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const fill = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide }));
+    const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(c.map(([x, y]) => new THREE.Vector3(x, zg(y) + lift + 0.01, -y))), new THREE.LineBasicMaterial({ color }));
+    scene.add(fill, edge); fill.visible = edge.visible = false; return [fill, edge]; };
+  // each tag on a different side of its own box: constant velocity south, LightGBM east, TabPFN north
+  const side = { cv_box: (p, q) => p[1] - q[1], lgbm: (p, q) => q[0] - p[0], tabpfn: (p, q) => q[1] - p[1] };
+  const P3 = [['cv_box', '#6f6a62', 0.2, 0.04, 'Constant velocity + box'], ['lgbm', C_LGB, 0.22, 0.05, 'LightGBM'], ['tabpfn', C_TAB, 0.34, 0.06, 'TabPFN']]
+    .map(([k, c, op, lift, name]) => { const b = CMP[k], [x, y] = [...b.corners].sort(side[k])[0];
+      return { parts: patch(b, c, op, lift), tag: otag(`${name} · this person: ${f2(b.area, 1)} m² · ${b.inside ? 'truth inside' : 'truth outside'}`, Wv(x, y, 0.45)) }; });
+  const ring = VIDEO ? truthDot() : mesh(new THREE.TorusGeometry(0.17, 0.05, 8, 24), new THREE.MeshBasicMaterial({ color: '#26262a' }), { x: FD.truth[0], y: FD.truth[1], z: zg(FD.truth[1]) + 0.09 });
+  if (VIDEO) ring.position.copy(Wv(FD.truth[0], FD.truth[1], 0.1)); else ring.rotation.x = -Math.PI / 2;
+  scene.add(ring); ring.visible = false;
+  const ringTag = otag('where they really were', Wv(FD.truth[0], FD.truth[1], 0.6));
+  // cameras: an orbiting overview (panel on the right) and the Test 1 close-up
+  const ov = VIEWS.overview, base = ov.pos.clone().sub(ov.target), shift = new THREE.Vector3(5.5, 0, 0);
+  const orbit = (ot, sh) => { const a = -0.12 + 0.012 * ot, c = Math.cos(a), s_ = Math.sin(a);
+    const tgt = ov.target.clone().add(sh ? shift : new THREE.Vector3()); return { target: tgt, pos: tgt.clone().add(new THREE.Vector3(base.x * c - base.z * s_, base.y, base.x * s_ + base.z * c)) }; };
+  const close = (() => { const tgt = Wv(FD.median[0] + 3.4, FD.median[1] - 0.4, 0.2); return { target: tgt, pos: tgt.clone().add(new THREE.Vector3(-1.8, 14.5, 8.0)) }; })();
+  const shot = (s, ot) => s === 1 ? close : orbit(ot, s >= 1 && s <= 5);
+  outroSceneT = ot => { const s = stepOf2(ot); return s === 0 ? 20 + ot * 0.5 : s === 1 ? FD.k * D.dt : s === 2 ? 37 + (ot - OL[2]) : Math.min(T_END, 45 + (ot - OL[3]) * 0.4); };
+  function stepOf2(ot) { return Math.max(0, OL.findIndex((b, i) => i + 1 < OL.length && ot >= b && ot < OL[i + 1])); }
+  let oIdx = -1, oFrom = null;
+  const cap = document.getElementById('caption'), panel = document.getElementById('panel');
+  for (const id of ['info', 'bar', 'help']) document.getElementById(id).style.display = 'none';
+  cap.style.display = 'block'; controls.enabled = false;
+  outroUpdate = ot => {
+    const s = Math.min(stepOf2(ot), OL.length - 2), ls = ot - OL[s];
+    if (s !== oIdx) { oIdx = s; oFrom = { pos: camera.position.clone(), target: controls.target.clone() };
+      document.getElementById('cap-step').textContent = OCAPS[s][0]; document.getElementById('cap-title').textContent = OCAPS[s][1]; document.getElementById('cap-text').textContent = OCAPS[s][2];
+      panel.innerHTML = PANELS[s] || ''; }
+    const e = ease(ls / 2.0), sh = shot(s, ot);
+    camera.position.lerpVectors(oFrom.pos, sh.pos, e); controls.target.lerpVectors(oFrom.target, sh.target, e);
+    panel.style.display = PANELS[s] && (s !== 1 || ls > 4.6) ? 'block' : 'none';
+    P3.forEach((p, i) => { const on = s === 1 && ls > 0.8 + i * 1.1; p.parts.forEach(o => o.visible = on); p.tag.visible = on; });
+    ring.visible = ringTag.visible = s === 1 && ls > 4.0;
+    predShow = s === 1 ? 'none' : 'all';
+    const ghostly = s === 1;
+    for (const m of [leaf, leaf2, trunk]) { m.transparent = true; m.opacity = ghostly ? 0.15 : 1; m.depthWrite = !ghostly; }
+  };
+  predShow = 'all';
+}
+
+// frame-by-frame recording (tools/record_clip.py): draw intro time `it` exactly, nothing else moves
+window.__introFrame = it => {
+  introPaused = true; introT = it; t = introSceneT(it);
+  update(); introUpdate(it); controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
+};
+// ?view=auto: the recorded scenario's camera, eased between shots: follow the robot out of the Café,
+// overview, street level for the hard brake at the zebra, then overview for the jaywalker and rush hour
+const AUTO = [[0, 'follow'], [9, 'overview'], [20, 'street'], [27, 'overview']];
+let autoFrom = null, autoIdx = -1;
+const autoShot = name => name === 'follow'
+  ? (() => { const tg = robotV.g.position.clone().add(new THREE.Vector3(0, 1.2, 0)); return { target: tg, pos: tg.clone().add(followOffset) }; })()
+  : { target: VIEWS[name].target.clone(), pos: VIEWS[name].pos.clone() };
+window.__sceneFrame = s => {
+  if (introOn) introEnd();
+  playing = false; t = Math.min(s, T_END); lastRobot.copy(robotV.g.position);
+  update();
+  if (QP.get('view') === 'auto') {
+    const i = AUTO.findLastIndex(a => s >= a[0]);
+    if (i !== autoIdx) { autoIdx = i; autoFrom = { pos: camera.position.clone(), target: controls.target.clone() }; }
+    const sh = autoShot(AUTO[i][1]), e = i === 0 ? 1 : ease((s - AUTO[i][0]) / 2.0);
+    camera.position.lerpVectors(autoFrom.pos, sh.pos, e); controls.target.lerpVectors(autoFrom.target, sh.target, e);
+  } else if (view === 'follow') { const d = robotV.g.position.clone().sub(lastRobot); camera.position.add(d); controls.target.add(d); }
+  controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
+};
+window.__introLength = TL.at(-1);
+window.__outroFrame = ot => {
+  outPaused = true; outT = ot; t = outroSceneT(ot);
+  update(); outroUpdate(ot); controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
+};
+
+// ---------- video mode: one timeline, intro -> scenario -> outro (presentation only) ----------
+// Scenario: an establishing shot, then follow the robot; a close-up held ~3 s at each scripted event;
+// the stretches between run at 2x (badge on screen). The intro and outro play slightly faster than live.
+const SI = 1.1, SO = 1.06;
+const EVT = n => D.events.find(e => e.name === n);
+const SEG = [   // [scene t0, t1, speed, shot, event]
+  [4, 10.5, 1, 'follow'],
+  [10.5, 15, 1, 'event', 'sudden_stop'], [15, 20.5, 2, 'follow'],
+  [20.5, 25.5, 1, 'event', 'car_brake_crosswalk'], [25.5, 30.5, 2, 'follow'],
+  [30.5, 35.5, 1, 'event', 'jaywalk'], [35.5, 39, 2, 'follow'],
+  [39, 44, 1, 'event', 'rush_hour'], [44, Math.min(48, T_END), 2, 'overview']];
+// Cut to docs/VIDEO_BRIEF.md (darshak/core): open 11 s, challenge 15 s, the five steps without their title and
+// "every agent" cards, the street without its establishing shot, then the team's three proofs, limits and the close.
+const LOPEN = VIDEO && IN ? 11 : 0;
+const I0 = TL[1], I1 = TL[TL.length - 2];             // intro steps 1-5 only
+const LP = VIDEO && IN ? 15 : 0;                       // the challenge, before the solution
+const LI = VIDEO && IN ? (I1 - I0) / SI : 0, LS = SEG.reduce((a, g) => a + (g[1] - g[0]) / g[2], 0);
+// the proofs: [seconds, kicker, title, figure, caption]; figures and wording from docs/VIDEO_BRIEF.md and docs/STORY.md
+const PROOFS = [
+  [10, 'Proof 1 · adapts when behaviour changes', 'Swapping rows works', 'gif',
+   'Our robot loop: at 5 s the simulated crowd turns erratic. Real positions inside the range, this crowd: <b>60%</b> for TabPFN reading the scene vs <b>45%</b> for LightGBM (target 81%).'],
+  [28, '', 'Three proofs', 'proofs', ''],
+  [20, '', 'Where it breaks', 'limits', ''],
+  [9, '', '', 'end', '']];
+const BOARD_AT = { proofs: [0, 9.5, 19], limits: [0.5, 10.5] };   // when each column appears (s into the board)
+const LR = VIDEO && IN ? PROOFS.reduce((a, p) => a + p[0], 0) : 0, LO = 0;
+const VLEN = LOPEN + LP + LI + LS + LR;
+// same tagline and framing as docs/PRESENTATION.md and the pitch deck
+const PCAPS = [
+  ['The challenge', 'Where will everyone be in two seconds, and how sure are we?', 'A delivery robot shares the street with people, cars and bikes. To move safely, it has to plan around all of them.'],
+  ['The challenge', 'The usual guess is not good enough', 'Assume everyone keeps walking straight, and after two seconds the guess is off by almost a metre in a crowd.'],
+  ['The challenge', 'A guess alone is not enough', 'Too narrow a margin and the robot collides; too wide and it freezes. It needs a range it can trust.']];
+const PCARD = [null,
+  '<p class="big">0.93 m</p><p class="lbl">how far “keep walking straight” is off after 2 s in a crowd; 0.25–0.43 m on real Zurich pedestrians</p>',
+  '<p class="big" style="color:#C94D26;">A range for every agent</p><p class="lbl">with a promise of how often the truth lands inside. That is Foresight.</p>'];
+let pIdx = -1;
+function problemUpdate(T) {
+  const s = T < 5 ? 0 : T < 10 ? 1 : 2;
+  if (s !== pIdx) { pIdx = s; document.getElementById('cap-step').textContent = PCAPS[s][0]; document.getElementById('cap-title').textContent = PCAPS[s][1];
+    document.getElementById('cap-text').textContent = PCAPS[s][2]; const pc = document.getElementById('pcard'); pc.innerHTML = PCARD[s] || ''; pc.style.display = PCARD[s] ? 'block' : 'none'; }
+  orbitCam(T);
+  predShow = T > 11 ? 'all' : 'none';                    // the ranges appear as the solution begins
+}
+function orbitCam(T) {                                   // a slow turn around the whole street
+  const ov = VIEWS.overview, base = ov.pos.clone().sub(ov.target), a = 0.18 - 0.016 * T, c = Math.cos(a), sn = Math.sin(a);
+  controls.target.copy(ov.target); camera.position.copy(ov.target).add(new THREE.Vector3(base.x * c - base.z * sn, base.y, base.x * sn + base.z * c));
+}
+// the open: a title card (the editor may put the on-camera shot here instead)
+const OPEN_HTML = '<h1>Foresight</h1><p>Where will everyone be in two seconds, and how sure are we?</p><div class="lt">Foresight · Prior Labs track</div>';
+const NOTE_HTML = 'Illustration: a held-out simulated street. The robot’s route is scripted; the ranges are TabPFN’s.';
+// proof 1's clip: Darshak's calibration_seed3013.gif as frames, drawn by index so every video frame is exact
+const GIF_N = 172, gifFrames = [];
+window.__assetsReady = !VIDEO;
+if (VIDEO && GIF_N) {
+  let left = GIF_N + 3;
+  const done = () => { if (--left === 0) window.__assetsReady = true; };
+  for (let i = 0; i < GIF_N; i++) { const im = new Image(); im.onload = done; im.onerror = done; im.src = `video_assets/gif/f${String(i + 1).padStart(3, '0')}.jpg`; gifFrames.push(im); }
+  for (let j = 0; j < 3; j++) done();               // (the proof figures are drawn as charts now)
+} else window.__assetsReady = true;
+// the charts: numbers from docs/STORY.md's claims ledger and the files it names (darshak/core)
+const CT = '#eb6834', CL = '#2a78d6', CL2 = '#1baf7a', CG = '#9a958c';
+function hbars(rows, max, opt = {}) {          // rows: {label, sub, bars: [{v, c, txt}]}
+  const sc = 78 / max, tgt = opt.target != null ? `<div class="tgt" style="left:${opt.target * sc}%"><span>${opt.targetLabel}</span></div>` : '';
+  return `<div class="bars">` + rows.map((r, i) => `<div class="lab">${r.label}${r.sub ? `<small>${r.sub}</small>` : ''}</div><div class="track">`
+    + r.bars.map(b => `<div class="brow"><div class="bar${r.bars.length > 1 ? ' thin' : ''}" style="width:${b.v * sc}%;background:${b.c}"></div><span class="val">${b.txt}</span></div>`).join('')
+    + (i === 0 ? tgt : tgt.replace('<span>' + opt.targetLabel + '</span>', '')) + `</div>`).join('') + `</div>`;
+}
+const legend = items => `<div class="legend">${items.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`;
+const verdictP = (yes, head, text) => `<div class="verdict ${yes ? 'yes' : 'no'}"><b>${head}</b>${text}</div>`;
+const srcP = t => `<div class="src">${t}</div>`;
+function cbars(rows, max, target) {            // a compact bar chart for one board column
+  const sc = 72 / max;
+  return `<div class="cb">` + rows.map((r, i) => `<div class="l">${r.label}${r.sub ? `<small>${r.sub}</small>` : ''}</div><div class="t">`
+    + `<div class="b" data-w="${r.v * sc}" style="width:${r.v * sc}%;background:${r.c}"></div><span class="v">${r.txt}</span>`
+    + (target != null ? `<div class="tg" style="left:${target * sc}%"></div>` : '') + `</div>`).join('') + `</div>`;
+}
+const col = (k, h, ch, chart, yes, head, text, src) => `<div class="col"><div class="k">${k}</div><h3>${h}</h3><div class="ch">${ch}</div>${chart}`
+  + `<div class="vd ${yes ? 'yes' : 'no'}${text ? '' : ' short'}"><b>${head}</b>${text}</div><div class="s">${src}</div></div>`;
+function figHTML(fig, cap) {
+  if (fig === 'proofs') return `<div class="cols">`
+    + col('Proof 1', 'Adapts to dynamic environments', 'People inside the range after the crowd changed',
+        cbars([{ label: 'TabPFN', v: 59.3, c: CT, txt: '59%' }, { label: 'LightGBM', v: 41.3, c: CL, txt: '41%' }], 100),
+        true, '✓ +18 points, no retraining', '', 'Simulated robot loop · 3 crowds')
+    + col('Proof 2', 'Works across modalities', 'Cars instead of people · mistake score (lower is better)',
+        cbars([{ label: 'TabPFN', sub: '1.5k examples', v: 3.57, c: CT, txt: '3.57' }, { label: 'LightGBM', sub: '100k examples', v: 3.74, c: CL, txt: '3.74' }], 4.2),
+        true, '✓ Same result, 67× less data', '', 'Simulated highway · 355 cars')
+    + col('Proof 3', 'Works with very little data', 'Real people, unseen places · mistake score (lower is better)',
+        cbars([{ label: 'TabPFN', sub: '1.5k examples', v: 1.358, c: CT, txt: '1.36' }, { label: 'LightGBM', sub: '1.5k examples', v: 1.489, c: CL, txt: '1.49' },
+               { label: 'LightGBM', sub: '22k examples', v: 1.366, c: CL2, txt: '1.37' }], 1.65),
+        true, '✓ Same result, 15× less data', '', '5 real pedestrian scenes')
+    + `</div>`;
+  if (fig === 'limits') return `<div class="sub2">Every test had rules set in advance. Two claims didn’t hold.</div><div class="cols two">`
+    + col('Limit 1', 'The robot wasn’t faster', 'Seconds slower than the “keep going straight” planner, at the same safety',
+        cbars([{ label: 'Same gap', sub: 'to people', v: 4.3, c: CT, txt: '+4.3 s' }, { label: 'Same', sub: 'collisions', v: 3.0, c: CT, txt: '+3.0 s' }], 5),
+        false, 'Why', 'Our planner only checks whether a move enters a box, so it ignores the range’s shape.',
+        '3 crowds × 20, 4 standard planners, none beaten · RESULTS.md (T5)')
+    + col('Limit 2', 'Each body needs its own examples', 'Predicting cars: range score (lower is better)',
+        cbars([{ label: 'Pedestrian', sub: 'rows', v: 51.7, c: CG, txt: '51.7' }, { label: 'Car', sub: 'rows', v: 13.0, c: CT, txt: '13.0' }], 56),
+        false, 'Why', 'People and cars move differently. The code carries over; the examples don’t.',
+        'docs/HIGHWAY.md (exploratory)')
+    + `</div><div class="foot">Also: the robot loop and the cars are simulated (real data: pedestrians only) · TabPFN-3.5 weights are non-commercial</div>`;
+  if (fig === 'gif') return `<div class="fig"><canvas id="gifc" width="1280" height="720"></canvas></div><p class="cap">${cap}</p>`;
+  if (fig === 'p1') return hbars([
+      { label: 'Open plaza', sub: '16 people', bars: [{ v: 70.5, c: CT, txt: '70%' }, { v: 63.8, c: CL, txt: '64%' }] },
+      { label: 'Crossing crowd', sub: '24 people', bars: [{ v: 59.3, c: CT, txt: '59%' }, { v: 41.3, c: CL, txt: '41%' }] },
+      { label: 'Dense crossing', sub: '32 people', bars: [{ v: 61.1, c: CT, txt: '61%' }, { v: 41.3, c: CL, txt: '41%' }] }],
+      100, { target: 81, targetLabel: 'target 81%' })
+    + legend([[CT, 'TabPFN reading the scene'], [CL, 'LightGBM, all rows']])
+    + verdictP(true, '✓ Ahead in all three crowds', '+18 points in the crossing crowd. Reading the scene alone adds 10 points over the same TabPFN without it. Still short of the target.')
+    + srcP('Simulated robot loop · 20 fresh crowds each · after the crowd turns erratic · results/inloop_claimb*.csv, docs/GENERALISATION.md');
+  if (fig === 'p2') return `<p class="chart-h">Range score at +2 s (lower is better: range width plus misses)</p>` + hbars([
+      { label: 'TabPFN', sub: '1,500 rows · 86% inside', bars: [{ v: 3.57, c: CT, txt: '3.57' }] },
+      { label: 'LightGBM, best fit', sub: '100,440 rows · 72% inside', bars: [{ v: 3.74, c: CL, txt: '3.74' }] },
+      { label: 'LightGBM, pre-set', sub: '100,440 rows · 82% inside', bars: [{ v: 4.06, c: CL2, txt: '4.06' }] },
+      { label: 'Straight line + fixed band', sub: '83% inside', bars: [{ v: 7.78, c: CG, txt: '7.78' }] }], 8)
+    + verdictP(true, '✓ Matches LightGBM with 67 times fewer rows', 'And its ranges keep their promise: 86% inside against an 81% target, where the bigger LightGBM falls to 72%.')
+    + srcP('Simulated highway traffic · 18 held-out episodes, 355 cars · results/highway_h1.csv, docs/HIGHWAY.md');
+  if (fig === 'p3') return `<p class="chart-h">Range score at +2 s, average over the five scenes (lower is better)</p>` + hbars([
+      { label: 'TabPFN', sub: '1,500 rows', bars: [{ v: 1.358, c: CT, txt: '1.36' }] },
+      { label: 'LightGBM', sub: 'same 1,500 rows', bars: [{ v: 1.489, c: CL, txt: '1.49' }] },
+      { label: 'LightGBM', sub: '15× more rows, four other scenes', bars: [{ v: 1.366, c: CL2, txt: '1.37' }] },
+      { label: 'Straight line + fixed band', sub: '', bars: [{ v: 1.723, c: CG, txt: '1.72' }] }], 1.8)
+    + verdictP(true, '✓ Learns more from each example', 'On the same rows TabPFN beats LightGBM. It ties a LightGBM given 15 times more data.')
+    + srcP('Real pedestrians: ETH, Hotel, Univ, Zara1, Zara2, each held out once · results/loso5.csv, docs/LOSO5.md');
+  if (fig === 'lead') return `<div class="end lead"><h1>We tested every claim,<br>with pass rules written before each run.</h1><div class="tag">Three did not hold. Here is how, and why.</div></div>`;
+  if (fig === 'l1') return `<p class="chart-h">Seconds slower than the simple “keep going straight” planner, at the same safety</p>` + hbars([
+      { label: 'Same closest gap', sub: 'to a person', bars: [{ v: 4.3, c: CT, txt: '+4.3 s' }] },
+      { label: 'Same collision rate', sub: '', bars: [{ v: 3.0, c: CT, txt: '+3.0 s' }] }], 5)
+    + verdictP(false, 'Why', 'Our planner only checks whether a move enters a box, so it ignores the range’s shape. At the same caution setting, TabPFN and LightGBM made it drive the same.')
+    + srcP('Expected: better ranges, goal reached sooner and just as safely · Tested: 3 crowds × 20 fresh crowds against 4 standard planners; none beaten · RESULTS.md (T5), docs/GENERALISATION.md');
+  if (fig === 'l2') return `<div class="pair"><div><h4>✓ Held: learn on Hotel, test on ETH</h4><p class="chart-h">real positions inside the range</p>` + hbars([
+      { label: 'TabPFN', bars: [{ v: 75, c: CT, txt: '75%' }] }, { label: 'LightGBM', bars: [{ v: 58, c: CL, txt: '58%' }] }], 100)
+    + `</div><div><h4>= Tie: five real scenes</h4><p class="chart-h">range score, lower is better</p>` + hbars([
+      { label: 'TabPFN', sub: '1,500 rows', bars: [{ v: 1.358, c: CT, txt: '1.36' }] }, { label: 'LightGBM', sub: '15× more rows', bars: [{ v: 1.366, c: CL2, txt: '1.37' }] }], 1.8)
+    + `</div></div>` + verdictP(false, 'Why', 'Given enough data from other places, LightGBM catches up. TabPFN’s edge is little data: a robot’s first minutes somewhere new.')
+    + srcP('Expected: honest ranges in a real place never seen · RESULTS.md (claim A), docs/LOSO5.md');
+  if (fig === 'l3') return `<p class="chart-h">Predicting cars: range score at +2 s (lower is better)</p>` + hbars([
+      { label: 'Pedestrian rows', sub: 'boxes about 50 m wide', bars: [{ v: 51.7, c: CG, txt: '51.7' }] },
+      { label: 'Pedestrian rows', sub: '+ 250 rows of this traffic', bars: [{ v: 28.2, c: CL, txt: '28.2' }] },
+      { label: 'Car rows', sub: '', bars: [{ v: 13.0, c: CT, txt: '13.0' }] }], 55)
+    + verdictP(false, 'Why', 'People and cars move differently. The code carries over; the examples don’t. So each robot type gets its own example table.')
+    + srcP('Also: the robot loop and the cars are simulated (real data: pedestrians only) · TabPFN-3.5 weights are non-commercial · docs/HIGHWAY.md (exploratory)');
+  return '';
+}
+let proofIdx = -1;
+function proofUpdate(R) {
+  let i = 0, acc = 0; while (i < PROOFS.length - 1 && R >= acc + PROOFS[i][0]) { acc += PROOFS[i][0]; i++; }
+  const [len, kick, title, fig, cap] = PROOFS[i], el = document.getElementById('proof');
+  if (i !== proofIdx) {
+    proofIdx = i;
+    let body;
+    if (fig === 'end') body = `<div class="end"><h1>Foresight</h1><div class="tag">A robot adapts by swapping examples, not retraining.</div>`
+      + `<div class="url">github.com/shiinalight/Robodetect</div><div class="small">Every number comes from a script in the repo.</div>`
+      + `<div class="small">Darshak Panseriya · Nooshin Pourkamali · Thank you, Prior Labs</div></div>`;
+    else body = figHTML(fig, cap);
+    el.innerHTML = (kick ? `<div class="step">${kick}</div>` : '') + (title ? `<h2>${title}</h2>` : '') + body;
+    el.classList.toggle('board', !!BOARD_AT[fig]);
+  }
+  if (BOARD_AT[fig]) {                                   // one steady board: columns appear in turn, bars grow, the current one is outlined
+    const L = R - acc, at = BOARD_AT[fig], cols = el.querySelectorAll('.col');
+    cols.forEach((c, j) => {
+      const u = L - at[j], cur = u >= 0 && (j === at.length - 1 || L < at[j + 1]);
+      c.style.opacity = u < 0 ? 0 : Math.min(1, u / 0.5) * (cur ? 1 : 0.62);
+      c.style.transform = `translateY(${u < 0 ? 16 : 16 * (1 - ease(Math.min(1, u / 0.5)))}px)`;
+      c.classList.toggle('on', cur);
+      const g = ease(Math.max(0, Math.min(1, (u - 0.2) / 0.9)));
+      c.querySelectorAll('.b').forEach(b => { b.style.width = `${+b.dataset.w * g}%`; });
+      c.querySelectorAll('.v, .tg').forEach(v => { v.style.opacity = g; });
+    });
+  }
+  if (fig === 'gif' && gifFrames.length) {             // the 17 s clip in 10 s, holding its last frame
+    const k = Math.min(GIF_N - 1, Math.floor((R - acc) / (len - 0.8) * GIF_N)), im = gifFrames[k];
+    const cv = document.getElementById('gifc'); if (cv && im.complete) cv.getContext('2d').drawImage(im, 0, 0, 1280, 720);
+  }
+}
+let videoT = QP.has('T') ? +QP.get('T') : 0, videoPaused = VIDEO && QP.has('pause'), lastVT = null, camSm = null;
+const fadeOp = new Map(), signs = [];
+if (VIDEO) {
+  for (const b of BLABELS) { b.m.visible = false; const el = document.createElement('div'); el.className = 'pill sign'; el.textContent = b.name;
+    const o = new CSS2DObject(el); o.position.copy(P(b.x, b.y, b.z)); scene.add(o); signs.push(o); }
+}
+function sceneAt(ts) {                                   // video seconds into the scenario -> scene time and shot
+  let acc = 0;
+  for (const g of SEG) { const d = (g[1] - g[0]) / g[2];
+    if (ts < acc + d || g === SEG.at(-1)) { const e = g[4] ? EVT(g[4]) : null;
+      return { t: Math.min(g[1], g[0] + (ts - acc) * g[2]), speed: g[2], shot: g[3], local: ts - acc, ev: e }; }
+    acc += d; }
+}
+function sceneCam(sp, T, dt) {
+  let tg, pos;
+  if (sp.shot === 'establish') {                         // a slow push-in over the whole street
+    const u = ease(sp.local / 4);
+    tg = new THREE.Vector3().lerpVectors(P(-1, 0.5, 0), P(-6, 2.5, 0), u);
+    pos = new THREE.Vector3().lerpVectors(P(-20, -40, 33), P(-17, -24, 20), u);
+  } else if (sp.shot === 'follow') {
+    tg = robotV.g.position.clone().add(new THREE.Vector3(0, 1.0, 0)); pos = tg.clone().add(new THREE.Vector3(-5.5, 6.4, 8.2));
+  } else if (sp.shot === 'event' && sp.ev) {
+    const v = sp.ev.agent_id >= 0 ? byId.get(sp.ev.agent_id) : null;
+    if (v && v.g.visible && v.data.type === 'car') {      // a car: frame it together with the zebra it brakes for
+      tg = v.g.position.clone().lerp(P(0, -v.g.position.z, 0), 0.5).add(new THREE.Vector3(0, 0.5, 0)); pos = tg.clone().add(new THREE.Vector3(-3.5, 10.5, 14));
+    } else if (v && v.g.visible) { tg = v.g.position.clone().add(new THREE.Vector3(0, 1.0, 0)); pos = tg.clone().add(new THREE.Vector3(-5, 5.6, 8.2)); }
+    else { tg = P(STATION_DOOR[0], STATION_DOOR[1] + 2.5, 0.5); pos = tg.clone().add(new THREE.Vector3(-7, 7, 9.5)); }
+  } else { const o = VIEWS.overview; tg = o.target.clone(); pos = o.pos.clone(); }
+  if (!camSm || dt <= 0 || dt > 0.25) camSm = { pos: pos.clone(), tg: tg.clone() };
+  else { const a = 1 - Math.exp(-dt / 0.7); camSm.pos.lerp(pos, a); camSm.tg.lerp(tg, a); }   // smooth, never a jump
+  camera.position.copy(camSm.pos); controls.target.copy(camSm.tg);
+}
+const STATION_DOOR = (M.buildings || []).find(b => b.name === 'Station')?.door || [12.5, -7.5];
+function safeArea() {                                    // labels inside 5% margins and not under a card, else hidden
+  const W = innerWidth, H = innerHeight, cards = ['info', 'caption', 'panel', 'rows', 'tab', 'meter', 'speedbadge', 'pcard', 'banner', 'note', 'open', 'proof']
+    .map(id => document.getElementById(id)).filter(el => el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none')
+    .map(el => el.getBoundingClientRect());
+  // never overlapping: events first, then the robot, other tags, building signs last
+  const rank = el => el.classList.contains('event') ? 0 : el.classList.contains('robot') ? 1 : el.classList.contains('sign') ? 3 : 2;
+  const els = [...labels.domElement.children].filter(el => el.style.display !== 'none' && (el.style.opacity === '' || +el.style.opacity > 0.05))
+    .sort((a, b) => rank(a) - rank(b));
+  for (const el of labels.domElement.children) if (!els.includes(el)) el.style.visibility = 'hidden';
+  const placed = [], hit = (r, c, m = 6) => r.left < c.right + m && r.right > c.left - m && r.top < c.bottom + m && r.bottom > c.top - m;
+  for (const el of els) {
+    const r = el.getBoundingClientRect(); if (!r.width) { el.style.visibility = 'hidden'; continue; }
+    const inside = r.left >= 0.05 * W && r.right <= 0.95 * W && r.top >= 0.05 * H && r.bottom <= 0.95 * H;
+    const ok = inside && !cards.some(c => hit(r, c, 0)) && !placed.some(c => hit(r, c));
+    el.style.visibility = ok ? 'visible' : 'hidden'; if (ok) placed.push(r);
+  }
+}
+function videoPost(part, T, dt, sp) {
+  const show = (id, on) => { document.getElementById(id).style.display = on ? 'block' : 'none'; };
+  show('caption', part === 'problem' || part === 'intro'); show('info', part === 'scene');
+  show('open', part === 'open'); show('note', false); show('proof', part === 'proofs');   // the honesty note lives in the info card's subtitle
+  if (part !== 'scene') { banner.style.opacity = 0; }                    // scene banners only in the scenario
+  document.getElementById('speedbadge').style.display = part === 'scene' && sp && sp.speed > 1 ? 'block' : 'none';
+  let dim = 0;                                           // panels fade in and out; the scene dims and blurs behind them
+  const own = { panel: 'outro', rows: 'intro', tab: 'intro', meter: 'intro', pcard: 'problem', proof: 'proofs', open: 'open' };   // each panel only in its own part
+  for (const id of ['panel', 'rows', 'tab', 'meter', 'pcard', 'proof', 'open']) {
+    const el = document.getElementById(id), want = part === own[id] && el.style.display !== 'none' ? 1 : 0;
+    let o = fadeOp.get(id) ?? 0; o = dt > 0 && dt < 0.25 ? o + (want - o) * (1 - Math.exp(-dt / 0.2)) : want; fadeOp.set(id, o);
+    el.style.display = o > 0.01 ? 'block' : 'none'; el.style.opacity = o; if (id !== 'pcard') dim = Math.max(dim, o);   // a small card needs no blur
+  }
+  renderer.domElement.style.filter = dim > 0.01 ? `brightness(${1 - 0.25 * dim}) blur(${(3 * dim).toFixed(2)}px)` : '';
+  labels.domElement.style.opacity = part === 'open' || part === 'proofs' ? 0 : 1 - 0.4 * dim;   // no street tags over the title and proof cards
+  const edges = [LOPEN, LOPEN + LP, LOPEN + LP + LI, LOPEN + LP + LI + LS].filter(b => b > 0 && b < VLEN);    // a soft fade between the parts
+  document.getElementById('fade').style.opacity = Math.max(0, ...edges.map(b => 1 - Math.abs(T - b) / 0.45));
+}
+function videoFrame(T) {
+  const dt = lastVT == null ? 0 : T - lastVT;
+  let part, sp = null;
+  const Tp = T - LOPEN, U = Tp - LP;                     // time into the challenge; time after it
+  if (Tp < 0) {
+    part = 'open'; introOn = true; outroOn = false; t = 16 + Tp * 0.9; videoFocusId = null; predShow = 'none';
+    document.getElementById('open').innerHTML = OPEN_HTML; orbitCam(Tp); update();
+  } else if (Tp < LP) {
+    part = 'problem'; introOn = true; outroOn = false; t = 16 + Tp * 0.9; videoFocusId = null;
+    problemUpdate(Tp); update();
+  } else if (U < LI) {
+    part = 'intro'; introOn = true; outroOn = false; introPaused = true; introT = I0 + U * SI; t = introSceneT(introT);
+    videoFocusId = null; update(); introUpdate(introT);
+  } else if (U < LI + LS) {
+    part = 'scene'; if (introOn) introEnd(); introOn = false; outroOn = false; playing = false;
+    sp = sceneAt(U - LI); t = sp.t; videoFocusId = sp.ev && sp.ev.agent_id >= 0 ? sp.ev.agent_id : null;
+    update(); sceneCam(sp, T, dt);
+  } else {
+    part = 'proofs'; if (introOn) introEnd(); introOn = false; outroOn = false; playing = false;
+    const R = U - LI - LS; t = Math.min(T_END, 48 + R * 0.4); videoFocusId = null; predShow = 'all';
+    document.getElementById('note').innerHTML = NOTE_HTML; update(); orbitCam(-6 + R * 0.5); proofUpdate(R);
+  }
+  if (part === 'scene') document.getElementById('note').innerHTML = NOTE_HTML;
+  drawRoute(t / D.dt);
+  videoPost(part, T, dt, sp);
+  controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
+  safeArea();
+  lastVT = T;
+}
+window.__videoLength = VLEN;
+window.__videoFrame = T => { videoT = T; videoFrame(T); };
+window.__videoWarm = (T, fps) => { lastVT = null; camSm = null; fadeOp.clear(); for (let s = Math.max(0, T - 5); s < T; s += 1 / fps) videoFrame(s); videoT = T; videoFrame(T); };
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight);
+});
+let last = performance.now();
+const lastRobot = new THREE.Vector3();
+renderer.setAnimationLoop(now => {
+  const dtReal = Math.min((now - last) / 1000, 0.1); last = now;
+  if (VIDEO) {                                           // the whole video plays from one clock
+    if (!videoPaused) videoT = Math.min(videoT + dtReal * speed, VLEN - 0.001);
+    if (videoT !== lastVT) videoFrame(videoT);           // paused on a frame (recording): leave it as drawn
+    return;
+  }
+  if (outroOn) {
+    if (!outPaused) outT = Math.min(outT + dtReal * speed, OL.at(-1) - 0.001);
+    t = outroSceneT(outT);
+  } else if (introOn) {
+    if (!introPaused) introT += dtReal * speed;
+    if (introT >= TL.at(-1)) introEnd();
+    else t = introSceneT(introT);
+  } else if (playing) { t += dtReal * speed; if (t >= T_END) { t = T_END; playing = false; playBtn.textContent = '▶'; } }
+  lastRobot.copy(robotV.g.position);
+  update();
+  if (introOn) introUpdate(introT);
+  if (outroOn) outroUpdate(outT);
+  if (view === 'follow') {                       // keep the camera's offset while the robot moves
+    const d = robotV.g.position.clone().sub(lastRobot); camera.position.add(d); controls.target.add(d);
+  }
+  controls.update();
+  renderer.render(scene, camera); labels.render(scene, camera);
+});
+</script>
+</body>
+</html>
