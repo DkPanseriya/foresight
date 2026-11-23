@@ -29,8 +29,8 @@ deck/street_clip.mp4,(cut),media/demo_full.mp4 on nooshin/dev (2:46 cut),fe06fe9
 deck/fig_t5_left.png + fig_t5_right.png,(crop),media/fig_t5.png,,current,the two panels of fig_t5.png; left = backup B7
 deck/*_last.png,(last frame),media/demo/*.gif,,current,last frame of each clip for the static deck and the PDF
 deck/paper_*.png,(crop),first page of arXiv 1903.07933 and 2106.00170 and of Nature s41586-024-08328-6,,current,title and author lines only; deck slides 2 and 3 and backup B12
-fig_planner_v2_switch_t5.png,tools/planner_v2_amend.py --cond switch --fig,results/planner_v2/confirm_points.csv + confirm_baselines.csv,(this commit),current,planner v2 amendment 1: time against collision crowds per lambda
-fig_planner_v2_switch_g1.png,tools/planner_v2_amend.py --cond switch --fig,results/planner_v2/confirm_points.csv + confirm_baselines.csv,(this commit),current,planner v2 amendment 1: time against collision crowds per lambda
-fig_planner_v2_switch_g2.png,tools/planner_v2_amend.py --cond switch --fig,results/planner_v2/confirm_points.csv + confirm_baselines.csv,(this commit),current,planner v2 amendment 1: time against collision crowds per lambda
-fig_planner_v2_noswitch_t5.png,tools/planner_v2_amend.py --cond noswitch --fig,results/planner_v2/noswitch_points.csv + noswitch_baselines.csv,(this commit),current,planner v2 amendment 1: time against collision crowds per lambda
-fig_planner_v2_noswitch_g2.png,tools/planner_v2_amend.py --cond noswitch --fig,results/planner_v2/noswitch_points.csv + noswitch_baselines.csv,(this commit),current,planner v2 amendment 1: time against collision crowds per lambda
+fig_planner_v2_switch_t5.png,tools/planner_v2_amend.py --cond switch --fig,results/planner_v2/confirm_points.csv + confirm_baselines.csv,d5457be,current,planner v2 amendment 1: time against collision crowds per lambda
+fig_planner_v2_switch_g1.png,tools/planner_v2_amend.py --cond switch --fig,results/planner_v2/confirm_points.csv + confirm_baselines.csv,d5457be,current,planner v2 amendment 1: time against collision crowds per lambda
+fig_planner_v2_switch_g2.png,tools/planner_v2_amend.py --cond switch --fig,results/planner_v2/confirm_points.csv + confirm_baselines.csv,d5457be,current,planner v2 amendment 1: time against collision crowds per lambda
+fig_planner_v2_noswitch_t5.png,tools/planner_v2_amend.py --cond noswitch --fig,results/planner_v2/noswitch_points.csv (no baselines in this condition),d5457be,current,planner v2 amendment 1: time against collision crowds per lambda
+fig_planner_v2_noswitch_g2.png,tools/planner_v2_amend.py --cond noswitch --fig,results/planner_v2/noswitch_points.csv (no baselines in this condition),d5457be,current,planner v2 amendment 1: time against collision crowds per lambda
