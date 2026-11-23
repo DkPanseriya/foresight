@@ -39,6 +39,9 @@ planters (the core treats every obstacle as a circle, which suits those but not 
 
     python -m foresight.domains.street --episodes 5                   # summary per agent type
     python -m foresight.domains.street --episodes 50 --out data/street
+
+Author: Nooshin Pourkamali (MIT licence, Foresight hackathon, origin/nooshin/dev). Ported to
+darshak/core with `interaction_force` carried here, since core's crowd.py does not export it.
 """
 from __future__ import annotations
 
@@ -48,7 +51,33 @@ from dataclasses import asdict, dataclass, field, replace
 import numpy as np
 import pandas as pd
 
-from foresight.domains.crowd import MAX_FORCE, OBST_A, OBST_B, PERSON_R, ROBOT_R, interaction_force, save
+from foresight.domains.crowd import (LAMBDA, LOOKAHEAD, MAX_FORCE, OBST_A, OBST_B, PERSON_R, ROBOT_B,
+                                     ROBOT_R, ROBOT_REPULSION, save)
+
+
+def interaction_force(P, V, e, radius, A, B, strong):
+    """Social-force repulsion on every agent i from every agent j (Nooshin Pourkamali's refactor of
+    domains/crowd.py on origin/nooshin/dev, copied unchanged; core's crowd.py keeps it inline).
+
+    Repulsion comes from the closest approach in the next LOOKAHEAD s (anticipation) and is weaker
+    for what is behind you. P, V: [n, 2]; e: [n, 2] desired walking directions; radius, A, B: [n];
+    strong: bool [n], agents everyone keeps extra distance from (the robot). Returns [n, 2].
+    """
+    d = P[:, None, :] - P[None, :, :]                     # i minus j
+    dv = V[:, None, :] - V[None, :, :]
+    t_ca = np.clip(-(d * dv).sum(axis=2) / np.maximum((dv * dv).sum(axis=2), 1e-9), 0, LOOKAHEAD)
+    d_ca = d + dv * t_ca[..., None]
+    d = np.where(np.linalg.norm(d_ca, axis=2, keepdims=True) > 1e-3, d_ca, d)
+    dist = np.maximum(np.linalg.norm(d, axis=2), 1e-6)
+    nrm = d / dist[..., None]
+    cos_phi = -(e[:, None, :] * nrm).sum(axis=2)          # 1 when j is straight ahead of i
+    w = LAMBDA + (1 - LAMBDA) * (1 + cos_phi) / 2
+    is_strong = np.asarray(strong)[None, :]
+    strength = A[:, None] * np.where(is_strong, ROBOT_REPULSION, 1.0)
+    rng_ = np.where(is_strong, np.maximum(B[:, None], ROBOT_B), B[:, None])
+    mag = strength * np.exp((radius[:, None] + radius[None, :] - dist) / rng_) * w
+    np.fill_diagonal(mag, 0.0)
+    return (mag[..., None] * nrm).sum(axis=1)
 
 # ---------- map (metres; x along the road, y across it) ----------
 HALF_W, HALF_H = 20.0, 12.5
