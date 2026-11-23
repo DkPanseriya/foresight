@@ -8,11 +8,13 @@ module reads the exported episode (tools/street3d.py `export`, the JSON the page
        sudden_stop   a person drops from walking (>= 0.7 m/s) to standing (< 0.25 m/s) within 1 s and
                      stays below 0.3 m/s for at least 1 s (curb waits and the Café counter excluded)
        hard_brake    a car decelerates at >= 3 m/s^2 (over 0.4 s) from >= 2.5 m/s
-       jaywalk       a person on the carriageway (|y| < 4.7 m) away from the zebra (|x| > 2.5 m)
+       jaywalk       a person on the carriageway (|y| < 4.7 m) who stays more than 1 m clear of the zebra
+                     (|x| > 3 m) all the way; shown for at most 4 s
        swerve        a cyclist more than 0.6 m out of its bike lane
        robot_door    the robot holds inside the Café door (simulator mode wait_door)
        robot_kerb    the robot holds at the kerb before the zebra (mode wait)
-       robot_yields  the robot is nearly stopped (< 0.3 m/s) for >= 0.6 s with a person within 1.2 m
+       robot_yields  the robot is nearly stopped (< 0.3 m/s) for >= 0.6 s with a person within 1.2 m (shown
+                     for at least 1.5 s; dropped inside a robot_crowd window, whose card says it already)
        robot_crowd   four or more people within 3 m of the robot for >= 2 s (gaps under 1.6 s bridged),
                      reaching five at least once
      A person's stop is shown for at most 3 s from the moment they stand still, a hard brake for at least
@@ -147,9 +149,11 @@ def detect(D):
                     j += 1
                 add("sudden_stop", i, k - 2, j, activity=act)
                 last_stop = k
-            onroad = (np.abs(s["y"]) < CURB) & (np.abs(s["x"]) > CROSS_X + 0.5)
+            onroad = np.abs(s["y"]) < CURB                    # each stretch on the carriageway ...
             for k0, k1 in _runs(onroad, int(0.6 / dt)):
-                add("jaywalk", i, k0, k1)
+                xs = np.abs(s["x"][k0:k1])                    # ... that stays clear of the zebra (not someone
+                if np.nanmin(xs) > CROSS_X + 1.0:              # pushed half a metre off it in a crowd)
+                    add("jaywalk", i, k0, min(k1, k0 + int(4 / dt)))
         elif a["type"] == "car":
             acc = (v[2:] - v[:-2]) / (2 * dt)
             hard = np.r_[False, (acc <= -3.0) & (v[:-2] >= 2.5), False]
@@ -181,6 +185,12 @@ def detect(D):
         if count3[k0:k1].max() < 5:
             continue
         add("robot_crowd", 0, k0, k1, max_people=int(count3[k0:k1].max()))
+    # inside a crowd the crowd card already says it; elsewhere a give-way card stays up for at least 1.5 s
+    crowds = [(c["k0"], c["k1"]) for c in out if c["kind"] == "robot_crowd"]
+    out = [c for c in out if not (c["kind"] == "robot_yields" and any(a <= c["k0"] and c["k1"] <= b for a, b in crowds))]
+    for c in out:
+        if c["kind"] == "robot_yields":
+            c["k1"] = min(n - 1, max(c["k1"], c["k0"] + int(1.5 / dt)))
 
     for c in out:
         c["text"], c["why"] = _words(c)
@@ -254,7 +264,7 @@ def plan(D, callouts, start=0.0, end=None, follow_speed=2.0, wait_speed=3.0):
         shots.append([t0, t1, "robot" if c["agent"] == 0 else "pair", c["agent"]])
     for c in callouts:                                        # the crowd is the point: close, real time
         if c["kind"] == "robot_crowd" and c["t0"] < T:      # (other shots end where it begins)
-            a, b = max(start, c["t0"] - 1.0), min(T, c["t1"] + 0.5)
+            a, b = max(start, c["t0"] - 2.0), min(T, c["t1"] + 0.5)
             kept = []
             for s_ in shots:
                 if s_[0] < a < s_[1]:

@@ -28,6 +28,10 @@ agents involved and in meta.json:
     40 s  rush_hour             pedestrians switch to hurried settings, commuters pour out of the
                                 Station, twice as many cars (meta: regime_switch_t = 40)
 
+    opt-in, not in the default events (darshak/core):
+          group_at_crossing     group_size people gather at the south kerb of the zebra and cross
+                                when traffic stops (tools/street3d_crowd.py: the robot meets them)
+
 Output is the crowd format plus `agent_type` (car, pedestrian, cyclist, robot), `length`, `width`,
 `heading`, `events`, `activity` (what a person or the robot is doing: walk, wait, cross, jaywalk,
 phone_slow, phone, stop; "drive" for vehicles; a label for analysis and the 3D viewer, never a model
@@ -142,6 +146,7 @@ class StreetConfig:
     jitter: float = 0.1
     events: tuple = ((12.0, "sudden_stop"), (22.0, "car_brake_crosswalk"), (32.0, "jaywalk"),
                      (40.0, "rush_hour"))
+    group_size: int = 10             # opt-in event "group_at_crossing" only (not in the default events)
 
     @property
     def rush_t(self):
@@ -336,6 +341,27 @@ class StreetSim:
         if not any(b.type == "car" and b.direction == d and abs(b.p[0] - upstream) < 10 for b in self.agents.values()):
             self._spawn_car(d, x=float(np.clip(upstream, -EXIT - 25, EXIT + 25)), v=12.0)
         self._log("jaywalk", a.id)
+
+    def _event_group_at_crossing(self):
+        """Opt-in (darshak/core): a group of group_size people gathers at the SOUTH kerb of the zebra
+        and waits like everyone else, so they cross towards the robot's side when traffic stops,
+        meeting the robot coming the other way if it waits at the north kerb at the same time.
+        Draws random numbers only when it fires, so the default events stay bit-identical."""
+        made = []
+        for j in range(self.cfg.group_size):
+            for _ in range(50):
+                p = np.array([self.rng.uniform(-CROSS_X + 0.4, CROSS_X - 0.2), -self.rng.uniform(CURB + 0.7, WALL - 0.9)])
+                if all(np.hypot(*(b.p - p)) > 0.75 for b in made):
+                    break
+            dest = CAFE_DOOR.copy() if j % 3 == 0 else self._sidewalk_point(1)
+            a = self._spawn_pedestrian(p, dest=dest)
+            a.route = self._route(a.p, dest)                  # via the zebra: curb wait, then across
+            a.phone_prone = False
+            made.append(a)
+            self.pending.setdefault(a.id, []).append("group_at_crossing")
+        self.event_log.append(dict(t=round(self.k * self.cfg.dt, 6), name="group_at_crossing", agent_id=-1,
+                                   note=f"{len(made)} people at the south kerb of the zebra: "
+                                        + ",".join(str(a.id) for a in made)))
 
     def _event_rush_hour(self):
         for a in self.agents.values():
