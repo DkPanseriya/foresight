@@ -122,3 +122,60 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 - `results/model_sweep_rows.csv`: per-row scores of each variant;
 - `results/model_sweep_calls.csv`: per call, round trip, billed version, ensemble size, account, server delta;
 - `results/model_sweep.log`.
+
+## Results, part 1: reference check and factor A (`results/model_sweep.csv`, `results/model_sweep_rows.csv`, `results/model_sweep_calls.csv`, `results/model_sweep.log`, `results/model_sweep_A_report.log`)
+
+**Run facts:**
+- 92 hosted regressor calls (2 reference + 3 × 30), all served by **account 1**. 920,000 credits by server delta (8,670,000 → 9,590,000), exactly 10,000 per call for every version. Logged in `results/api_usage.csv`.
+- Every response was billed as the pinned version (`v3.5`, `v3`, `v3.5-fast`). So all three can be pinned.
+- Ensemble sizes the server reported: v3.5 **8**, v3 **8**, v3.5-fast **4** (the docstring values; the cost quote's "8" for v3.5-fast was wrong).
+- The test rows and persons match `results/loso5_rows.csv` in all five scenes.
+
+**Reference reproduction check: reproduces exactly.**
+- The rerun of the hosted default on ETH, seed 0 (`M.make("tabpfn", api=True)`, no `model_path`), today billed as v3.5 with 8 estimators, gives the stored interval score to the last digit: 1.522262 against 1.522262, max row difference 0.0.
+- Its quantile arrays are bit-identical (max difference 0.0) to the pinned `v3.5_default` run on the same scene and seed.
+- Over all 15 folds, the pinned `v3.5` scores equal the stored LOSO5 rows (largest row difference 5e-7, which is the 6-decimal rounding of the rows file).
+- **So the "default model" behind LOSO5 and every offline test that reused its rows was TabPFN v3.5 with 8 estimators.** The 22 Nov server never recorded it, but it produced the same numbers as v3.5 does today.
+
+**90% interval score at +2 s** (lower is better; mean over 3 context seeds):
+
+| Model | ETH | Hotel | Zara1 | Zara2 | Univ | Pooled |
+|---|---|---|---|---|---|---|
+| Reference (LOSO5 stored, = v3.5) | 1.500 | 1.062 | 1.283 | 1.226 | 1.720 | 1.358 |
+| v3.5 (8 est.) | 1.500 | 1.062 | 1.283 | 1.226 | 1.720 | 1.358 |
+| v3 (8 est.) | 1.523 | **1.035** | 1.283 | 1.224 | 1.789 | 1.371 |
+| v3.5-fast (4 est.) | 1.509 | 1.075 | 1.283 | 1.232 | 1.739 | 1.367 |
+| LightGBM all rows (stored) | 1.521 | 1.035 | 1.252 | 1.251 | 1.770 | 1.366 |
+
+**Pooled joint 5–95% coverage** (target 81%): reference/v3.5 82.8%, v3 79.4%, v3.5-fast 82.7%, LightGBM all rows 80.7%.
+**Pooled median error:** reference/v3.5 0.333 m, v3 0.334 m, v3.5-fast 0.336 m, LightGBM 0.332 m.
+**Pooled 5–95% width:** reference/v3.5 0.923 m, v3 0.842 m, v3.5-fast 0.926 m, LightGBM 0.876 m.
+
+**Paired differences in interval score** (person bootstrap, 95% interval; \* = excludes 0):
+
+| Comparison | ETH | Hotel | Zara1 | Zara2 | Univ | Pooled |
+|---|---|---|---|---|---|---|
+| v3.5 − reference | 0 | 0 | 0 | 0 | 0 | **0.000 [0.000, 0.000]** (identical rows) |
+| v3 − reference | +0.023 \* | −0.027 \* | −0.001 | −0.002 | +0.069 \* | **+0.012 [+0.004, +0.022]** |
+| v3.5-fast − reference | +0.009 | +0.013 \* | −0.000 | +0.006 | +0.019 \* | **+0.009 [+0.004, +0.014]** |
+| v3.5 − LightGBM all | −0.021 | +0.027 \* | +0.032 \* | −0.025 | −0.050 \* | −0.008 [−0.024, +0.008] |
+| v3 − LightGBM all | +0.002 | +0.000 | +0.031 | −0.028 | +0.019 | +0.005 [−0.011, +0.021] |
+| v3.5-fast − LightGBM all | −0.012 | +0.040 \* | +0.031 | −0.019 | −0.031 | +0.002 [−0.014, +0.018] |
+
+Other pooled differences against the reference:
+- v3: coverage −3.5 pt [−3.9, −3.1], error +0.001 m [+0.000, +0.002].
+- v3.5-fast: coverage −0.1 pt [−0.4, +0.1], error +0.003 m [+0.002, +0.004].
+
+### Verdict by the rule (factor A)
+
+- **v3.5 gives the same result on this test.** It is the reference, bit for bit.
+- **v3 is worse on this test**: pooled +0.012 [+0.004, +0.022].
+  - Its intervals are narrower (0.84 m against 0.92 m) and under-cover (79.4% against 82.8%).
+  - It is better on Hotel (−0.027) and much worse on Univ (+0.069).
+- **v3.5-fast (4 estimators) is worse on this test**: pooled +0.009 [+0.004, +0.014].
+  - The size is small (0.7% of the score). Coverage is unchanged, and the median error is 3 mm worse.
+  - Read with the multiple-comparison note: the interval excludes 0 clearly, but the effect is small.
+- **v2, v2.5, v2.6: not run (on hold, legacy price).** No statement on the open-licence weights.
+- Against LightGBM on all rows, all three versions are a pooled tie. The LOSO5 tie does not depend on the version.
+
+**Implementation note (not a rule change).** The first report printed "worse" for v3.5 against the reference, because its bootstrap interval was [+1e-17, +1e-17] from float noise on identical rows. The verdict now rounds interval ends to 1e-9 before applying the rule (`tools/model_sweep.py`, `report()`).

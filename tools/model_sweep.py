@@ -368,7 +368,8 @@ def report():
         print("\nserver delta per call:\n" + g.server_delta.describe()[["count", "mean", "min", "max"]].to_string())
     for v in done:
         p = S[(S.comparison == f"{v} - tabpfn_ref") & (S.metric == "is90") & (S.scope == "pooled")].iloc[0]
-        word = "better" if p.hi < 0 else "worse" if p.lo > 0 else "the same result"
+        lo, hi = round(p.lo, 9), round(p.hi, 9)     # float noise (~1e-17) on bit-identical rows counts as 0
+        word = "better" if hi < 0 else "worse" if lo > 0 else "the same result"
         line = (f"VERDICT {v} (docs/MODEL_SWEEP.md rule): {word} on this test; pooled is90 vs reference "
                 f"{p['diff']:+.3f} [{p.lo:+.3f}, {p.hi:+.3f}]")
         if v == "v2" and word == "the same result":

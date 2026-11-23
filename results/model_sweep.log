@@ -1,0 +1,105 @@
+﻿test rows and persons match results/loso5_rows.csv in all five scenes
+planned variants ['ref_rerun', 'v3.5', 'v3', 'v3.5-fast']; uncached hosted calls 92
+account 1: server usage before 8,670,000
+sweep credits already logged (api_usage.csv model_sweep rows): 0; cap 4,000,000
+  ref_rerun: quote 10,000 per call (quota_v3), 2 uncached calls
+  v3.5: quote 10,000 per call (quota_v3), 30 uncached calls
+  v3: quote 10,000 per call (quota_v3), 30 uncached calls
+  v3.5-fast: quote 10,000 per call (quota_v3), 30 uncached calls
+projected sweep total from quotes: 920,000 (cap 4,000,000)
+  ref_rerun eth seed 0 ax 0: 3.1 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  first call of factor ref: measured 10,000 (quote 10,000) -> projected sweep total 920,000 (cap 4,000,000)
+  ref_rerun eth seed 0 ax 1: 2.9 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+reference rerun check: {"stored_is90": 1.522262, "rerun_is90": 1.522262, "max_abs_row_diff_is90": 0.0, "stored_joint90": 0.826667, "rerun_joint90": 0.826667, "stored_err": 0.389121, "rerun_err": 0.389121, "rel_diff_is90": 0.0}
+  v3.5 eth seed 0 ax 0: 3.3 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  first call of factor A: measured 10,000 (quote 10,000) -> projected sweep total 920,000 (cap 4,000,000)
+  v3.5 eth seed 0 ax 1: 2.9 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 eth seed 1 ax 0: 3.0 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 eth seed 1 ax 1: 3.0 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 eth seed 2 ax 0: 3.4 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 eth seed 2 ax 1: 3.9 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 hotel seed 0 ax 0: 3.5 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 hotel seed 0 ax 1: 3.1 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 hotel seed 1 ax 0: 3.0 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 hotel seed 1 ax 1: 3.1 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 hotel seed 2 ax 0: 3.3 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 hotel seed 2 ax 1: 3.0 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara1 seed 0 ax 0: 3.4 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara1 seed 0 ax 1: 3.0 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara1 seed 1 ax 0: 3.0 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara1 seed 1 ax 1: 3.3 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara1 seed 2 ax 0: 3.1 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara1 seed 2 ax 1: 4.0 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara2 seed 0 ax 0: 3.3 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara2 seed 0 ax 1: 27.0 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara2 seed 1 ax 0: 3.7 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara2 seed 1 ax 1: 3.7 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara2 seed 2 ax 0: 3.7 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 zara2 seed 2 ax 1: 3.9 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 univ seed 0 ax 0: 4.2 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 univ seed 0 ax 1: 3.6 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 univ seed 1 ax 0: 4.2 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 univ seed 1 ax 1: 3.1 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 univ seed 2 ax 0: 3.8 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3.5 univ seed 2 ax 1: 3.4 s round trip, server delta 10,000, billed as v3.5, n_est 8, account 1
+  v3 eth seed 0 ax 0: 4.1 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 eth seed 0 ax 1: 3.4 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 eth seed 1 ax 0: 3.6 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 eth seed 1 ax 1: 3.4 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 eth seed 2 ax 0: 3.0 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 eth seed 2 ax 1: 3.0 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 hotel seed 0 ax 0: 3.5 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 hotel seed 0 ax 1: 3.1 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 hotel seed 1 ax 0: 3.6 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 hotel seed 1 ax 1: 3.1 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 hotel seed 2 ax 0: 3.3 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 hotel seed 2 ax 1: 3.3 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara1 seed 0 ax 0: 3.4 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara1 seed 0 ax 1: 29.8 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara1 seed 1 ax 0: 3.1 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara1 seed 1 ax 1: 3.3 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara1 seed 2 ax 0: 3.5 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara1 seed 2 ax 1: 3.7 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara2 seed 0 ax 0: 3.6 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara2 seed 0 ax 1: 4.2 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara2 seed 1 ax 0: 4.0 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara2 seed 1 ax 1: 3.7 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara2 seed 2 ax 0: 3.2 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 zara2 seed 2 ax 1: 4.1 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 univ seed 0 ax 0: 3.9 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 univ seed 0 ax 1: 3.7 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 univ seed 1 ax 0: 31.2 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 univ seed 1 ax 1: 3.5 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 univ seed 2 ax 0: 4.1 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3 univ seed 2 ax 1: 5.0 s round trip, server delta 10,000, billed as v3, n_est 8, account 1
+  v3.5-fast eth seed 0 ax 0: 3.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast eth seed 0 ax 1: 3.7 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast eth seed 1 ax 0: 5.1 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast eth seed 1 ax 1: 3.2 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast eth seed 2 ax 0: 4.1 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast eth seed 2 ax 1: 3.9 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast hotel seed 0 ax 0: 3.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast hotel seed 0 ax 1: 3.0 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast hotel seed 1 ax 0: 2.9 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast hotel seed 1 ax 1: 3.0 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast hotel seed 2 ax 0: 3.6 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast hotel seed 2 ax 1: 2.7 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara1 seed 0 ax 0: 2.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara1 seed 0 ax 1: 3.4 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara1 seed 1 ax 0: 2.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara1 seed 1 ax 1: 2.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara1 seed 2 ax 0: 3.1 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara1 seed 2 ax 1: 2.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara2 seed 0 ax 0: 2.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara2 seed 0 ax 1: 3.2 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara2 seed 1 ax 0: 2.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara2 seed 1 ax 1: 2.9 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara2 seed 2 ax 0: 5.3 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast zara2 seed 2 ax 1: 2.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast univ seed 0 ax 0: 3.5 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast univ seed 0 ax 1: 3.0 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast univ seed 1 ax 0: 2.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast univ seed 1 ax 1: 2.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast univ seed 2 ax 0: 2.9 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+  v3.5-fast univ seed 2 ax 1: 3.8 s round trip, server delta 10,000, billed as v3.5-fast, n_est 4, account 1
+hosted calls this run 92; credits 920,000; sweep total 920,000

@@ -1,0 +1,102 @@
+﻿test rows and persons match results/loso5_rows.csv in all five scenes
+reference rerun check: {"stored_is90": 1.522262, "rerun_is90": 1.522262, "max_abs_row_diff_is90": 0.0, "stored_joint90": 0.826667, "rerun_joint90": 0.826667, "stored_err": 0.389121, "rerun_err": 0.389121, "rel_diff_is90": 0.0, "auto_vs_v3.5_max_abs_quantile_diff": 0.0}
+
+is90 (mean over 3 seeds)
+scene         eth  hotel  zara1  zara2   univ  pooled
+model                                                
+tabpfn_ref  1.500  1.062  1.283  1.226  1.720   1.358
+lgbm_all    1.521  1.035  1.252  1.251  1.770   1.366
+v3.5        1.500  1.062  1.283  1.226  1.720   1.358
+v3          1.523  1.035  1.283  1.224  1.789   1.371
+v3.5-fast   1.509  1.075  1.283  1.232  1.739   1.367
+
+joint90 (mean over 3 seeds)
+scene         eth  hotel  zara1  zara2   univ  pooled
+model                                                
+tabpfn_ref  0.820  0.870  0.856  0.821  0.775   0.828
+lgbm_all    0.763  0.851  0.859  0.842  0.720   0.807
+v3.5        0.820  0.870  0.856  0.821  0.775   0.828
+v3          0.763  0.824  0.845  0.800  0.737   0.794
+v3.5-fast   0.824  0.866  0.851  0.816  0.778   0.827
+
+err (mean over 3 seeds)
+scene         eth  hotel  zara1  zara2   univ  pooled
+model                                                
+tabpfn_ref  0.389  0.263  0.310  0.277  0.424   0.333
+lgbm_all    0.395  0.257  0.303  0.275  0.430   0.332
+v3.5        0.389  0.263  0.310  0.277  0.424   0.333
+v3          0.391  0.265  0.310  0.278  0.426   0.334
+v3.5-fast   0.395  0.266  0.310  0.278  0.429   0.336
+
+width90 (mean over 3 seeds)
+scene         eth  hotel  zara1  zara2   univ  pooled
+model                                                
+tabpfn_ref  1.101  0.880  0.922  0.650  1.062   0.923
+lgbm_all    0.973  0.823  0.930  0.732  0.922   0.876
+v3.5        1.101  0.880  0.922  0.650  1.062   0.923
+v3          0.993  0.786  0.879  0.592  0.961   0.842
+v3.5-fast   1.111  0.890  0.906  0.645  1.079   0.926
+
+            comparison  scope metric   diff     lo     hi
+     v3.5 - tabpfn_ref    eth   is90 -0.000 -0.000  0.000
+     v3.5 - tabpfn_ref  hotel   is90  0.000  0.000  0.000
+     v3.5 - tabpfn_ref  zara1   is90 -0.000 -0.000  0.000
+     v3.5 - tabpfn_ref  zara2   is90  0.000  0.000  0.000
+     v3.5 - tabpfn_ref   univ   is90  0.000 -0.000  0.000
+     v3.5 - tabpfn_ref pooled   is90  0.000  0.000  0.000
+       v3.5 - lgbm_all    eth   is90 -0.021 -0.057  0.013
+       v3.5 - lgbm_all  hotel   is90  0.027  0.003  0.052
+       v3.5 - lgbm_all  zara1   is90  0.032  0.001  0.066
+       v3.5 - lgbm_all  zara2   is90 -0.025 -0.059  0.016
+       v3.5 - lgbm_all   univ   is90 -0.050 -0.097 -0.007
+       v3.5 - lgbm_all pooled   is90 -0.008 -0.024  0.008
+       v3 - tabpfn_ref    eth   is90  0.023  0.002  0.045
+       v3 - tabpfn_ref  hotel   is90 -0.027 -0.042 -0.010
+       v3 - tabpfn_ref  zara1   is90 -0.001 -0.017  0.015
+       v3 - tabpfn_ref  zara2   is90 -0.002 -0.020  0.016
+       v3 - tabpfn_ref   univ   is90  0.069  0.043  0.097
+       v3 - tabpfn_ref pooled   is90  0.012  0.004  0.022
+         v3 - lgbm_all    eth   is90  0.002 -0.029  0.030
+         v3 - lgbm_all  hotel   is90  0.000 -0.026  0.026
+         v3 - lgbm_all  zara1   is90  0.031 -0.002  0.069
+         v3 - lgbm_all  zara2   is90 -0.028 -0.069  0.020
+         v3 - lgbm_all   univ   is90  0.019 -0.017  0.059
+         v3 - lgbm_all pooled   is90  0.005 -0.011  0.021
+v3.5-fast - tabpfn_ref    eth   is90  0.009 -0.002  0.021
+v3.5-fast - tabpfn_ref  hotel   is90  0.013  0.004  0.021
+v3.5-fast - tabpfn_ref  zara1   is90 -0.000 -0.013  0.011
+v3.5-fast - tabpfn_ref  zara2   is90  0.006 -0.004  0.015
+v3.5-fast - tabpfn_ref   univ   is90  0.019  0.005  0.033
+v3.5-fast - tabpfn_ref pooled   is90  0.009  0.004  0.014
+  v3.5-fast - lgbm_all    eth   is90 -0.012 -0.048  0.022
+  v3.5-fast - lgbm_all  hotel   is90  0.040  0.016  0.064
+  v3.5-fast - lgbm_all  zara1   is90  0.031 -0.003  0.071
+  v3.5-fast - lgbm_all  zara2   is90 -0.019 -0.056  0.020
+  v3.5-fast - lgbm_all   univ   is90 -0.031 -0.075  0.012
+  v3.5-fast - lgbm_all pooled   is90  0.002 -0.014  0.018
+
+API round-trip seconds per regressor call (fit + predict, not model latency):
+           count   50%   25%   75%
+variant                           
+ref_rerun    2.0  3.02  2.96  3.08
+v3          30.0  3.54  3.35  3.95
+v3.5        30.0  3.36  3.05  3.74
+v3.5-fast   30.0  3.02  2.82  3.70
+
+billed versions / ensemble sizes reported by the server:
+variant    billing_model_version  n_estimators  account
+ref_rerun  v3.5                   8             1           2
+v3         v3                     8             1          30
+v3.5       v3.5                   8             1          30
+v3.5-fast  v3.5-fast              4             1          30
+
+server delta per call:
+           count     mean      min      max
+variant                                    
+ref_rerun    2.0  10000.0  10000.0  10000.0
+v3          30.0  10000.0  10000.0  10000.0
+v3.5        30.0  10000.0  10000.0  10000.0
+v3.5-fast   30.0  10000.0  10000.0  10000.0
+VERDICT v3.5 (docs/MODEL_SWEEP.md rule): worse on this test; pooled is90 vs reference +0.000 [+0.000, +0.000]
+VERDICT v3 (docs/MODEL_SWEEP.md rule): worse on this test; pooled is90 vs reference +0.012 [+0.004, +0.022]
+VERDICT v3.5-fast (docs/MODEL_SWEEP.md rule): worse on this test; pooled is90 vs reference +0.009 [+0.004, +0.014]
