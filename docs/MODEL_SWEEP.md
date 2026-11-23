@@ -17,7 +17,7 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
   - The server says which: `GetSettingsResponse.default_model_version` (`api_models.py:647`). **Today it returns `v3.5`.**
   - What it returned on 22 Nov, when the LOSO5 rows were made, was not recorded. The reproduction check below is the only evidence on that.
 - **Default ensemble size.**
-  - Docstring, `estimator.py:1715-1727`: v3.5 â†’ 8, v3.5-fast â†’ 4, v3 â†’ 8 (more on wide data, up to 32). "These are server defaults and may change."
+  - Docstring, `estimator.py:1715-1727`: v3.5 → 8, v3.5-fast → 4, v3 → 8 (more on wide data, up to 32). "These are server defaults and may change."
   - The cost quote echoes 8 for every version, v3.5-fast included, so it is not used as evidence.
   - The size actually used comes back in each response: `RegressorMetadata.n_estimators` and `billing_model_version` (`api_models.py:445-456`), stored on the estimator as `_last_meta` (`estimator.py:1572`). The script records both for every call.
 - **Usage and limits.**
@@ -27,7 +27,7 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 - **Price of a predict.**
   - `cost.py:32-97` `estimate_cost(X_train, X_test, model_version, n_estimators)` asks the server for a quote without uploading data or spending quota.
   - `cost.py:48-49`: costs are "tokens for `quota_v3` and legacy cell-prediction credits for `legacy_v2`".
-  - Quotes today at 1,500 Ã— 39 context and 1,500 test rows:
+  - Quotes today at 1,500 × 39 context and 1,500 test rows:
 
 | Version | Pricing | Quote per regressor call |
 |---|---|---|
@@ -35,7 +35,7 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 | v2, v2.5, v2.6, default ensemble | `legacy_v2` | 936,000 |
 | v2, v2.6, 1 estimator | `legacy_v2` | 117,000 |
 
-  - The legacy quote is exactly (1,500 + 1,500 rows) Ã— 39 columns Ã— 8 estimators. That is cell predictions.
+  - The legacy quote is exactly (1,500 + 1,500 rows) × 39 columns × 8 estimators. That is cell predictions.
   - Earlier runs measured 10,000 per call on the usage counter (feat_eng, highway correction in `results/api_usage.csv`), which matches `quota_v3`.
   - Whether a legacy "credit" counts one-for-one on the same counter is **not confirmed**, and no legacy call is made to find out.
 - **Rate limit.** Not stated in the client source. The script keeps at least 1.5 s between calls (the documented 60 predicts per minute).
@@ -56,7 +56,7 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 - **Held-out scene:** each of ETH, Hotel, Zara1, Zara2, Univ in turn. The same up to 1,500 test rows at h = 2.0 s (`random_state 0`). The script asserts that test rows and persons match `results/loso5_rows.csv`.
 - **Context:** 1,500 rows, 375 per training scene, context seeds 0, 1, 2. f4 features (39 columns).
 - **Quantiles** (0.05, 0.1, 0.5, 0.9, 0.95), one hosted regressor call per axis (dx, dy).
-- **Metrics** at +2 s: pooled 90% interval score (primary), joint 5â€“95% coverage (target 81%), median error, 5â€“95% width. `scores()` comes from `tools/loso5.py`.
+- **Metrics** at +2 s: pooled 90% interval score (primary), joint 5–95% coverage (target 81%), median error, 5–95% width. `scores()` comes from `tools/loso5.py`.
 
 **Variants, one factor at a time:**
 
@@ -65,24 +65,24 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 | A (version) | `v3.5` | `v3.5_default` | server default | 1,500 | 30 |
 | A | `v3` | `v3_default` | server default | 1,500 | 30 |
 | A | `v3.5-fast` | `v3.5-fast_default` | server default | 1,500 | 30 |
-| A (on hold) | `v2`, `v2.5`, `v2.6` | `v2_default`, â€¦ | server default | 1,500 | 30 each, not run |
+| A (on hold) | `v2`, `v2.5`, `v2.6` | `v2_default`, … | server default | 1,500 | 30 each, not run |
 | B (ensemble size) | `v3.5_n1`, `v3.5_n4` | `v3.5_default` | 1, 4 | 1,500 | 30 each |
 | C (context size) | `v3.5_ctx500`, `v3.5_ctx5000` | `v3.5_default` | server default | 500 (125 per scene), 5,000 (1,250 per scene) | 30 each |
 
 - The **newest selectable version is v3.5**, the server's `default_model_version`. v3.5-fast is a speed variant of the same generation and is only in factor A.
 - Factor B skips a value equal to the default ensemble size. The default is read from the `n_estimators` the server reports for the factor-A `v3.5` calls.
 - Factor C: the smallest training scene has 2,870 rows at h = 2.0 s (Hotel), so 1,250 per scene is available in every fold.
-- Pinned variants are built directly on `tabpfn_client.TabPFNRegressor(model_path=â€¦, n_estimators=â€¦)`. They use the same `predict(output_type="quantiles")` call as `TabPFNQuantile` in `foresight/core/models.py`, which has no `model_path` argument and is not changed.
+- Pinned variants are built directly on `tabpfn_client.TabPFNRegressor(model_path=…, n_estimators=…)`. They use the same `predict(output_type="quantiles")` call as `TabPFNQuantile` in `foresight/core/models.py`, which has no `model_path` argument and is not changed.
 - **Pin check:** if a response's `billing_model_version` is not the pinned version, the script stops ("cannot be pinned").
 
 **Reference:** the stored TabPFN rows in `results/loso5_rows.csv` (hosted default, 22 Nov, model `tabpfn`).
 - **Reproduction check first.** The default is rerun exactly as `tools/loso5.py` ran it (`M.make("tabpfn", api=True)`, no `model_path`) for ETH, seed 0 (2 calls). It is compared with the stored rows.
 - The check also compares that rerun with the `v3.5` pinned run on the same scene and seed, which shows whether "auto" is `v3.5_default` today.
 - Wording, fixed now:
-  - max row difference < 1e-6 â†’ "reproduces exactly";
-  - mean interval-score difference within 1% â†’ "reproduces closely";
-  - up to 10% â†’ "differs; the stored reference is an earlier server build";
-  - above 10% â†’ the script **stops**, and nothing is fixed.
+  - max row difference < 1e-6 → "reproduces exactly";
+  - mean interval-score difference within 1% → "reproduces closely";
+  - up to 10% → "differs; the stored reference is an earlier server build";
+  - above 10% → the script **stops**, and nothing is fixed.
 - `lgbm_all` is taken from the stored rows, not refit.
 
 **Comparison:** paired person bootstrap (2,000 draws, persons resampled within scene) with `boot()` from `tools/loso5.py`.
@@ -95,16 +95,16 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 ## Rule (fixed now)
 
 - If a variant's pooled 95% interval (variant minus reference, interval score):
-  - includes 0 â†’ "version X gives the same result on this test";
-  - lies entirely below 0 â†’ "better";
-  - lies entirely above 0 â†’ "worse".
-- If v2 (Apache-licensed weights) ties the reference â†’ "the open-licence v2 weights match on this test". On hold, see above.
+  - includes 0 → "version X gives the same result on this test";
+  - lies entirely below 0 → "better";
+  - lies entirely above 0 → "worse".
+- If v2 (Apache-licensed weights) ties the reference → "the open-licence v2 weights match on this test". On hold, see above.
 - Several variants are tested against one reference. An interval that only just excludes 0 should be read with that in mind.
 - Per-scene intervals and the comparison with `lgbm_all` are reported without a verdict.
 
 ## Budget
 
-- Runnable arms: 2 + 3 Ã— 30 + 2 Ã— 30 + 2 Ã— 30 = **212 regressor calls**, quoted at 10,000 each = **2.12M**.
+- Runnable arms: 2 + 3 × 30 + 2 × 30 + 2 × 30 = **212 regressor calls**, quoted at 10,000 each = **2.12M**.
 - **Cap 4,000,000** for the whole sweep, summed over all invocations (the `model_sweep` rows of `results/api_usage.csv`).
 - The script quotes every variant before running and refuses if the quoted projection exceeds the cap.
 - After the first call of each factor it projects the total from the measured server delta and stops above the cap. Before every call it checks that the next quote still fits.
@@ -126,7 +126,7 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 ## Results, part 1: reference check and factor A (`results/model_sweep.csv`, `results/model_sweep_rows.csv`, `results/model_sweep_calls.csv`, `results/model_sweep.log`, `results/model_sweep_A_report.log`)
 
 **Run facts:**
-- 92 hosted regressor calls (2 reference + 3 Ã— 30), all served by **account 1**. 920,000 credits by server delta (8,670,000 â†’ 9,590,000), exactly 10,000 per call for every version. Logged in `results/api_usage.csv`.
+- 92 hosted regressor calls (2 reference + 3 × 30), all served by **account 1**. 920,000 credits by server delta (8,670,000 → 9,590,000), exactly 10,000 per call for every version. Logged in `results/api_usage.csv`.
 - Every response was billed as the pinned version (`v3.5`, `v3`, `v3.5-fast`). So all three can be pinned.
 - Ensemble sizes the server reported: v3.5 **8**, v3 **8**, v3.5-fast **4** (the docstring values; the cost quote's "8" for v3.5-fast was wrong).
 - The test rows and persons match `results/loso5_rows.csv` in all five scenes.
@@ -147,31 +147,31 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 | v3.5-fast (4 est.) | 1.509 | 1.075 | 1.283 | 1.232 | 1.739 | 1.367 |
 | LightGBM all rows (stored) | 1.521 | 1.035 | 1.252 | 1.251 | 1.770 | 1.366 |
 
-**Pooled joint 5â€“95% coverage** (target 81%): reference/v3.5 82.8%, v3 79.4%, v3.5-fast 82.7%, LightGBM all rows 80.7%.
+**Pooled joint 5–95% coverage** (target 81%): reference/v3.5 82.8%, v3 79.4%, v3.5-fast 82.7%, LightGBM all rows 80.7%.
 **Pooled median error:** reference/v3.5 0.333 m, v3 0.334 m, v3.5-fast 0.336 m, LightGBM 0.332 m.
-**Pooled 5â€“95% width:** reference/v3.5 0.923 m, v3 0.842 m, v3.5-fast 0.926 m, LightGBM 0.876 m.
+**Pooled 5–95% width:** reference/v3.5 0.923 m, v3 0.842 m, v3.5-fast 0.926 m, LightGBM 0.876 m.
 
 **Paired differences in interval score** (person bootstrap, 95% interval; \* = excludes 0):
 
 | Comparison | ETH | Hotel | Zara1 | Zara2 | Univ | Pooled |
 |---|---|---|---|---|---|---|
-| v3.5 âˆ’ reference | 0 | 0 | 0 | 0 | 0 | **0.000 [0.000, 0.000]** (identical rows) |
-| v3 âˆ’ reference | +0.023 \* | âˆ’0.027 \* | âˆ’0.001 | âˆ’0.002 | +0.069 \* | **+0.012 [+0.004, +0.022]** |
-| v3.5-fast âˆ’ reference | +0.009 | +0.013 \* | âˆ’0.000 | +0.006 | +0.019 \* | **+0.009 [+0.004, +0.014]** |
-| v3.5 âˆ’ LightGBM all | âˆ’0.021 | +0.027 \* | +0.032 \* | âˆ’0.025 | âˆ’0.050 \* | âˆ’0.008 [âˆ’0.024, +0.008] |
-| v3 âˆ’ LightGBM all | +0.002 | +0.000 | +0.031 | âˆ’0.028 | +0.019 | +0.005 [âˆ’0.011, +0.021] |
-| v3.5-fast âˆ’ LightGBM all | âˆ’0.012 | +0.040 \* | +0.031 | âˆ’0.019 | âˆ’0.031 | +0.002 [âˆ’0.014, +0.018] |
+| v3.5 − reference | 0 | 0 | 0 | 0 | 0 | **0.000 [0.000, 0.000]** (identical rows) |
+| v3 − reference | +0.023 \* | −0.027 \* | −0.001 | −0.002 | +0.069 \* | **+0.012 [+0.004, +0.022]** |
+| v3.5-fast − reference | +0.009 | +0.013 \* | −0.000 | +0.006 | +0.019 \* | **+0.009 [+0.004, +0.014]** |
+| v3.5 − LightGBM all | −0.021 | +0.027 \* | +0.032 \* | −0.025 | −0.050 \* | −0.008 [−0.024, +0.008] |
+| v3 − LightGBM all | +0.002 | +0.000 | +0.031 | −0.028 | +0.019 | +0.005 [−0.011, +0.021] |
+| v3.5-fast − LightGBM all | −0.012 | +0.040 \* | +0.031 | −0.019 | −0.031 | +0.002 [−0.014, +0.018] |
 
 Other pooled differences against the reference:
-- v3: coverage âˆ’3.5 pt [âˆ’3.9, âˆ’3.1], error +0.001 m [+0.000, +0.002].
-- v3.5-fast: coverage âˆ’0.1 pt [âˆ’0.4, +0.1], error +0.003 m [+0.002, +0.004].
+- v3: coverage −3.5 pt [−3.9, −3.1], error +0.001 m [+0.000, +0.002].
+- v3.5-fast: coverage −0.1 pt [−0.4, +0.1], error +0.003 m [+0.002, +0.004].
 
 ### Verdict by the rule (factor A)
 
 - **v3.5 gives the same result on this test.** It is the reference, bit for bit.
 - **v3 is worse on this test**: pooled +0.012 [+0.004, +0.022].
   - Its intervals are narrower (0.84 m against 0.92 m) and under-cover (79.4% against 82.8%).
-  - It is better on Hotel (âˆ’0.027) and much worse on Univ (+0.069).
+  - It is better on Hotel (−0.027) and much worse on Univ (+0.069).
 - **v3.5-fast (4 estimators) is worse on this test**: pooled +0.009 [+0.004, +0.014].
   - The size is small (0.7% of the score). Coverage is unchanged, and the median error is 3 mm worse.
   - Read with the multiple-comparison note: the interval excludes 0 clearly, but the effect is small.
@@ -183,7 +183,7 @@ Other pooled differences against the reference:
 ## Results, part 2: factors B and C, and the whole sweep (`results/model_sweep.csv`, `results/model_sweep_rows.csv`, `results/model_sweep_calls.csv`, `results/model_sweep_BC.log`, `results/model_sweep_report.log`)
 
 **Run facts:**
-- Factors B and C: 120 hosted regressor calls, all served by account 1. 1,200,000 credits by server delta (9,590,000 â†’ 10,790,000), 10,000 per call at every ensemble size and context size.
+- Factors B and C: 120 hosted regressor calls, all served by account 1. 1,200,000 credits by server delta (9,590,000 → 10,790,000), 10,000 per call at every ensemble size and context size.
 - **Whole sweep: 212 calls, 2,120,000 credits, account 1 only** (account 2 never used). That is 53% of the 4M cap.
 - Default ensemble size for v3.5 was 8 (server metadata, factor A), so both 1 and 4 were run.
 - The server billed every call as v3.5 and reported the requested ensemble size (1, 4, or 8 for factor C).
@@ -201,7 +201,7 @@ Other pooled differences against the reference:
 
 **Pooled coverage / median error / width:**
 
-| Model | Joint 5â€“95% coverage | Median error | Width |
+| Model | Joint 5–95% coverage | Median error | Width |
 |---|---|---|---|
 | Reference | 82.8% | 0.333 m | 0.923 m |
 | 1 estimator | 82.2% | 0.334 m | 0.914 m |
@@ -213,35 +213,35 @@ Other pooled differences against the reference:
 
 | Comparison | ETH | Hotel | Zara1 | Zara2 | Univ | Pooled |
 |---|---|---|---|---|---|---|
-| 1 est. âˆ’ reference | +0.006 | âˆ’0.002 | +0.012 \* | +0.010 \* | +0.013 \* | **+0.007 [+0.004, +0.011]** |
-| 4 est. âˆ’ reference | +0.001 | âˆ’0.001 | +0.003 \* | âˆ’0.000 | +0.001 | **+0.001 [âˆ’0.000, +0.002]** |
-| 500 rows âˆ’ reference | +0.043 \* | +0.048 \* | +0.050 \* | +0.037 \* | +0.022 | **+0.040 [+0.031, +0.049]** |
-| 5,000 rows âˆ’ reference | âˆ’0.011 | +0.006 | âˆ’0.032 \* | âˆ’0.037 \* | +0.023 | **âˆ’0.010 [âˆ’0.021, +0.001]** |
-| 1 est. âˆ’ LightGBM all | âˆ’0.015 | +0.025 | +0.043 \* | âˆ’0.016 | âˆ’0.037 | âˆ’0.000 [âˆ’0.016, +0.016] |
-| 4 est. âˆ’ LightGBM all | âˆ’0.020 | +0.026 \* | +0.035 \* | âˆ’0.025 | âˆ’0.049 \* | âˆ’0.007 [âˆ’0.023, +0.010] |
-| 500 rows âˆ’ LightGBM all | +0.022 | +0.075 \* | +0.081 \* | +0.012 | âˆ’0.028 | +0.032 [+0.016, +0.049] |
-| 5,000 rows âˆ’ LightGBM all | âˆ’0.033 | +0.033 \* | âˆ’0.001 | âˆ’0.062 \* | âˆ’0.027 | âˆ’0.018 [âˆ’0.035, âˆ’0.001] |
+| 1 est. − reference | +0.006 | −0.002 | +0.012 \* | +0.010 \* | +0.013 \* | **+0.007 [+0.004, +0.011]** |
+| 4 est. − reference | +0.001 | −0.001 | +0.003 \* | −0.000 | +0.001 | **+0.001 [−0.000, +0.002]** |
+| 500 rows − reference | +0.043 \* | +0.048 \* | +0.050 \* | +0.037 \* | +0.022 | **+0.040 [+0.031, +0.049]** |
+| 5,000 rows − reference | −0.011 | +0.006 | −0.032 \* | −0.037 \* | +0.023 | **−0.010 [−0.021, +0.001]** |
+| 1 est. − LightGBM all | −0.015 | +0.025 | +0.043 \* | −0.016 | −0.037 | −0.000 [−0.016, +0.016] |
+| 4 est. − LightGBM all | −0.020 | +0.026 \* | +0.035 \* | −0.025 | −0.049 \* | −0.007 [−0.023, +0.010] |
+| 500 rows − LightGBM all | +0.022 | +0.075 \* | +0.081 \* | +0.012 | −0.028 | +0.032 [+0.016, +0.049] |
+| 5,000 rows − LightGBM all | −0.033 | +0.033 \* | −0.001 | −0.062 \* | −0.027 | −0.018 [−0.035, −0.001] |
 
 Other pooled differences against the reference:
-- 1 estimator: coverage âˆ’0.6 pt [âˆ’0.9, âˆ’0.4], error +0.001 m [+0.001, +0.002].
-- 4 estimators: coverage âˆ’0.1 pt [âˆ’0.2, +0.1], error +0.000 m.
-- 500 rows: coverage +0.3 pt [âˆ’0.1, +0.8], error +0.008 m [+0.006, +0.009].
-- 5,000 rows: coverage âˆ’0.1 pt [âˆ’0.6, +0.3], error +0.002 m [+0.001, +0.004].
+- 1 estimator: coverage −0.6 pt [−0.9, −0.4], error +0.001 m [+0.001, +0.002].
+- 4 estimators: coverage −0.1 pt [−0.2, +0.1], error +0.000 m.
+- 500 rows: coverage +0.3 pt [−0.1, +0.8], error +0.008 m [+0.006, +0.009].
+- 5,000 rows: coverage −0.1 pt [−0.6, +0.3], error +0.002 m [+0.001, +0.004].
 
 **API round trip per regressor call** (fit upload + server + predict download, seconds, median [IQR]; not model latency):
 
 | Variant | Median | IQR |
 |---|---|---|
-| reference rerun (2 calls) | 3.02 | 2.96â€“3.08 |
-| v3.5 | 3.36 | 3.05â€“3.74 |
-| v3 | 3.54 | 3.35â€“3.95 |
-| v3.5-fast | 3.02 | 2.82â€“3.70 |
-| v3.5, 1 est. | 2.98 | 2.85â€“3.33 |
-| v3.5, 4 est. | 3.07 | 2.95â€“3.59 |
-| v3.5, 500 rows | 3.93 | 3.50â€“4.96 |
-| v3.5, 5,000 rows | 5.17 | 4.55â€“6.30 (one call 28.6 s) |
+| reference rerun (2 calls) | 3.02 | 2.96–3.08 |
+| v3.5 | 3.36 | 3.05–3.74 |
+| v3 | 3.54 | 3.35–3.95 |
+| v3.5-fast | 3.02 | 2.82–3.70 |
+| v3.5, 1 est. | 2.98 | 2.85–3.33 |
+| v3.5, 4 est. | 3.07 | 2.95–3.59 |
+| v3.5, 500 rows | 3.93 | 3.50–4.96 |
+| v3.5, 5,000 rows | 5.17 | 4.55–6.30 (one call 28.6 s) |
 
-The round trip is dominated by network and queueing. Fewer estimators save about 0.3â€“0.4 s per call, which is within run-to-run spread.
+The round trip is dominated by network and queueing. Fewer estimators save about 0.3–0.4 s per call, which is within run-to-run spread.
 
 ### Verdict by the rule (all factors)
 
@@ -251,9 +251,9 @@ The round trip is dominated by network and queueing. Fewer estimators save about
 | v3 | +0.012 [+0.004, +0.022] | **worse** |
 | v3.5-fast (4 est.) | +0.009 [+0.004, +0.014] | **worse** |
 | v3.5, 1 estimator | +0.007 [+0.004, +0.011] | **worse** |
-| v3.5, 4 estimators | +0.001 [âˆ’0.000, +0.002] | **gives the same result on this test** |
+| v3.5, 4 estimators | +0.001 [−0.000, +0.002] | **gives the same result on this test** |
 | v3.5, 500 context rows | +0.040 [+0.031, +0.049] | **worse** |
-| v3.5, 5,000 context rows | âˆ’0.010 [âˆ’0.021, +0.001] | **gives the same result on this test** |
+| v3.5, 5,000 context rows | −0.010 [−0.021, +0.001] | **gives the same result on this test** |
 | v2, v2.5, v2.6 | not run (legacy price, on hold) | no statement on the open-licence weights |
 
 Seven variants were tested against one reference. The three "worse" small effects (v3.5-fast, 1 estimator, v3) all exclude 0 by a clear margin, not just barely; 500 rows is unambiguous.
@@ -272,8 +272,8 @@ Seven variants were tested against one reference. The three "worse" small effect
 - **Context size matters most.**
   - 500 rows cost 3% (+0.040), and are worse in four of five scenes.
   - 5,000 rows are 0.7% better pooled, but the interval reaches +0.001, so by the rule this is the same result. It is better on Zara1 and Zara2, and worse (not significantly) on Univ.
-  - Post-hoc, not under the rule: with 5,000 rows, TabPFN beats LightGBM on all rows pooled, âˆ’0.018 [âˆ’0.035, âˆ’0.001]. That only just excludes 0, among many comparisons, so it is a hint for a future pre-registered test, not a finding.
-- **Price.** On `quota_v3` (v3 and later) a call costs 10,000 whatever the ensemble size (1â€“8) or context size (500â€“5,000). So on the hosted API, 8 estimators and more context are free, and only the legacy v2 family is priced per cell.
+  - Post-hoc, not under the rule: with 5,000 rows, TabPFN beats LightGBM on all rows pooled, −0.018 [−0.035, −0.001]. That only just excludes 0, among many comparisons, so it is a hint for a future pre-registered test, not a finding.
+- **Price.** On `quota_v3` (v3 and later) a call costs 10,000 whatever the ensemble size (1–8) or context size (500–5,000). So on the hosted API, 8 estimators and more context are free, and only the legacy v2 family is priced per cell.
 
 ### Caveats
 
