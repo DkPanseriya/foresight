@@ -1,6 +1,8 @@
 # Planner v2: a risk-weighted planner, and does a learned forecast help it? (rule written before any confirmatory run)
 
-**Status: rule, not result.** This page fixes the design, the seeds, the dials and the pass rule before any confirmatory seed has run. It is committed first; the confirmatory runs start only after the rule is approved. Nothing here changes T5, the dial sweep or the generalisation results (`RESULTS.md`, `docs/EXPLORATORY_DIALS.md`, `docs/GENERALISATION.md`).
+**Status: rule, not result.** This page fixes the design, the seeds, the dials and the pass rule before any confirmatory seed has run. It is committed first; the confirmatory runs start only after the rule is approved.
+
+**The pass rule in section "Tests" is withdrawn by Amendment 1 (end of this page)**, written after the pilot and before any confirmatory seed. The design, crowds and λ list stay; the seeds, arms and test are those of Amendment 1. Nothing here changes T5, the dial sweep or the generalisation results (`RESULTS.md`, `docs/EXPLORATORY_DIALS.md`, `docs/GENERALISATION.md`).
 
 **Why.**
 - The old planner (`planner.choose`) turns each predicted range into a box and vetoes moves that enter it at +1 s or +2 s. A yes/no test throws the range's shape away.
@@ -109,7 +111,7 @@ Per arm and λ, on the seeds every arm finished:
 
 Also logged, no claim: seconds stopped, fallback rate, ms per plan, `risk_mean` (risk of the chosen move), `risk_sat_rate` (share of replans whose median allowed candidate has risk > 0.95; a saturation check for the union form, read as "busy" under the sum form).
 
-## Tests
+## Tests (withdrawn by Amendment 1; kept as written)
 
 **Primary comparison: each arm against the control arm inside planner v2, paired by seed.** The old baselines are secondary curves on the same seeds, for context only.
 
@@ -212,3 +214,108 @@ python run_closed.py --sim crowd --planners risk_lgbm --seeds --risk-bank data/c
 python tools/planner_v2_run.py --phase confirm --lambdas 0.1 0.25 0.5 1 2          # v2 arms (sum, outer, step 0.5, margin 0.1) + baselines
 python tools/planner_v2_compare.py --phase confirm --risk-form sum --out results/planner_v2/confirm
 ```
+
+## Amendment 1: the test redesigned (written after the pilot, pilot seeds only, before any confirmatory seed)
+
+**When and who.** Written after the three pilot rounds above, which used pilot seeds 8000–8004, 8010–8014 and 8020–8024 only. No confirmatory seed (8100 and above) had run when this was committed. The change was decided by the parent session, which owns this project's pass rules (delegated by the owner), after reading the pilot.
+
+**What the pilot showed.**
+- The old rule (`curve_compare.py`, matched safety, 2 s, both axes, every point) cannot pass here, even with perfect information. On the pilot, the oracle failed gate 1 in all three crowds, and so did the three nearby variants (section "Passability").
+- Two things block it: the control's fastest dial sits 0.11–2.43 s above the time floor, and the oracle's curve collapses to one point on the gap axis.
+- Yet the per-point picture is large: in T5 the oracle ran 21.5 s with 20% collision crowds where the control has 80% near the same time; in G2, 0% against roughly 55%.
+- A rule that cannot pass with perfect forecasts measures nothing. **The old rule is withdrawn.** Changing it now is legitimate because no confirmatory seed has run.
+
+### A1.1 Primary statistic: collision-crowd rate at matched time
+
+Per crowd, arm A against the fixed-band control C, both inside planner v2 with the same five λ (0.1, 0.25, 0.5, 1, 2).
+- **Points:** for each λ, (mean capped time, share of crowds with a moving collision) over the seeds.
+- **Control curve:** C's points sorted by time and joined by straight lines (no Pareto step; tied times averaged).
+- **D:** for every point of A whose mean time lies inside C's time range, d = C's interpolated collision rate at that time − A's collision rate. D = the mean of d over those points.
+  - Points of A outside C's time range are dropped and counted in the table. If none remain, the comparison is "not comparable" in that crowd.
+  - **Positive D = fewer collision crowds than the control at the same speed.**
+- **Uncertainty:** paired-seed bootstrap, 2,000 draws. Each draw resamples the seeds and recomputes both curves and D. 95% percentile interval. A draw in which no point of A is comparable counts as D = −∞ (against A); the count is reported.
+- **Pass for a crowd:** the lower bound is above 0. No extra margin.
+- **Holm:** the test family is T5 and G2, per arm. Holm–Bonferroni on the one-sided bootstrap p (share of draws with D ≤ 0) at a family level of 0.025, the one-sided level of a 95% interval: the smaller p must be ≤ 0.0125, the larger ≤ 0.025. A crowd passes when its lower bound is above 0 and it survives Holm.
+- Implementation: `tools/planner_v2_amend.py` (reads the result rows through `tools/curve_compare.load`, unchanged).
+
+### A1.2 Secondary (reported with intervals, no verdict)
+- **D_gap:** the same construction on mean closest gap (A − C at matched time; positive = more clearance).
+- **T_mc:** time at matched collision rate, where the curve allows it. C's points are sorted by collision rate and joined; T_mc is C's time at A's rate minus A's time, over A's points inside C's rate range (positive = faster at the same collision rate).
+- Goal-reached rate per point.
+- The earlier secondary: the closest-time (λ_A, λ_C) pair within 1 s, paired bootstrap of the collision-rate and gap differences (LightGBM frozen against control).
+
+### A1.3 Crowds and seeds
+- **Test family: T5 crossing and G2 dense crossing.**
+- **G1 open plaza** runs and is reported, but it is outside the family. This exclusion was decided from pilot data: every arm had 0% collision crowds at every chosen λ in G1, so this statistic cannot separate anything there.
+- **Seeds: each confirmatory block extended to 40:** 8100–8139 (T5), 8200–8239 (G1), 8300–8339 (G2). Re-checked: none appear in any file under `results/closed/` (main checkout and this worktree).
+- The old baselines run on the same 40 seeds per crowd for context (no verdict).
+
+### A1.4 Arms (all inside planner v2, the same λ list)
+1. **Control `risk_cvband`:** the fixed band (unchanged).
+2. **Adaptive band `risk_cvband_adapt`:** the same band with the online conformal offset of T5. Batch rule: every 2 s, d ← d + 0.05 (batch miss rate − 0.2), scored as in T5 on the raw 5–95% box against observed (filtered) positions; d starts at 0 each episode. The whole quantile grid is widened by d: levels below 0.5 move down by d, levels above 0.5 up by d, the median stays. A non-learned forecast that adapts.
+3. **LightGBM frozen `risk_lgbm`:** as piloted.
+4. **LightGBM with scene rows `risk_lgbm_split`:** the frozen model averaged per axis with a LightGBM scene model (model defaults: 300 trees, 1 thread). The scene model is refitted every 2 s on this episode's ≤ 250 most recent completed rows, labelled from observed positions; the frozen model runs alone below 20 rows.
+   - This is the `tabpfn_split` construction with LightGBM in both places. It was chosen over `lgbm_live`'s mixed context (`context.select`) so that it matches the TabPFN arm it will later be compared with.
+   - Cost: 64 s per episode on an idle CPU (5 s per refit), against 17 s for the frozen arm. Tolerable, so it is in.
+5. **Oracle `risk_oracle`:** as piloted.
+- **Prepared, not run:** `risk_tabpfn` (frozen TabPFN-3.5-Fast, 1 estimator, on `context.frozen(bank, 2000)`) and `risk_tabpfn_split` (the same plus a TabPFN scene model, as `tabpfn_split`). One smoke episode of the frozen arm ran on this CPU with local weights (A1.8).
+
+### A1.5 Gates and the sentences each outcome allows (planner v2, simulated crowds)
+1. **Oracle against control** (sanity).
+   - Passes in T5 and G2: "Inside a planner that uses the range's shape, perfect forecasts buy safety at the same speed."
+   - Fails in either: "The planner is not using the forecast there." We stop and do not read the other arms as evidence in that crowd.
+2. **LightGBM frozen against control.**
+   - **Predicted before the run: a tie.** The offline check found equal pinball loss on unseen erratic rows (table A1.7).
+   - A tie (no pass in T5 or G2): "A frozen learned forecast does not beat a fixed band when behaviour is new."
+   - A pass: "A frozen learned forecast beat a fixed band at the same speed in <crowds>," against the offline prediction.
+3. **Adaptive band, and LightGBM with scene rows, against control:** whether adapting to the scene, learned or not, turns into safety.
+   - Pass: "Adapting the forecast to the scene (<arm>) bought safety at the same speed in <crowds>."
+   - No pass: "Adapting the forecast to the scene (<arm>) did not turn into safety at the same speed."
+   - This is the comparison the TabPFN arm will later join.
+- Every arm is reported in every crowd, G1 included. A pass says nothing about TabPFN, and nothing about the old baselines (context only).
+
+### A1.6 Second condition (secondary): behaviour the bank has seen
+- The same five arms and λ list in T5 and G2, **without the regime switch**, with a bank that **keeps every regime** (no `--bank-exclude-regime`). Seeds start calm, hurried or erratic in turn (by seed), and the bank contains that regime.
+- **20 fresh seeds each: 8400–8419 (T5), 8500–8519 (G2).** None appear in `results/closed/`.
+- LightGBM is refitted on the full bank (668,816 rows) and cached; the band uses every bank row.
+- Purpose: to see whether a learned forecast helps planning when it is actually better than a band. Same statistic, intervals and Holm rule, reported as a secondary condition (no gate).
+- Not piloted: the λ list is carried over from the switch condition. No old baselines run here.
+
+### A1.7 Offline table: which arms can differ at all?
+
+`tools/planner_v2_calib.py`, `results/planner_v2/offline_table.csv`. Bank `data/crowd_cross_t2_h123`; the band and the frozen LightGBM are fitted on 47 non-erratic training episodes (264,799 rows). (i) In-distribution: every row of 15 held-out non-erratic episodes. (ii) Post-switch erratic: rows after the switch in the 17 episodes that switch into erratic, which no model saw. The adaptive band and the scene model are emulated causally per episode in 2 s refreshes. Labels are truth here; the loop's offset and scene model use observed positions.
+
+Pinball loss (mean over the 11 levels and both axes; lower is better) / 90% interval score (5–95%, mean of both axes; lower is better):
+
+| Rows | h | Fixed band | Adaptive band | LightGBM frozen | LightGBM + scene rows |
+|---|---|---|---|---|---|
+| in-distribution | 1 s | 0.0688 / 1.21 | 0.0689 / 1.20 | **0.0533 / 0.90** | 0.0608 / 1.06 |
+| in-distribution | 2 s | 0.1375 / 2.42 | 0.1375 / 2.41 | **0.1063 / 1.79** | 0.1209 / 2.23 |
+| in-distribution | 3 s | 0.2093 / 3.62 | 0.2092 / 3.62 | **0.1673 / 2.76** | 0.1899 / 3.58 |
+| post-switch erratic | 1 s | 0.1426 / 3.17 | 0.1409 / 3.00 | 0.1423 / 3.26 | **0.1369 / 2.76** |
+| post-switch erratic | 2 s | 0.3027 / 6.56 | 0.2997 / **6.36** | 0.3068 / 7.26 | **0.2931** / 6.87 |
+| post-switch erratic | 3 s | 0.4757 / 10.21 | 0.4722 / **10.00** | 0.4855 / 11.54 | **0.4592** / 11.27 |
+
+**What it says in advance:**
+- **After the switch (the test family's condition), the four sources are within about 4% on pinball loss.** LightGBM frozen is no better than the band (0.307 against 0.303 at +2 s) and has a worse interval score (7.26 against 6.56). Scene rows help LightGBM a little on pinball loss; the offset helps the band a little on interval score. Large differences in the loop are not expected from any of them.
+- **On behaviour the bank has seen, LightGBM frozen is clearly better:** about 23% lower pinball loss at +2 s (0.106 against 0.138) and a 26% lower interval score. This is why the second condition (A1.6) exists. Averaging in a scene model costs some of that edge (0.121).
+- The adaptive band equals the band in-distribution (the offset stays near 0).
+
+### A1.8 TabPFN smoke (prepared arm, not part of the set)
+
+- `run_closed.py --planners risk_tabpfn --risk-lambda 1 --seeds 8099` (T5 config, smoke seed outside every block, idle CPU, `--tabpfn-fast 1 --tabpfn-est 1`, `fit_mode="fit_with_cache"`, `TABPFN_DISABLE_TELEMETRY=1`, the hosted-API token unset in that shell).
+- The TabPFN-3.5-Fast weights were already on disk (`%APPDATA%\tabpfn\tabpfn-v3.5-fast-20260909.safetensors`). The library only downloads, and only asks for a licence acceptance, when the file is missing (`tabpfn/model_loading.py`), so no download, login or licence step happened. No hosted-API call.
+- **Timing:** fit on 2,000 frozen-context rows 12.6 s; **38 s per episode**, 411 ms per plan (72 query rows, 11 quantile levels); 28.2 s to goal, 2 moving-collision steps (one episode, no meaning).
+- 411 ms per plan is above the 0.4 s replan period. The simulation runs in virtual time, so this does not change behaviour here, but a deployment on this CPU would be too slow (as `RESULTS.md` found for the old planner).
+- The split arm (`risk_tabpfn_split`) also refits a TabPFN scene model every 2 s; it was not smoke-tested. A full TabPFN set (2 arms × 5 λ × 3 crowds × 40 seeds) would take about 600 episodes × 40–80 s of CPU, roughly 1–2 hours on 15 processes if TabPFN's own threads are capped; not run here.
+
+### A1.9 Deviations from the parent session's brief
+
+- **Holm level.** The brief says "lower bound above 0" and "Holm over the two crowds". Combined here as: lower bound above 0, and the one-sided p survives Holm at 0.025 (A1.1).
+- **Empty bootstrap draws** count against the arm (D = −∞), as `curve_compare.py` does; the brief did not say.
+- **Control curve** joined in time order without a Pareto step, as the brief describes; tied times are averaged.
+- **LightGBM with scene rows** follows `tabpfn_split` (frozen model averaged with a scene model on ≤ 250 recent rows), not `lgbm_live`'s mixed context (A1.4).
+- **The adaptive band's offset** widens the whole quantile grid by d around the median (A1.4); the brief named the offset but not how it applies to a grid.
+- **Second condition:** not piloted (λ carried over), no old baselines, and seeds start in each regime in turn (including erratic, which the bank now contains).
+- **Offline table:** truth labels and causal 2 s refreshes; one bank only (the crossing bank, used by T5 and G2). G1's bank is not in the table, since G1 is outside the family.
+- **TabPFN:** wired and smoke-tested (frozen arm only); the set is not run.

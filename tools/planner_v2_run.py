@@ -20,8 +20,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 
-COMMON = ("--sim crowd --robot-repulsion 2.0 --bank-exclude-regime erratic --switch --switch-all --switch-to erratic "
-          "--switch-t 5 --frozen-ctx fill --context 2000 --max-speed 1.0 --replan 0.4 --duration 40")
+SWITCH = "--bank-exclude-regime erratic --switch --switch-all --switch-to erratic --switch-t 5"
+COMMON = ("--sim crowd --robot-repulsion 2.0 " + SWITCH + " --frozen-ctx fill --context 2000 --max-speed 1.0 "
+          "--replan 0.4 --duration 40")
+NOSWITCH = COMMON.replace(SWITCH + " ", "")      # amendment 1, second condition: no switch, bank keeps every regime
 CROWDS = {   # T5 cell (RESULTS.md amendment 2), G1 open plaza and G2 dense crossing (docs/GENERALISATION.md)
     "t5": dict(flags="--ignore-robot 0.2 --people 24 --goal-mode cross --bank data/crowd_cross_t2",
                risk_bank="data/crowd_cross_t2_h123"),
@@ -32,18 +34,42 @@ CROWDS = {   # T5 cell (RESULTS.md amendment 2), G1 open plaza and G2 dense cros
 }
 SEEDS = {   # docs/PLANNER_V2.md "Seeds"; pilot and confirmatory blocks never overlap
     "pilot": {"t5": range(8000, 8005), "g1": range(8010, 8015), "g2": range(8020, 8025)},
-    "confirm": {"t5": range(8100, 8120), "g1": range(8200, 8220), "g2": range(8300, 8320)},
+    "confirm": {"t5": range(8100, 8140), "g1": range(8200, 8240), "g2": range(8300, 8340)},    # amendment 1: 40
+    "noswitch": {"t5": range(8400, 8420), "g2": range(8500, 8520)},
 }
 BASELINES = ([("stop_go", "", "stopgo")]
              + [("cv", f"--margin {m}", f"cvm{m:g}") for m in (0.2, 0.4, 0.6, 0.8)]
              + [("reactive", f"--margin {m}", f"rea{m:g}") for m in (0.2, 0.4, 0.6, 0.8)]
              + [("vo", f"--vo-w {w}", f"vo{w:g}") for w in (0.5, 1.0, 2.0)])
 ARMS = "risk_cvband risk_lgbm risk_oracle"
+# amendment 1: group A runs the cheap arms together; the LightGBM scene arm runs alone, in two seed halves
+GROUPS = {"a": "risk_cvband risk_cvband_adapt risk_lgbm risk_oracle", "b": "risk_lgbm_split"}
 
 
 def jobs(phase, lambdas, crowds, baselines=True, arms=ARMS, form="sum", tagp=None):
-    tagp = tagp or {"pilot": "pv2p", "confirm": "pv2c"}[phase]
+    tagp = tagp or {"pilot": "pv2p", "confirm": "pv2c", "noswitch": "pv2n"}[phase]
     out = []
+    if phase in ("confirm", "noswitch") and arms == "amend":            # amendment 1 layout
+        common = NOSWITCH if phase == "noswitch" else COMMON
+        long, short = [], []
+        for c in crowds:
+            if c not in SEEDS[phase]:
+                continue
+            cfg, sd = CROWDS[c], list(SEEDS[phase][c])
+            for lam in lambdas:
+                for g, ar in GROUPS.items():
+                    parts = [sd] if g == "a" else [sd[: len(sd) // 2], sd[len(sd) // 2:]]
+                    for i, part in enumerate(parts):
+                        name = f"{tagp}-{c}-risk-l{lam:g}-{g}{i if g == 'b' else ''}"
+                        long.append((name, f"run_closed.py {common} {cfg['flags']} --seeds {' '.join(map(str, part))} "
+                                           f"--risk-bank {cfg['risk_bank']} --planners {ar} --risk-lambda {lam:g} "
+                                           f"--risk-form sum --risk-box outer --risk-step 0.5 --risk-margin 0.1 "
+                                           f"--lgbm-jobs 1 --tag {name}"))
+            if baselines and phase == "confirm":
+                base = f"run_closed.py {common} {cfg['flags']} --seeds {' '.join(map(str, sd))}"
+                for planner, dial, nm in BASELINES:
+                    short.append((f"{tagp}-{c}-{nm}", f"{base} --planners {planner} {dial} --tag {tagp}-{c}-{nm}".replace("  ", " ")))
+        return long + short                                              # long jobs first
     for c in crowds:
         cfg, seeds = CROWDS[c], " ".join(str(s) for s in SEEDS[phase][c])
         base = f"run_closed.py {COMMON} {cfg['flags']} --seeds {seeds}"
@@ -85,10 +111,10 @@ def main():
     if "--floors" in sys.argv:
         return floors()
     ap = argparse.ArgumentParser()
-    ap.add_argument("--phase", required=True, choices=["pilot", "confirm"])
+    ap.add_argument("--phase", required=True, choices=["pilot", "confirm", "noswitch"])
     ap.add_argument("--lambdas", type=float, nargs="+", required=True)
     ap.add_argument("--crowds", nargs="*", default=list(CROWDS))
-    ap.add_argument("--arms", default=ARMS)
+    ap.add_argument("--arms", default=ARMS, help='"amend" = amendment 1 layout (all v2 arms, grouped)')
     ap.add_argument("--no-baselines", action="store_true")
     ap.add_argument("--risk-form", default="sum", choices=["union", "sum"])
     ap.add_argument("--tag", default=None, help="tag prefix (default pv2p / pv2c)")

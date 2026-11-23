@@ -36,6 +36,10 @@ the predicted quantiles (P.RISK_QS) at 0.5-3 s; the arms differ only in where th
   risk_cvband  constant velocity + fixed per-horizon band from every --risk-bank row (control, no learned forecast)
   risk_lgbm    LightGBM quantile models on every --risk-bank row (lgbm_all style), fitted once and cached on disk
   risk_oracle  open-loop oracle: each person's true future residual as a near-delta (true positions at 0.4 s)
+  risk_cvband_adapt  the band + the T5 online conformal offset (batch rule), widening the whole grid (amendment 1)
+  risk_lgbm_split    frozen risk_lgbm averaged with a LightGBM scene model refitted every --refit s on <= 250 recent
+                     completed rows (observed labels), as tabpfn_split; frozen alone below 20 rows (amendment 1)
+  risk_tabpfn, risk_tabpfn_split  the same with TabPFN (frozen on context.frozen(bank, --context)); wired only
 They read their own bank and query rows at --risk-horizons (default 1 2 3; 0.5/1.5/2.5 interpolated), so
 --horizons and --bank keep their meaning for every other planner in the same process.
 
@@ -72,7 +76,8 @@ DEFAULTS = {"margin": 0.2, "box_q": 0.05, "version": "v1", "horizons": "1 2", "c
             "max_speed": 1.2, "vo_w": -1.0, "robot_repulsion": 2.0, "ignore_robot": 0.0, "goal_mode": "anywhere", "smooth": False,
             "frozen_ctx": "random", "bank_exclude": "-", "switch_to": "-", "switch_all": False, "switch_t": -1.0,
             "offset": False, "offset_alpha": -1.0, "offset_eta": 0.02, "offset_rule": "row", "offset_eta_b": -1.0, "latency": 0.0, "replan": 0.4, "policy_ctx": "-", "risk_lambda": -1.0}
-RISK_PLANNERS = ("risk_cvband", "risk_lgbm", "risk_oracle")     # planner v2 (docs/PLANNER_V2.md)
+RISK_PLANNERS = ("risk_cvband", "risk_cvband_adapt", "risk_lgbm", "risk_lgbm_split", "risk_tabpfn", "risk_tabpfn_split",
+                 "risk_oracle")     # planner v2 (docs/PLANNER_V2.md)
 SPLIT_REC, SPLIT_THIN = 250, 20   # tabpfn_split: scene-model rows (most recent); fewer than SPLIT_THIN = frozen alone
 LIVE_WINDOW = 25.0      # seconds of episode history used to label live rows
 
@@ -146,14 +151,27 @@ class Predictor:
         (oracle). Quantile levels P.RISK_QS; predicted horizons args.risk_hz."""
         self.hz, self.qs = tuple(args.risk_hz), P.RISK_QS
         self.risk_stats = []
+        self.scene = self.kind.endswith("_split")               # frozen bank model + scene model (amendment 1)
+        self.scene_base = self.kind.replace("risk_", "").replace("_split", "")
+        self.cur = None                                         # model in force (frozen, or frozen + scene)
+        if self.kind == "risk_cvband_adapt":                    # band + online conformal offset, batch rule (T5)
+            self.offset, self.rule, self.eta_b, self.alpha, self.eta = True, "batch", 0.05, 0.2, 0.02
         if self.kind == "risk_oracle":
             return
         X, Y = F.X_of(bank), bank[["ddx", "ddy"]].to_numpy()
         self.refit_at = 0.0                                     # no ctx_rows copy: many processes share the RAM
-        if self.kind == "risk_cvband":
+        if self.kind in ("risk_cvband", "risk_cvband_adapt"):
             band = M.ConstantBand().fit(X, Y)
             Xh = np.zeros((len(self.hz), X.shape[1])); Xh[:, 0] = self.hz
             self.band = band.predict_quantiles(Xh, self.qs)               # [H, 2, K], computed once
+            return
+        if self.scene_base == "tabpfn":                         # frozen TabPFN on context.frozen rows (as tabpfn)
+            rows = C.frozen(bank, args.context)
+            t0 = time.perf_counter()
+            self.model = M.make("tabpfn", fit_mode="fit_with_cache", fast=bool(args.tabpfn_fast),
+                                n_estimators=args.tabpfn_est).fit(F.X_of(rows), rows[["ddx", "ddy"]].to_numpy())
+            self.frozen_model = self.cur = self.model
+            print(f"{self.kind}: frozen TabPFN fitted on {len(rows)} rows in {time.perf_counter() - t0:.1f} s", flush=True)
             return
         key = (f"{Path(args.risk_bank).name}_{args.bank_exclude_regime or 'none'}_h{'_'.join(f'{h:g}' for h in self.hz)}"
                f"_K{len(self.qs)}_n300_rows{len(X)}")
@@ -174,8 +192,35 @@ class Predictor:
             print(f"risk_lgbm: fitted {len(self.model.models)} models on {len(X)} rows in "
                   f"{time.perf_counter() - t0:.0f} s -> {path}", flush=True)
         self.model.X = self.model.Y = None                                 # every model is fitted; free the rows
+        self.frozen_model = self.cur = self.model
 
-    def risk_inputs(self, q, sim, cmd, dt, t_now):
+    def _risk_offset(self, Q, now, t_now, hist_df, obst_df, meta, seed, dt):
+        """Adaptive band: the T5 online conformal offset (batch rule: d += 0.05 (batch miss rate - 0.2) every
+        --refit s), scored as in T5 on the RAW 5-95% box against observed (filtered) labels. The grid served to
+        the planner is widened by d: levels below 0.5 move down by d, above 0.5 up by d, the median stays."""
+        if t_now - self.last_off >= self.args.refit - 1e-9:
+            live = F.build_rows(hist_df, obst_df, meta, horizons=self.hz, noise=self.args.noise, seed=seed,
+                                label_from="observed", row_every=meta["dt"])
+            self._update_offset(t_now, live)
+            self.last_off = t_now
+        ids = now.agent_id.to_numpy()
+        self.pending.append(pd.concat([pd.DataFrame({"agent_id": ids, "t": t_now, "h": h, "q05a": Q[:, j, 0, 0],
+                                                     "q95a": Q[:, j, 0, -1], "q05c": Q[:, j, 1, 0],
+                                                     "q95c": Q[:, j, 1, -1], "d_used": self.d})
+                                       for j, h in enumerate(self.hz)], ignore_index=True))
+        lv = np.asarray(self.qs)
+        sgn = np.where(lv < 0.5, -1.0, np.where(lv > 0.5, 1.0, 0.0))
+        return np.sort(Q + sgn * self.d, axis=-1)
+
+    def _scene_fit(self, rec):
+        """Scene model on this episode's recent completed rows: LightGBM (model defaults, 1 thread) or TabPFN."""
+        X, Y = F.X_of(rec), rec[["ddx", "ddy"]].to_numpy()
+        if self.scene_base == "tabpfn":
+            return M.make("tabpfn", fit_mode="fit_with_cache", fast=bool(self.args.tabpfn_fast),
+                          n_estimators=self.args.tabpfn_est).fit(X, Y)
+        return M.LGBMQuantile(n_jobs=1).fit(X, Y)
+
+    def risk_inputs(self, q, sim, cmd, dt, t_now, hist_df=None, obst_df=None, meta=None, seed=0):
         """(people dict, quantiles [N, len(P.RISK_STEPS), 2, K], positions at 0.4 s or None) for choose_risk.
         q: query rows at self.hz (one per agent and horizon)."""
         q = q.sort_values(["agent_id", "h"], kind="stable")
@@ -185,10 +230,20 @@ class Predictor:
         assert len(q) == N * H, "risk arms need every horizon for every agent"
         ppl = {c: now[c].to_numpy(float) for c in ("px", "py", "vx", "vy", "theta")}
         short_pos = None
-        if self.kind == "risk_cvband":
-            Q = np.broadcast_to(self.band, (N, H, 2, K))
-        elif self.kind == "risk_lgbm":
-            Q = self.model.predict_quantiles(F.X_of(q), self.qs).reshape(N, H, 2, K)
+        if self.scene and t_now - self.last_fit >= self.args.refit - 1e-9:
+            # as tabpfn_split: <= SPLIT_REC most recent completed rows, labelled from observed positions
+            live = F.build_rows(hist_df, obst_df, meta, horizons=self.hz, noise=self.args.noise, seed=seed,
+                                label_from="observed")
+            rec = live[live.t_known <= t_now + 1e-9].sort_values("t_known").tail(SPLIT_REC)
+            self.last_fit, self.n_rec, self.n_live = t_now, int(len(rec)), int(len(rec))
+            self.cur = (self.frozen_model if len(rec) < SPLIT_THIN
+                        else AvgQuantiles(self.frozen_model, self._scene_fit(rec)))
+        if self.kind in ("risk_cvband", "risk_cvband_adapt"):
+            Q = np.broadcast_to(self.band, (N, H, 2, K)).copy()
+            if self.offset:
+                Q = self._risk_offset(Q, now, t_now, hist_df, obst_df, meta, seed, dt)
+        elif self.kind in ("risk_lgbm", "risk_lgbm_split", "risk_tabpfn", "risk_tabpfn_split"):
+            Q = self.cur.predict_quantiles(F.X_of(q), self.qs).reshape(N, H, 2, K)
         else:                                                   # oracle: true residual at each horizon, near-delta
             tr = oracle_rows(sim, cmd, self.hz, dt, t_now)
             pos = {(int(r.agent_id), round(r.h, 6)): (r.px, r.py) for r in tr.itertuples()} if len(tr) else {}
@@ -218,6 +273,8 @@ class Predictor:
         self.agg = []
         if self.split:
             self.model = self.frozen_model
+        if getattr(self, "risk", False):
+            self.cur = self.frozen_model                        # planner v2: the scene model starts empty
 
     def _update_offset(self, t, live):
         """Score every stored prediction whose outcome is known by t against observed labels; d moves per row."""
@@ -466,7 +523,7 @@ def run_episode(pred, seed, args, log=False):
             refit_before = pred.refit_at
             if pred.risk:                                       # planner v2 (docs/PLANNER_V2.md)
                 if len(q):
-                    ppl, Qs, short_pos = pred.risk_inputs(q, sim, cmd, dt, k * dt)
+                    ppl, Qs, short_pos = pred.risk_inputs(q, sim, cmd, dt, k * dt, hist_df, obst_df, meta, seed)
                 else:
                     ppl = {c: np.zeros(0) for c in ("px", "py", "vx", "vy", "theta")}
                     Qs, short_pos = np.zeros((0, len(args.risk_steps), 2, len(P.RISK_QS))), None
