@@ -1,0 +1,26 @@
+GPU NVIDIA GeForce RTX 4090
+parity (risk_cvband, T5, lambda 0.5, seeds 8100-8104): IDENTICAL
+   seed  time_capped_pod  collision_steps_pod  moving_collision_steps_pod  min_gap_pod  path_length_pod  time_capped_laptop  collision_steps_laptop  moving_collision_steps_laptop  min_gap_laptop  path_length_laptop
+0  8100             26.0                    0                           0     0.137218            21.04                26.0                       0                              0        0.137218               21.04
+1  8101             21.0                    0                           0     0.218945            20.52                21.0                       0                              0        0.218945               20.52
+2  8102             21.8                    0                           0     0.399960            18.84                21.8                       0                              0        0.399960               18.84
+3  8103             19.4                    1                           1    -0.051587            18.68                19.4                       1                              1       -0.051587               18.68
+4  8104             29.0                    7                           7    -0.168220            25.08                29.0                       7                              7       -0.168220               25.08
+   0.5 min  pv2c-t5-gpu-tabsplit-l0.5-c0 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   0.5 min  pv2c-t5-gpu-tabsplit-l0.5-c1 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   0.5 min  pv2c-g2-gpu-tabsplit-l0.5-c0 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   0.5 min  pv2c-g2-gpu-tabsplit-l0.5-c1 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   0.5 min  pv2c-g2-gpu-tabsplit-l0.5-c3 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   0.5 min  pv2c-t5-gpu-tabsplit-l1-c0 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   0.8 min  pv2c-t5-gpu-tabsplit-l1-c2 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   0.8 min  pv2c-t5-gpu-tabsplit-l1-c3 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   0.8 min  pv2c-g2-gpu-tabsplit-l1-c0 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   0.8 min  pv2c-g2-gpu-tabsplit-l1-c2 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   1.1 min  pv2c-t5-gpu-tabsplit-l0.25-c0 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   1.1 min  pv2c-t5-gpu-tabsplit-l0.25-c1 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   1.1 min  pv2c-t5-gpu-tabsplit-l0.25-c2 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   1.1 min  pv2c-t5-gpu-tabsplit-l0.25-c3 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   1.3 min  pv2c-g2-gpu-tabsplit-l0.25-c0 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   1.3 min  pv2c-g2-gpu-tabsplit-l0.25-c1 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   1.3 min  pv2c-g2-gpu-tabsplit-l0.25-c2 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)
+   1.3 min  pv2c-g2-gpu-tabsplit-l0.25-c3 exit 1  0 episodes  nan s/episode  nan ms/plan  (chunk 14 s)

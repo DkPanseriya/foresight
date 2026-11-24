@@ -1,6 +1,6 @@
 # Planner v2: a risk-weighted planner, and does a learned forecast help it? (rule written before any confirmatory run)
 
-**Status: rule, then result.** Amendment 1's results are at the end of this page. This page fixes the design, the seeds, the dials and the pass rule before any confirmatory seed has run. It is committed first; the confirmatory runs start only after the rule is approved.
+**Status: rule, then result.** The results of Amendments 1 and 2 are at the end of this page. This page fixes the design, the seeds, the dials and the pass rule before any confirmatory seed has run. It is committed first; the confirmatory runs start only after the rule is approved.
 
 **The pass rule in section "Tests" is withdrawn by Amendment 1 (end of this page)**, written after the pilot and before any confirmatory seed. The design, crowds and λ list stay; the seeds, arms and test are those of Amendment 1. Nothing here changes T5, the dial sweep or the generalisation results (`RESULTS.md`, `docs/EXPLORATORY_DIALS.md`, `docs/GENERALISATION.md`).
 
@@ -552,3 +552,82 @@ Back on the laptop (light): `python tools/planner_v2_amend.py --cond switch --gp
   - torch from the RunPod CUDA template; the laptop has torch 2.15.0, CPU;
   - `tabpfn==10.2.0`, `pandas==2.3.3`, `pyarrow==25.0.1`, `scikit-learn==1.9.0`, `lightgbm==4.7.0`, `scipy==1.18.1`;
   - the template's numpy; the laptop has numpy 2.5.5. A numpy difference is one reason for the parity check.
+
+## Results, Amendment 2 (TabPFN arms on a rented GPU; analysed by the rule fixed in Amendment 2)
+
+**Run.**
+- **Device:** one RunPod pod with an NVIDIA RTX 4090 (24 GB).
+- **Software:** torch 2.8.0+cu129, numpy 2.5.4, pandas 2.3.3, tabpfn 10.2.0, TabPFN-3.5-Fast with 1 estimator. Weights were copied from the laptop; no hosted API was used.
+- **Scale:** 6 worker processes, 80 chunks, 800 episodes. All 20 blocks (2 arms × 2 crowds × 5 λ) are complete with 40 seeds each. 41.0 min from parity to the last chunk.
+- **Files:**
+  - pod rows: `results/closed/*pv2c-{t5,g2}-gpu-*.csv`;
+  - pod records: `results/planner_v2/pod/` (`pod_blocks.csv`, `pod_parity.txt`, `pod_env.txt`, `planner_run.log`, `planner_run_oom10.log`, `pod_logs/`);
+  - analysis: `results/planner_v2/gpu_D.csv`, `gpu_points.csv`, `gpu_amend.txt` (`tools/planner_v2_amend.py --cond switch --gpu`);
+  - figures: `media/fig_planner_v2_switch_gpu_{t5,g2}.png`.
+- **Parity: identical.** The pod reran the control (T5, λ 0.5, seeds 8100–8104) with the same time, collision steps, closest gap and path length as the laptop rows, to the printed precision (`pod_parity.txt`). D therefore uses the stored laptop control rows, as Amendment 2 fixed.
+- **Speed under 6 workers** (`wall_s`, `pred_ms_per_plan`): frozen TabPFN 9.9 s per episode at 90 ms per plan; TabPFN with scene rows 24.4 s per episode at 310 ms per plan (11.5 scene refits per episode on 240 rows). The smoke episodes alone ran at 9.2 s / 73 ms and 16.7 s / 216 ms.
+
+**Run notes and deviations** (none changes which rows count):
+1. **A first launch with 10 workers ran out of GPU memory** (about 2.5 GB per worker) right after the parity step. 18 chunks exited at start with no episode (`planner_run_oom10.log`: 18 "exit 1", 0 "exit 0"); the surviving processes were stopped.
+   - The restart with 6 workers moved six partial chunk files aside, as the resume rule says (`planner_run.log`): T5 λ 0.5 c2 and c3, G2 λ 0.5 c2, T5 λ 1 c1, G2 λ 1 c1, G2 λ 1 c3. The parent session's note said two; the log says six.
+   - Every one of the 80 counted chunk files was written by the restarted run: all 80 tags have "exit 0" in `planner_run.log`, each file holds 10 seeds, and there are no duplicate (arm, λ, seed) rows.
+2. **The budget was 60 minutes, not the default 40.** It was set before the restart because the pod session was no longer limited to one hour. Every block finished in 41 min, so the budget never cut anything and the early-stop rule was not needed.
+3. **Torch threads:** the scheduler set threads = CPU count / workers. The container reported 128 CPUs (`pod_env.txt`; the pod was described as 16 vCPU), so each process asked for 21 torch threads. This oversubscription can only change speed: the simulation runs in virtual time.
+
+### Points (T5 and G2, 40 seeds; mean time_capped s / moving-collision crowds / mean min_gap m / reached; laptop arms repeated for reference)
+
+**T5**
+
+| Arm | λ 0.1 | λ 0.25 | λ 0.5 | λ 1 | λ 2 |
+|---|---|---|---|---|---|
+| fixed band (control) | 18.9 / 50% / -0.02 / 100% | 20.0 / 38% / +0.00 / 100% | 22.1 / 38% / +0.06 / 100% | 26.0 / 25% / +0.14 / 100% | 30.0 / 20% / +0.21 / 95% |
+| adaptive band | 19.0 / 52% / -0.03 / 100% | 20.0 / 40% / -0.01 / 100% | 22.0 / 40% / +0.07 / 100% | 26.3 / 20% / +0.15 / 100% | 31.2 / 22% / +0.28 / 85% |
+| LightGBM frozen | 19.3 / 62% / -0.03 / 100% | 20.2 / 38% / +0.01 / 100% | 22.3 / 28% / +0.05 / 100% | 25.7 / 20% / +0.18 / 100% | 29.7 / 25% / +0.21 / 95% |
+| LightGBM + scene rows | 19.1 / 55% / -0.03 / 100% | 20.4 / 48% / -0.01 / 100% | 22.5 / 22% / +0.09 / 100% | 25.5 / 15% / +0.23 / 100% | 28.6 / 12% / +0.30 / 92% |
+| TabPFN frozen | 19.1 / 48% / -0.04 / 100% | 20.2 / 42% / +0.00 / 100% | 22.4 / 25% / +0.06 / 100% | 26.1 / 15% / +0.25 / 100% | 30.4 / 22% / +0.25 / 90% |
+| TabPFN + scene rows | 19.2 / 57% / -0.03 / 100% | 20.2 / 42% / -0.01 / 100% | 22.1 / 30% / +0.05 / 100% | 26.7 / 8% / +0.29 / 100% | 31.1 / 8% / +0.34 / 92% |
+| oracle | 19.4 / 28% / +0.04 / 100% | 19.9 / 12% / +0.12 / 100% | 20.4 / 2% / +0.18 / 100% | 20.9 / 8% / +0.19 / 100% | 21.0 / 8% / +0.19 / 100% |
+
+**G2**
+
+| Arm | λ 0.1 | λ 0.25 | λ 0.5 | λ 1 | λ 2 |
+|---|---|---|---|---|---|
+| fixed band (control) | 20.7 / 98% / -0.26 / 100% | 22.6 / 78% / -0.19 / 100% | 25.4 / 50% / -0.04 / 100% | 29.3 / 48% / +0.05 / 100% | 35.3 / 50% / +0.05 / 72% |
+| adaptive band | 20.8 / 95% / -0.27 / 100% | 22.4 / 80% / -0.20 / 100% | 25.6 / 57% / -0.07 / 100% | 30.3 / 40% / +0.06 / 98% | 36.0 / 45% / +0.09 / 57% |
+| LightGBM frozen | 21.0 / 98% / -0.26 / 100% | 22.2 / 80% / -0.15 / 100% | 25.5 / 57% / -0.09 / 100% | 29.4 / 38% / +0.01 / 95% | 34.5 / 25% / +0.15 / 72% |
+| LightGBM + scene rows | 20.7 / 95% / -0.24 / 100% | 22.2 / 78% / -0.13 / 100% | 25.4 / 48% / +0.01 / 100% | 29.6 / 50% / -0.01 / 95% | 33.3 / 35% / +0.07 / 75% |
+| TabPFN frozen | 20.6 / 95% / -0.28 / 100% | 22.0 / 78% / -0.17 / 100% | 25.5 / 42% / -0.00 / 100% | 30.0 / 50% / +0.00 / 98% | 35.4 / 38% / +0.05 / 60% |
+| TabPFN + scene rows | 20.8 / 95% / -0.27 / 100% | 22.1 / 72% / -0.13 / 100% | 25.2 / 57% / -0.06 / 100% | 30.5 / 35% / +0.08 / 90% | 35.1 / 40% / +0.11 / 62% |
+| oracle | 20.9 / 55% / -0.03 / 100% | 22.2 / 48% / -0.03 / 100% | 23.4 / 25% / +0.04 / 100% | 24.5 / 20% / +0.08 / 100% | 25.0 / 18% / +0.08 / 100% |
+
+### D, collision crowds at matched time (family T5 and G2; Holm at 0.025 one-sided, per arm)
+
+| Crowd | Arm | Points used (dropped) | D [95%] | p | Holm | PASS | D_gap m [95%] | T_mc s [95%] |
+|---|---|---|---|---|---|---|---|---|
+| T5 | TabPFN frozen | 4 (1) | +0.044 [−0.029, +0.126] | 0.129 | no | no | +0.018 [−0.011, +0.052] | +0.37 [−2.59, +3.88] |
+| T5 | TabPFN + scene rows | 4 (1) | +0.021 [−0.054, +0.098] | 0.298 | no | no | +0.022 [−0.006, +0.055] | +0.97 [−1.61, +5.96] |
+| G2 | TabPFN frozen | 3 (2) | +0.038 [−0.064, +0.156] | 0.196 | no | no | +0.010 [−0.043, +0.060] | +0.39 [−2.42, +3.61] |
+| G2 | TabPFN + scene rows | 5 (0) | +0.058 [−0.035, +0.155] | 0.117 | no | no | +0.029 [−0.023, +0.087] | +1.68 [−2.35, +5.02] |
+
+For reference, from the same analysis run (unchanged from Amendment 1): oracle +0.278 [+0.186, +0.389] (T5) and +0.387 [+0.249, +0.517] (G2), both pass; LightGBM with scene rows +0.036 [−0.027, +0.110] and +0.045 [−0.037, +0.124]; LightGBM frozen −0.012 [−0.087, +0.074] and +0.052 [−0.051, +0.133].
+
+- "Points used (dropped)": the TabPFN frozen arm in G2 has two λ points just outside the control's time range. λ 0.1 is at 20.6 s against the control's fastest, 20.7 s; λ 2 is at 35.4 s against its slowest, 35.3 s. So its D rests on three points.
+- No bootstrap draw was empty.
+
+### Verdicts (the sentences Amendment 2 allows)
+- **TabPFN with scene rows: no pass in T5 or G2.** **"TabPFN reading the scene's recent rows did not turn into safety at the same speed either."** The intervals still allow up to 10 (T5) and 16 (G2) points fewer collision crowds.
+- **Frozen TabPFN: no pass in T5 or G2.** **"A frozen TabPFN forecast does not beat a fixed band when behaviour is new."** The intervals allow up to 13 and 16 points.
+- **Disclosure, with either sentence:** simulated crowds, planner v2, TabPFN-3.5-Fast on an RTX 4090; laptop control rows (parity identical); 40 seeds per block, all blocks complete.
+
+### Secondary and observations (no verdict)
+- **No secondary interval excludes 0 for the TabPFN arms.** D_gap is +0.010 to +0.029 m; T_mc is +0.4 to +1.7 s.
+- **The cautious end looks different from the average (observation only).** In T5, TabPFN with scene rows had 8% collision crowds at λ 1 and 2 (26.7 and 31.1 s), where the control had 25% and 20% at 26.0 and 30.0 s; LightGBM with scene rows showed the same direction (15% and 12%).
+  - D averages over all comparable points, and at the fast end the scene arms are no safer than the band (57% against 50% at λ 0.1). So the overall D stays small.
+  - Whether the scene-reading arms help only when the planner is cautious was not a pre-registered question. It would need its own rule and fresh seeds.
+- **Ordering of the realistic arms.** All five realistic quantile sources land within D = −0.012 to +0.058 in the family crowds, with intervals covering 0, against +0.28 and +0.39 for perfect forecasts. TabPFN's arms are not distinguishable from LightGBM's on these seeds; they were not tested against each other.
+
+### Limits
+- Simulated crowds only. The oracle is open-loop. TabPFN runs on a GPU while the control and LightGBM rows come from the laptop CPU: parity was shown for the control arm (5 episodes); TabPFN rows have no CPU counterpart in planner v2.
+- G1 and the no-switch condition were not run with TabPFN (Amendment 2 scope).
+- 40 seeds per block. The intervals are wide enough that gains of 10–16 points in collision share are not excluded for any TabPFN arm.
+- **Wording.** Say: "In the new planner, perfect forecasts cut collision crowds by 28–39 points at the same speed; none of the realistic forecasts we tested (fixed band with an offset, LightGBM, TabPFN, each frozen or reading the scene) passed against a fixed band." Never say: "TabPFN does not help planning", "TabPFN equals LightGBM", or "safer" without "at the same speed" and the interval.

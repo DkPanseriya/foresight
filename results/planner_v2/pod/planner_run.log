@@ -1,0 +1,117 @@
+GPU NVIDIA GeForce RTX 4090
+parity (risk_cvband, T5, lambda 0.5, seeds 8100-8104): IDENTICAL
+   seed  time_capped_pod  collision_steps_pod  moving_collision_steps_pod  min_gap_pod  path_length_pod  time_capped_laptop  collision_steps_laptop  moving_collision_steps_laptop  min_gap_laptop  path_length_laptop
+0  8100             26.0                    0                           0     0.137218            21.04                26.0                       0                              0        0.137218               21.04
+1  8101             21.0                    0                           0     0.218945            20.52                21.0                       0                              0        0.218945               20.52
+2  8102             21.8                    0                           0     0.399960            18.84                21.8                       0                              0        0.399960               18.84
+3  8103             19.4                    1                           1    -0.051587            18.68                19.4                       1                              1       -0.051587               18.68
+4  8104             29.0                    7                           7    -0.168220            25.08                29.0                       7                              7       -0.168220               25.08
+moved partial pv2c-t5-gpu-tabsplit-l0.5-c2 to results/closed/partial/
+moved partial pv2c-t5-gpu-tabsplit-l0.5-c3 to results/closed/partial/
+   3.4 min  pv2c-t5-gpu-tabsplit-l0.5-c1 exit 0  10 episodes  19.4 s/episode  305 ms/plan  (chunk 202 s)
+moved partial pv2c-g2-gpu-tabsplit-l0.5-c2 to results/closed/partial/
+   3.4 min  pv2c-t5-gpu-tabsplit-l0.5-c2 exit 0  10 episodes  19.8 s/episode  307 ms/plan  (chunk 206 s)
+   3.4 min  pv2c-t5-gpu-tabsplit-l0.5-c3 exit 0  10 episodes  19.7 s/episode  313 ms/plan  (chunk 206 s)
+   3.7 min  pv2c-t5-gpu-tabsplit-l0.5-c0 exit 0  10 episodes  21.3 s/episode  313 ms/plan  (chunk 222 s)
+moved partial pv2c-t5-gpu-tabsplit-l1-c1 to results/closed/partial/
+   4.6 min  pv2c-g2-gpu-tabsplit-l0.5-c1 exit 0  10 episodes  26.7 s/episode  337 ms/plan  (chunk 276 s)
+   4.9 min  pv2c-g2-gpu-tabsplit-l0.5-c0 exit 0  10 episodes  28.3 s/episode  344 ms/plan  (chunk 292 s)
+   7.4 min  pv2c-g2-gpu-tabsplit-l0.5-c2 exit 0  10 episodes  23.4 s/episode  312 ms/plan  (chunk 242 s)
+   7.5 min  pv2c-g2-gpu-tabsplit-l0.5-c3 exit 0  10 episodes  23.1 s/episode  308 ms/plan  (chunk 240 s)
+moved partial pv2c-g2-gpu-tabsplit-l1-c1 to results/closed/partial/
+   7.6 min  pv2c-t5-gpu-tabsplit-l1-c0 exit 0  10 episodes  23.7 s/episode  298 ms/plan  (chunk 246 s)
+   7.9 min  pv2c-t5-gpu-tabsplit-l1-c1 exit 0  10 episodes  24.1 s/episode  305 ms/plan  (chunk 248 s)
+moved partial pv2c-g2-gpu-tabsplit-l1-c3 to results/closed/partial/
+   8.8 min  pv2c-t5-gpu-tabsplit-l1-c2 exit 0  10 episodes  24.2 s/episode  298 ms/plan  (chunk 250 s)
+   9.4 min  pv2c-t5-gpu-tabsplit-l1-c3 exit 0  10 episodes  26.2 s/episode  311 ms/plan  (chunk 270 s)
+  11.9 min  pv2c-t5-gpu-tabsplit-l0.25-c0 exit 0  10 episodes  16.8 s/episode  282 ms/plan  (chunk 182 s)
+  12.3 min  pv2c-t5-gpu-tabsplit-l0.25-c1 exit 0  10 episodes  16.3 s/episode  280 ms/plan  (chunk 172 s)
+  12.7 min  pv2c-g2-gpu-tabsplit-l1-c2 exit 0  10 episodes  29.8 s/episode  332 ms/plan  (chunk 306 s)
+  13.2 min  pv2c-g2-gpu-tabsplit-l1-c3 exit 0  10 episodes  30.8 s/episode  331 ms/plan  (chunk 316 s)
+  13.4 min  pv2c-g2-gpu-tabsplit-l1-c1 exit 0  10 episodes  34.3 s/episode  336 ms/plan  (chunk 352 s)
+  13.5 min  pv2c-g2-gpu-tabsplit-l1-c0 exit 0  10 episodes  35.2 s/episode  339 ms/plan  (chunk 360 s)
+  14.9 min  pv2c-t5-gpu-tabsplit-l0.25-c2 exit 0  10 episodes  17.0 s/episode  287 ms/plan  (chunk 178 s)
+  15.3 min  pv2c-t5-gpu-tabsplit-l0.25-c3 exit 0  10 episodes  17.0 s/episode  286 ms/plan  (chunk 178 s)
+  16.3 min  pv2c-g2-gpu-tabsplit-l0.25-c0 exit 0  10 episodes  20.4 s/episode  308 ms/plan  (chunk 212 s)
+  16.8 min  pv2c-g2-gpu-tabsplit-l0.25-c1 exit 0  10 episodes  20.7 s/episode  303 ms/plan  (chunk 214 s)
+  17.0 min  pv2c-g2-gpu-tabsplit-l0.25-c2 exit 0  10 episodes  21.0 s/episode  309 ms/plan  (chunk 218 s)
+  17.2 min  pv2c-g2-gpu-tabsplit-l0.25-c3 exit 0  10 episodes  21.2 s/episode  314 ms/plan  (chunk 220 s)
+  20.0 min  pv2c-t5-gpu-tabsplit-l2-c0 exit 0  10 episodes  29.6 s/episode  318 ms/plan  (chunk 304 s)
+  20.4 min  pv2c-t5-gpu-tabsplit-l2-c1 exit 0  10 episodes  29.4 s/episode  315 ms/plan  (chunk 302 s)
+  21.3 min  pv2c-t5-gpu-tabsplit-l2-c2 exit 0  10 episodes  29.2 s/episode  309 ms/plan  (chunk 300 s)
+  22.3 min  pv2c-t5-gpu-tabsplit-l2-c3 exit 0  10 episodes  32.1 s/episode  311 ms/plan  (chunk 328 s)
+  23.8 min  pv2c-g2-gpu-tabsplit-l2-c0 exit 0  10 episodes  39.8 s/episode  351 ms/plan  (chunk 406 s)
+  24.0 min  pv2c-t5-gpu-tabsplit-l0.1-c0 exit 0  10 episodes  15.2 s/episode  267 ms/plan  (chunk 160 s)
+  24.1 min  pv2c-g2-gpu-tabsplit-l2-c1 exit 0  10 episodes  40.6 s/episode  345 ms/plan  (chunk 414 s)
+  25.0 min  pv2c-t5-gpu-tabsplit-l0.1-c1 exit 0  10 episodes  15.1 s/episode  278 ms/plan  (chunk 162 s)
+  26.7 min  pv2c-t5-gpu-tabsplit-l0.1-c2 exit 0  10 episodes  16.4 s/episode  286 ms/plan  (chunk 172 s)
+  26.8 min  pv2c-g2-gpu-tabsplit-l2-c2 exit 0  10 episodes  40.0 s/episode  354 ms/plan  (chunk 408 s)
+  27.0 min  pv2c-t5-gpu-tabsplit-l0.1-c3 exit 0  10 episodes  16.9 s/episode  300 ms/plan  (chunk 176 s)
+  27.1 min  pv2c-g2-gpu-tabsplit-l2-c3 exit 0  10 episodes  39.1 s/episode  347 ms/plan  (chunk 400 s)
+  27.4 min  pv2c-g2-gpu-tabsplit-l0.1-c0 exit 0  10 episodes  18.9 s/episode  301 ms/plan  (chunk 196 s)
+  28.3 min  pv2c-g2-gpu-tabsplit-l0.1-c1 exit 0  10 episodes  18.5 s/episode  291 ms/plan  (chunk 194 s)
+  28.5 min  pv2c-t5-gpu-tab-l0.5-c1 exit 0  10 episodes  7.8 s/episode  94 ms/plan  (chunk 86 s)
+  28.6 min  pv2c-t5-gpu-tab-l0.5-c0 exit 0  10 episodes  8.6 s/episode  95 ms/plan  (chunk 94 s)
+  28.9 min  pv2c-t5-gpu-tab-l0.5-c2 exit 0  10 episodes  7.8 s/episode  92 ms/plan  (chunk 86 s)
+  29.7 min  pv2c-t5-gpu-tab-l0.5-c3 exit 0  10 episodes  7.7 s/episode  92 ms/plan  (chunk 84 s)
+  29.9 min  pv2c-g2-gpu-tabsplit-l0.1-c2 exit 0  10 episodes  17.7 s/episode  281 ms/plan  (chunk 186 s)
+  30.0 min  pv2c-g2-gpu-tabsplit-l0.1-c3 exit 0  10 episodes  18.2 s/episode  284 ms/plan  (chunk 190 s)
+  30.5 min  pv2c-g2-gpu-tab-l0.5-c1 exit 0  10 episodes  10.4 s/episode  94 ms/plan  (chunk 112 s)
+  30.5 min  pv2c-g2-gpu-tab-l0.5-c0 exit 0  10 episodes  10.7 s/episode  92 ms/plan  (chunk 116 s)
+  30.7 min  pv2c-g2-gpu-tab-l0.5-c2 exit 0  10 episodes  10.0 s/episode  91 ms/plan  (chunk 108 s)
+  31.6 min  pv2c-g2-gpu-tab-l0.5-c3 exit 0  10 episodes  10.4 s/episode  90 ms/plan  (chunk 112 s)
+  31.6 min  pv2c-t5-gpu-tab-l1-c0 exit 0  10 episodes  9.6 s/episode  89 ms/plan  (chunk 104 s)
+  31.7 min  pv2c-t5-gpu-tab-l1-c1 exit 0  10 episodes  9.4 s/episode  91 ms/plan  (chunk 102 s)
+  32.1 min  pv2c-t5-gpu-tab-l1-c2 exit 0  10 episodes  8.9 s/episode  90 ms/plan  (chunk 98 s)
+  32.3 min  pv2c-t5-gpu-tab-l1-c3 exit 0  10 episodes  10.1 s/episode  90 ms/plan  (chunk 108 s)
+  33.2 min  pv2c-g2-gpu-tab-l1-c0 exit 0  10 episodes  14.3 s/episode  90 ms/plan  (chunk 150 s)
+  33.5 min  pv2c-t5-gpu-tab-l0.25-c0 exit 0  10 episodes  7.1 s/episode  92 ms/plan  (chunk 80 s)
+  33.6 min  pv2c-t5-gpu-tab-l0.25-c1 exit 0  10 episodes  6.5 s/episode  87 ms/plan  (chunk 72 s)
+  33.8 min  pv2c-g2-gpu-tab-l1-c2 exit 0  10 episodes  12.1 s/episode  93 ms/plan  (chunk 128 s)
+  34.0 min  pv2c-g2-gpu-tab-l1-c1 exit 0  10 episodes  13.5 s/episode  89 ms/plan  (chunk 142 s)
+  34.1 min  pv2c-g2-gpu-tab-l1-c3 exit 0  10 episodes  13.2 s/episode  96 ms/plan  (chunk 140 s)
+  34.5 min  pv2c-t5-gpu-tab-l0.25-c2 exit 0  10 episodes  6.6 s/episode  87 ms/plan  (chunk 72 s)
+  34.8 min  pv2c-t5-gpu-tab-l0.25-c3 exit 0  10 episodes  6.9 s/episode  89 ms/plan  (chunk 76 s)
+  35.2 min  pv2c-g2-gpu-tab-l0.25-c0 exit 0  10 episodes  8.7 s/episode  94 ms/plan  (chunk 94 s)
+  35.5 min  pv2c-g2-gpu-tab-l0.25-c1 exit 0  10 episodes  9.0 s/episode  94 ms/plan  (chunk 98 s)
+  35.6 min  pv2c-g2-gpu-tab-l0.25-c2 exit 0  10 episodes  8.4 s/episode  93 ms/plan  (chunk 92 s)
+  35.7 min  pv2c-g2-gpu-tab-l0.25-c3 exit 0  10 episodes  8.3 s/episode  92 ms/plan  (chunk 90 s)
+  36.7 min  pv2c-t5-gpu-tab-l2-c0 exit 0  10 episodes  12.0 s/episode  90 ms/plan  (chunk 128 s)
+  37.0 min  pv2c-t5-gpu-tab-l2-c1 exit 0  10 episodes  12.2 s/episode  89 ms/plan  (chunk 128 s)
+  37.3 min  pv2c-t5-gpu-tab-l2-c2 exit 0  10 episodes  11.4 s/episode  89 ms/plan  (chunk 122 s)
+  37.6 min  pv2c-t5-gpu-tab-l2-c3 exit 0  10 episodes  11.3 s/episode  91 ms/plan  (chunk 122 s)
+  38.5 min  pv2c-t5-gpu-tab-l0.1-c0 exit 0  10 episodes  6.4 s/episode  88 ms/plan  (chunk 72 s)
+  38.6 min  pv2c-g2-gpu-tab-l2-c1 exit 0  10 episodes  16.5 s/episode  95 ms/plan  (chunk 174 s)
+  38.6 min  pv2c-g2-gpu-tab-l2-c0 exit 0  10 episodes  17.2 s/episode  91 ms/plan  (chunk 180 s)
+  38.7 min  pv2c-t5-gpu-tab-l0.1-c1 exit 0  10 episodes  6.0 s/episode  86 ms/plan  (chunk 68 s)
+  39.7 min  pv2c-g2-gpu-tab-l2-c2 exit 0  10 episodes  17.0 s/episode  94 ms/plan  (chunk 178 s)
+  39.7 min  pv2c-t5-gpu-tab-l0.1-c2 exit 0  10 episodes  6.1 s/episode  88 ms/plan  (chunk 68 s)
+  39.8 min  pv2c-g2-gpu-tab-l2-c3 exit 0  10 episodes  16.0 s/episode  93 ms/plan  (chunk 168 s)
+  39.8 min  pv2c-t5-gpu-tab-l0.1-c3 exit 0  10 episodes  6.5 s/episode  90 ms/plan  (chunk 72 s)
+  40.1 min  pv2c-g2-gpu-tab-l0.1-c0 exit 0  10 episodes  7.5 s/episode  89 ms/plan  (chunk 84 s)
+  40.2 min  pv2c-g2-gpu-tab-l0.1-c1 exit 0  10 episodes  7.6 s/episode  89 ms/plan  (chunk 84 s)
+  41.0 min  pv2c-g2-gpu-tab-l0.1-c2 exit 0  10 episodes  6.9 s/episode  77 ms/plan  (chunk 76 s)
+  41.0 min  pv2c-g2-gpu-tab-l0.1-c3 exit 0  10 episodes  7.1 s/episode  77 ms/plan  (chunk 80 s)
+              arm crowd  risk_lambda  seeds_done  s_per_episode  complete
+risk_tabpfn_split    t5         0.50          40      20.067733      True
+risk_tabpfn_split    g2         0.50          40      25.387404      True
+risk_tabpfn_split    t5         1.00          40      24.523486      True
+risk_tabpfn_split    g2         1.00          40      32.545707      True
+risk_tabpfn_split    t5         0.25          40      16.794507      True
+risk_tabpfn_split    g2         0.25          40      20.806198      True
+risk_tabpfn_split    t5         2.00          40      30.067434      True
+risk_tabpfn_split    g2         2.00          40      39.877656      True
+risk_tabpfn_split    t5         0.10          40      15.875504      True
+risk_tabpfn_split    g2         0.10          40      18.311127      True
+      risk_tabpfn    t5         0.50          40       7.992696      True
+      risk_tabpfn    g2         0.50          40      10.378653      True
+      risk_tabpfn    t5         1.00          40       9.491571      True
+      risk_tabpfn    g2         1.00          40      13.279257      True
+      risk_tabpfn    t5         0.25          40       6.760677      True
+      risk_tabpfn    g2         0.25          40       8.612031      True
+      risk_tabpfn    t5         2.00          40      11.717256      True
+      risk_tabpfn    g2         2.00          40      16.706089      True
+      risk_tabpfn    t5         0.10          40       6.231385      True
+      risk_tabpfn    g2         0.10          40       7.297907      True
+total 41.0 min; control source for D: laptop
+EXIT 0

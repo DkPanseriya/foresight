@@ -1,0 +1,18 @@
+bank data/crowd_cross_t2_h123: 62 episodes, 351513 rows without 'erratic'
+risk_tabpfn_split: frozen TabPFN fitted on 2000 rows in 2.0 s
+risk_tabpfn_split seed 8120  reached True  t_goal 20.0  collisions 0 (moving 0)  min gap 0.05 m  freeze 0%  fallback 0%  275 ms/plan  (16 s)
+risk_tabpfn_split seed 8121  reached True  t_goal 19.8  collisions 0 (moving 0)  min gap 0.10 m  freeze 0%  fallback 0%  272 ms/plan  (16 s)
+risk_tabpfn_split seed 8122  reached True  t_goal 21.400000000000002  collisions 0 (moving 0)  min gap 0.11 m  freeze 0%  fallback 0%  295 ms/plan  (19 s)
+risk_tabpfn_split seed 8123  reached True  t_goal 23.8  collisions 8 (moving 8)  min gap -0.16 m  freeze 0%  fallback 5%  293 ms/plan  (21 s)
+risk_tabpfn_split seed 8124  reached True  t_goal 18.8  collisions 1 (moving 1)  min gap -0.06 m  freeze 0%  fallback 0%  256 ms/plan  (14 s)
+risk_tabpfn_split seed 8125  reached True  t_goal 17.6  collisions 0 (moving 0)  min gap 0.24 m  freeze 0%  fallback 0%  317 ms/plan  (16 s)
+risk_tabpfn_split seed 8126  reached True  t_goal 23.0  collisions 0 (moving 0)  min gap 0.21 m  freeze 0%  fallback 0%  286 ms/plan  (19 s)
+risk_tabpfn_split seed 8127  reached True  t_goal 19.8  collisions 1 (moving 1)  min gap -0.03 m  freeze 0%  fallback 0%  296 ms/plan  (17 s)
+risk_tabpfn_split seed 8128  reached True  t_goal 20.6  collisions 5 (moving 5)  min gap -0.26 m  freeze 0%  fallback 2%  289 ms/plan  (17 s)
+risk_tabpfn_split seed 8129  reached True  t_goal 18.400000000000002  collisions 0 (moving 0)  min gap 0.04 m  freeze 0%  fallback 0%  285 ms/plan  (15 s)
+                   reached  time_to_goal  ...  fallback_rate  pred_ms_per_plan
+planner                                   ...                                 
+risk_tabpfn_split      1.0         20.32  ...          0.007           286.574
+
+[1 rows x 9 columns]
+wrote results/closed/20261124-193750-pv2c-t5-gpu-tabsplit-l0.25-c2.csv

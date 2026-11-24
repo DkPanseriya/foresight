@@ -243,7 +243,10 @@ def main():
         if base_all:
             pd.concat([b.assign(crowd=c) for c, b in base_all.items()]).to_csv(f"{a.out}_baselines.csv", index=False)
     if a.fig:
-        for f in figure(pts_all, base_all, a.cond, ROOT / "media", Path(a.out).name if a.out else "<out>"):
+        if a.gpu:                                       # Amendment 2: family crowds only, separate file names
+            pts_all = {c: v for c, v in pts_all.items() if c in FAMILY}
+        for f in figure(pts_all, base_all, a.cond + ("_gpu" if a.gpu else ""), ROOT / "media",
+                        Path(a.out).name if a.out else "<out>"):
             print("wrote", f)
     return 0
 

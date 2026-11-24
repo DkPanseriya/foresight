@@ -1,0 +1,9 @@
+bank data/crowd_cross_t2_h123: 62 episodes, 351513 rows without 'erratic'
+risk_tabpfn_split: frozen TabPFN fitted on 2000 rows in 2.1 s
+risk_tabpfn_split seed 8099  reached True  t_goal 25.0  collisions 0 (moving 0)  min gap 0.03 m  freeze 2%  fallback 0%  216 ms/plan  (17 s)
+                   reached  time_to_goal  ...  fallback_rate  pred_ms_per_plan
+planner                                   ...                                 
+risk_tabpfn_split      1.0          25.0  ...            0.0            215.59
+
+[1 rows x 9 columns]
+wrote results/closed/20261124-192244-pv2-smoke-pod-tabsplit.csv

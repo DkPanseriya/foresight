@@ -1,0 +1,12 @@
+bank data/crowd_cross_t2_h123: 62 episodes, 351513 rows without 'erratic'
+risk_cvband  seed 8100  reached True  t_goal 26.0  collisions 0 (moving 0)  min gap 0.14 m  freeze 0%  fallback 0%  4 ms/plan  (4 s)
+risk_cvband  seed 8101  reached True  t_goal 21.0  collisions 0 (moving 0)  min gap 0.22 m  freeze 0%  fallback 0%  4 ms/plan  (2 s)
+risk_cvband  seed 8102  reached True  t_goal 21.8  collisions 0 (moving 0)  min gap 0.40 m  freeze 0%  fallback 0%  4 ms/plan  (3 s)
+risk_cvband  seed 8103  reached True  t_goal 19.400000000000002  collisions 1 (moving 1)  min gap -0.05 m  freeze 0%  fallback 2%  4 ms/plan  (2 s)
+risk_cvband  seed 8104  reached True  t_goal 29.0  collisions 7 (moving 7)  min gap -0.17 m  freeze 0%  fallback 1%  4 ms/plan  (4 s)
+             reached  time_to_goal  ...  fallback_rate  pred_ms_per_plan
+planner                             ...                                 
+risk_cvband      1.0         23.44  ...          0.007             3.766
+
+[1 rows x 9 columns]
+wrote results/closed/20261124-192326-pv2-smoke-podparity.csv

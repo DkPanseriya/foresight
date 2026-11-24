@@ -1,0 +1,4 @@
+name, memory.total [MiB], driver_version
+NVIDIA GeForce RTX 4090, 24564 MiB, 595.112.07
+torch 2.8.0+cu129 cuda 12.9 numpy 2.5.4 pandas 2.3.3 tabpfn 10.2.0
+128
