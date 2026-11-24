@@ -1,0 +1,7 @@
+[eqmotion same s0] pair hotel,zara1: 1125 windows, 30 epochs, 17 s
+[eqmotion same s0] pair zara2,univ: 1125 windows, 30 epochs, 16 s
+[eqmotion same s1] pair hotel,zara1: 1125 windows, 30 epochs, 17 s
+[eqmotion same s1] pair zara2,univ: 1125 windows, 30 epochs, 17 s
+[eqmotion same s2] pair hotel,zara1: 1125 windows, 30 epochs, 17 s
+[eqmotion same s2] pair zara2,univ: 1125 windows, 30 epochs, 17 s
+[eqmotion same] done in 1.7 min

@@ -1,0 +1,3 @@
+[gate eqmotion all all fold univ] training rows 18528: median +2.0 s error 0.264 m vs constant velocity 0.254 m -> pass
+[eqmotion all all] held out univ: 18528 windows, refit 251 s, calibrated on 18528 rows
+[eqmotion all] done in 4.2 min

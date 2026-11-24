@@ -1,0 +1,76 @@
+[lstm same s0] pair eth,hotel hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair eth,hotel hidden 64: 1125 train windows, 5 s
+[lstm same s0] pair eth,zara1 hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair eth,zara1 hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair eth,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair eth,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair eth,univ hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair eth,univ hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair hotel,zara1 hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair hotel,zara1 hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair hotel,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair hotel,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair hotel,univ hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair hotel,univ hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair zara1,zara2 hidden 32: 1125 train windows, 5 s
+[lstm same s0] pair zara1,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair zara1,univ hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair zara1,univ hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair zara2,univ hidden 32: 1125 train windows, 5 s
+[lstm same s0] pair zara2,univ hidden 64: 1125 train windows, 5 s
+[lstm same s0] held out eth: chose hidden 32, 500 steps (inner 1.7683); refit 1 s
+[lstm same s0] held out hotel: chose hidden 32, 500 steps (inner 1.8351); refit 1 s
+[lstm same s0] held out zara1: chose hidden 32, 1000 steps (inner 1.8297); refit 3 s
+[lstm same s0] held out zara2: chose hidden 32, 500 steps (inner 1.7612); refit 1 s
+[lstm same s0] held out univ: chose hidden 32, 500 steps (inner 1.5885); refit 1 s
+[lstm same s1] pair eth,hotel hidden 32: 1125 train windows, 6 s
+[lstm same s1] pair eth,hotel hidden 64: 1125 train windows, 5 s
+[lstm same s1] pair eth,zara1 hidden 32: 1125 train windows, 5 s
+[lstm same s1] pair eth,zara1 hidden 64: 1125 train windows, 6 s
+[lstm same s1] pair eth,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s1] pair eth,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s1] pair eth,univ hidden 32: 1125 train windows, 6 s
+[lstm same s1] pair eth,univ hidden 64: 1125 train windows, 6 s
+[lstm same s1] pair hotel,zara1 hidden 32: 1125 train windows, 8 s
+[lstm same s1] pair hotel,zara1 hidden 64: 1125 train windows, 5 s
+[lstm same s1] pair hotel,zara2 hidden 32: 1125 train windows, 5 s
+[lstm same s1] pair hotel,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s1] pair hotel,univ hidden 32: 1125 train windows, 5 s
+[lstm same s1] pair hotel,univ hidden 64: 1125 train windows, 7 s
+[lstm same s1] pair zara1,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s1] pair zara1,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s1] pair zara1,univ hidden 32: 1125 train windows, 8 s
+[lstm same s1] pair zara1,univ hidden 64: 1125 train windows, 8 s
+[lstm same s1] pair zara2,univ hidden 32: 1125 train windows, 9 s
+[lstm same s1] pair zara2,univ hidden 64: 1125 train windows, 9 s
+[lstm same s1] held out eth: chose hidden 32, 1000 steps (inner 1.7077); refit 3 s
+[lstm same s1] held out hotel: chose hidden 32, 500 steps (inner 1.7941); refit 1 s
+[lstm same s1] held out zara1: chose hidden 32, 500 steps (inner 1.7316); refit 2 s
+[lstm same s1] held out zara2: chose hidden 32, 500 steps (inner 1.7295); refit 2 s
+[lstm same s1] held out univ: chose hidden 32, 500 steps (inner 1.5208); refit 2 s
+[lstm same s2] pair eth,hotel hidden 32: 1125 train windows, 8 s
+[lstm same s2] pair eth,hotel hidden 64: 1125 train windows, 9 s
+[lstm same s2] pair eth,zara1 hidden 32: 1125 train windows, 6 s
+[lstm same s2] pair eth,zara1 hidden 64: 1125 train windows, 6 s
+[lstm same s2] pair eth,zara2 hidden 32: 1125 train windows, 13 s
+[lstm same s2] pair eth,zara2 hidden 64: 1125 train windows, 8 s
+[lstm same s2] pair eth,univ hidden 32: 1125 train windows, 8 s
+[lstm same s2] pair eth,univ hidden 64: 1125 train windows, 6 s
+[lstm same s2] pair hotel,zara1 hidden 32: 1125 train windows, 6 s
+[lstm same s2] pair hotel,zara1 hidden 64: 1125 train windows, 6 s
+[lstm same s2] pair hotel,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s2] pair hotel,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s2] pair hotel,univ hidden 32: 1125 train windows, 8 s
+[lstm same s2] pair hotel,univ hidden 64: 1125 train windows, 7 s
+[lstm same s2] pair zara1,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s2] pair zara1,zara2 hidden 64: 1125 train windows, 9 s
+[lstm same s2] pair zara1,univ hidden 32: 1125 train windows, 8 s
+[lstm same s2] pair zara1,univ hidden 64: 1125 train windows, 6 s
+[lstm same s2] pair zara2,univ hidden 32: 1125 train windows, 7 s
+[lstm same s2] pair zara2,univ hidden 64: 1125 train windows, 6 s
+[lstm same s2] held out eth: chose hidden 32, 1000 steps (inner 1.6320); refit 3 s
+[lstm same s2] held out hotel: chose hidden 64, 500 steps (inner 1.7030); refit 1 s
+[lstm same s2] held out zara1: chose hidden 64, 500 steps (inner 1.6809); refit 1 s
+[lstm same s2] held out zara2: chose hidden 64, 500 steps (inner 1.6299); refit 1 s
+[lstm same s2] held out univ: chose hidden 64, 500 steps (inner 1.5152); refit 2 s
+[lstm same] done in 6.9 min

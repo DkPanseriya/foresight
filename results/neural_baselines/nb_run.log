@@ -1,0 +1,173 @@
+plan for 100 min: Trajectron++ 100 epochs, EqMotion 30 epochs, LSTM ~13.5 min (0 = skipped)
+[lstm all all] pair eth,hotel hidden 32: 27212 train windows, 12 s
+[lstm all all] pair eth,hotel hidden 64: 27212 train windows, 13 s
+[lstm all all] pair eth,hotel hidden 128: 27212 train windows, 11 s
+[lstm all all] pair eth,zara1 hidden 32: 26712 train windows, 12 s
+[lstm all all] pair eth,zara1 hidden 64: 26712 train windows, 11 s
+[lstm all all] pair eth,zara1 hidden 128: 26712 train windows, 12 s
+[lstm all all] pair eth,zara2 hidden 32: 23046 train windows, 12 s
+[lstm all all] pair eth,zara2 hidden 64: 23046 train windows, 11 s
+[lstm all all] pair eth,zara2 hidden 128: 23046 train windows, 12 s
+[lstm all all] pair eth,univ hidden 32: 13276 train windows, 11 s
+[lstm all all] pair eth,univ hidden 64: 13276 train windows, 11 s
+[lstm all all] pair eth,univ hidden 128: 13276 train windows, 11 s
+[lstm all all] pair hotel,zara1 hidden 32: 29094 train windows, 12 s
+[lstm all all] pair hotel,zara1 hidden 64: 29094 train windows, 11 s
+[lstm all all] pair hotel,zara1 hidden 128: 29094 train windows, 12 s
+[lstm all all] pair hotel,zara2 hidden 32: 25428 train windows, 11 s
+[lstm all all] pair hotel,zara2 hidden 64: 25428 train windows, 11 s
+[lstm all all] pair hotel,zara2 hidden 128: 25428 train windows, 11 s
+[lstm all all] pair hotel,univ hidden 32: 15658 train windows, 11 s
+[lstm all all] pair hotel,univ hidden 64: 15658 train windows, 12 s
+[lstm all all] pair hotel,univ hidden 128: 15658 train windows, 12 s
+[lstm all all] pair zara1,zara2 hidden 32: 24928 train windows, 14 s
+[lstm all all] pair zara1,zara2 hidden 64: 24928 train windows, 11 s
+[lstm all all] pair zara1,zara2 hidden 128: 24928 train windows, 12 s
+[lstm all all] pair zara1,univ hidden 32: 15158 train windows, 13 s
+[lstm all all] pair zara1,univ hidden 64: 15158 train windows, 12 s
+[lstm all all] pair zara1,univ hidden 128: 15158 train windows, 11 s
+[lstm all all] pair zara2,univ hidden 32: 11492 train windows, 11 s
+[lstm all all] pair zara2,univ hidden 64: 11492 train windows, 12 s
+[lstm all all] pair zara2,univ hidden 128: 11492 train windows, 13 s
+[lstm all all] held out eth: chose hidden 128, 1000 steps (inner 1.4863); refit 3 s
+[lstm all all] held out hotel: chose hidden 64, 2000 steps (inner 1.6256); refit 6 s
+[lstm all all] held out zara1: chose hidden 32, 4000 steps (inner 1.5239); refit 13 s
+[lstm all all] held out zara2: chose hidden 128, 1000 steps (inner 1.5878); refit 3 s
+[lstm all all] held out univ: chose hidden 128, 1000 steps (inner 1.4593); refit 3 s
+[lstm all] done in 6.3 min
+== p1_lstm_all: ok after 6 min
+== p3_eqmotion_all: ok after 19 min
+[lstm same s0] pair eth,hotel hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair eth,hotel hidden 64: 1125 train windows, 5 s
+[lstm same s0] pair eth,zara1 hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair eth,zara1 hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair eth,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair eth,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair eth,univ hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair eth,univ hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair hotel,zara1 hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair hotel,zara1 hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair hotel,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair hotel,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair hotel,univ hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair hotel,univ hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair zara1,zara2 hidden 32: 1125 train windows, 5 s
+[lstm same s0] pair zara1,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair zara1,univ hidden 32: 1125 train windows, 6 s
+[lstm same s0] pair zara1,univ hidden 64: 1125 train windows, 6 s
+[lstm same s0] pair zara2,univ hidden 32: 1125 train windows, 5 s
+[lstm same s0] pair zara2,univ hidden 64: 1125 train windows, 5 s
+[lstm same s0] held out eth: chose hidden 32, 500 steps (inner 1.7683); refit 1 s
+[lstm same s0] held out hotel: chose hidden 32, 500 steps (inner 1.8351); refit 1 s
+[lstm same s0] held out zara1: chose hidden 32, 1000 steps (inner 1.8297); refit 3 s
+[lstm same s0] held out zara2: chose hidden 32, 500 steps (inner 1.7612); refit 1 s
+[lstm same s0] held out univ: chose hidden 32, 500 steps (inner 1.5885); refit 1 s
+[lstm same s1] pair eth,hotel hidden 32: 1125 train windows, 6 s
+[lstm same s1] pair eth,hotel hidden 64: 1125 train windows, 5 s
+[lstm same s1] pair eth,zara1 hidden 32: 1125 train windows, 5 s
+[lstm same s1] pair eth,zara1 hidden 64: 1125 train windows, 6 s
+[lstm same s1] pair eth,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s1] pair eth,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s1] pair eth,univ hidden 32: 1125 train windows, 6 s
+[lstm same s1] pair eth,univ hidden 64: 1125 train windows, 6 s
+[lstm same s1] pair hotel,zara1 hidden 32: 1125 train windows, 8 s
+[lstm same s1] pair hotel,zara1 hidden 64: 1125 train windows, 5 s
+[lstm same s1] pair hotel,zara2 hidden 32: 1125 train windows, 5 s
+[lstm same s1] pair hotel,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s1] pair hotel,univ hidden 32: 1125 train windows, 5 s
+[lstm same s1] pair hotel,univ hidden 64: 1125 train windows, 7 s
+[lstm same s1] pair zara1,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s1] pair zara1,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s1] pair zara1,univ hidden 32: 1125 train windows, 8 s
+[lstm same s1] pair zara1,univ hidden 64: 1125 train windows, 8 s
+[lstm same s1] pair zara2,univ hidden 32: 1125 train windows, 9 s
+[lstm same s1] pair zara2,univ hidden 64: 1125 train windows, 9 s
+[lstm same s1] held out eth: chose hidden 32, 1000 steps (inner 1.7077); refit 3 s
+[lstm same s1] held out hotel: chose hidden 32, 500 steps (inner 1.7941); refit 1 s
+[lstm same s1] held out zara1: chose hidden 32, 500 steps (inner 1.7316); refit 2 s
+[lstm same s1] held out zara2: chose hidden 32, 500 steps (inner 1.7295); refit 2 s
+[lstm same s1] held out univ: chose hidden 32, 500 steps (inner 1.5208); refit 2 s
+[lstm same s2] pair eth,hotel hidden 32: 1125 train windows, 8 s
+[lstm same s2] pair eth,hotel hidden 64: 1125 train windows, 9 s
+[lstm same s2] pair eth,zara1 hidden 32: 1125 train windows, 6 s
+[lstm same s2] pair eth,zara1 hidden 64: 1125 train windows, 6 s
+[lstm same s2] pair eth,zara2 hidden 32: 1125 train windows, 13 s
+[lstm same s2] pair eth,zara2 hidden 64: 1125 train windows, 8 s
+[lstm same s2] pair eth,univ hidden 32: 1125 train windows, 8 s
+[lstm same s2] pair eth,univ hidden 64: 1125 train windows, 6 s
+[lstm same s2] pair hotel,zara1 hidden 32: 1125 train windows, 6 s
+[lstm same s2] pair hotel,zara1 hidden 64: 1125 train windows, 6 s
+[lstm same s2] pair hotel,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s2] pair hotel,zara2 hidden 64: 1125 train windows, 6 s
+[lstm same s2] pair hotel,univ hidden 32: 1125 train windows, 8 s
+[lstm same s2] pair hotel,univ hidden 64: 1125 train windows, 7 s
+[lstm same s2] pair zara1,zara2 hidden 32: 1125 train windows, 6 s
+[lstm same s2] pair zara1,zara2 hidden 64: 1125 train windows, 9 s
+[lstm same s2] pair zara1,univ hidden 32: 1125 train windows, 8 s
+[lstm same s2] pair zara1,univ hidden 64: 1125 train windows, 6 s
+[lstm same s2] pair zara2,univ hidden 32: 1125 train windows, 7 s
+[lstm same s2] pair zara2,univ hidden 64: 1125 train windows, 6 s
+[lstm same s2] held out eth: chose hidden 32, 1000 steps (inner 1.6320); refit 3 s
+[lstm same s2] held out hotel: chose hidden 64, 500 steps (inner 1.7030); refit 1 s
+[lstm same s2] held out zara1: chose hidden 64, 500 steps (inner 1.6809); refit 1 s
+[lstm same s2] held out zara2: chose hidden 64, 500 steps (inner 1.6299); refit 1 s
+[lstm same s2] held out univ: chose hidden 64, 500 steps (inner 1.5152); refit 2 s
+[lstm same] done in 6.9 min
+== p4_lstm_same: ok after 6 min
+== p6_eqmotion_same: ok after 3 min
+== p2_trajectron_all: failed:1 after 71 min
+== p5_trajectron_same_s0: failed:124 after 19 min
+  rows eth: 1500 test rows, persons match loso5_rows.csv (3 seeds), cv err = |Y|
+  rows hotel: 1500 test rows, persons match loso5_rows.csv (3 seeds), cv err = |Y|
+  rows zara1: 1500 test rows, persons match loso5_rows.csv (3 seeds), cv err = |Y|
+  rows zara2: 1500 test rows, persons match loso5_rows.csv (3 seeds), cv err = |Y|
+  rows univ: 1500 test rows, persons match loso5_rows.csv (3 seeds), cv err = |Y|
+complete arms: ['lstm_all', 'eqmotion_cp_all', 'lstm_same', 'eqmotion_cp_same', 'eqmotion_cpplain_all'] | incomplete or not run: ['trajectron_all', 'trajectron_same', 'trajectron_all_h7']
+scene                   eth  hotel   univ  zara1  zara2  pooled
+model                                                          
+cv_band               1.686  1.337  2.328  1.543  1.722   1.723
+eqmotion_cp_all       1.707  1.246  2.401  1.561  1.540   1.691
+eqmotion_cp_same      1.702  1.203  2.170  1.601  1.403   1.616
+eqmotion_cpplain_all  1.704  1.457  2.656  1.459  1.672   1.790
+lgbm_all              1.521  1.035  1.770  1.252  1.251   1.366
+lgbm_tuned_all        1.530  1.042  1.712  1.255  1.217   1.351
+lgbm_tuned_same       1.637  1.084  1.945  1.336  1.334   1.467
+lstm_all              1.694  1.118  1.974  1.471  1.368   1.525
+lstm_same             1.731  1.336  2.322  1.593  1.694   1.735
+tabpfn                1.500  1.062  1.720  1.283  1.226   1.358
+                      joint90   is90    err  width90
+model                                               
+cv_band                 0.808  1.723  0.355    1.075
+eqmotion_cp_all         0.819  1.691  0.377    1.067
+eqmotion_cp_same        0.840  1.616  0.357    1.071
+eqmotion_cpplain_all    0.824  1.790  0.376    1.131
+lgbm_all                0.807  1.366  0.332    0.876
+lgbm_tuned_all          0.817  1.351  0.335    0.908
+lgbm_tuned_same         0.747  1.467  0.341    0.791
+lstm_all                0.817  1.525  0.354    1.024
+lstm_same               0.799  1.735  0.358    1.057
+tabpfn                  0.828  1.358  0.333    0.923
+                                   scope metric   diff     lo     hi
+comparison                                                          
+tabpfn - lstm_all                 pooled   is90 -0.167 -0.194 -0.140
+tabpfn - eqmotion_cp_all          pooled   is90 -0.333 -0.373 -0.292
+tabpfn - lstm_same                pooled   is90 -0.377 -0.415 -0.341
+tabpfn - eqmotion_cp_same         pooled   is90 -0.258 -0.285 -0.232
+tabpfn - eqmotion_cpplain_all     pooled   is90 -0.431 -0.477 -0.385
+tabpfn - lgbm_tuned_all           pooled   is90  0.007 -0.009  0.023
+tabpfn - lgbm_all                 pooled   is90 -0.008 -0.024  0.008
+tabpfn - cv_band                  pooled   is90 -0.365 -0.403 -0.329
+lstm_all - lgbm_tuned_all         pooled   is90  0.174  0.149  0.199
+eqmotion_cp_all - lgbm_tuned_all  pooled   is90  0.340  0.301  0.380
+
+training length per arm (-1 = chosen by inner validation): {'lstm_all': -1, 'eqmotion_cp_all': 30, 'lstm_same': -1, 'eqmotion_cp_same': 30, 'eqmotion_cpplain_all': 30}
+VERDICT (docs/BASELINES_NEURAL.md rule; only complete arms):
+  Names: Trajectron++ is not complete; no sentence may say 'Trajectron++' or 'the standard uncertainty-aware predictor'.
+  A, all rows: TabPFN (1,500 rows) is better than lstm_all: -0.167 [-0.194, -0.140]
+  A, all rows: TabPFN (1,500 rows) is better than eqmotion_cp_all (at 30 of the authors' 60 epochs): -0.333 [-0.373, -0.292]
+  A, all rows summary: TabPFN is level with or better than every standard neural predictor run (['lstm_all', 'eqmotion_cp_all']; better than ['lstm_all'])
+  B, same 1,500 rows: TabPFN (1,500 rows) is better than lstm_same: -0.377 [-0.415, -0.341]
+  B, same 1,500 rows: TabPFN (1,500 rows) is better than eqmotion_cp_same (at 30 of the authors' 60 epochs): -0.258 [-0.285, -0.232]
+  B, same 1,500 rows summary: TabPFN is level with or better than every standard neural predictor run (['lstm_same', 'eqmotion_cp_same']; better than ['lstm_same'])
+== score: ok after 2 min
+EXIT 0

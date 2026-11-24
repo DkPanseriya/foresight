@@ -1,0 +1,19 @@
+{
+ "budget_min": 100.0,
+ "lane_min": 54.0,
+ "replanned": false,
+ "TRAJ_EPOCHS": 100,
+ "EQ_EPOCHS": 30,
+ "LSTM_MIN": 13.5,
+ "smoke": {
+  "device": "cuda",
+  "torch": "2.8.0+cu129",
+  "quick": false,
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "lstm_sec_per_step": 0.005785858123175179,
+  "eqmotion_sec_per_epoch_per_1k": 0.29362687703768037,
+  "eqmotion_windows_fold_eth": 30082,
+  "trajectron_parallel5_sec_per_epoch": 26.0,
+  "trajectron_parallel5_wall": 98.00267268694006
+ }
+}

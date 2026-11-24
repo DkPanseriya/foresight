@@ -36,7 +36,10 @@ from tools.neural_baselines import traj_aug
 
 TDIR = Path(os.environ.get("TRAJECTRON_DIR", C.ROOT.parent / "third_party/Trajectron-plus-plus")).resolve()
 N_SAMPLES = 2000 if not C.DRY else 100                 # NB_DRY plumbing runs only: fewer samples
-TS_CHUNK, S_CHUNK = 4, 500                          # prediction batching (memory only; same samples model)
+# prediction batching (memory only; same model, but other chunk sizes draw other random samples).
+# Defaults 4 and 500 as pre-registered; the Univ fold of trajectron_all was predicted with NB_TS_CHUNK=1 NB_S_CHUNK=250
+# after two CUDA out-of-memory errors (docs/BASELINES_NEURAL.md, Results; results/neural_baselines/pod_patch_chunks.diff).
+TS_CHUNK, S_CHUNK = int(os.environ.get("NB_TS_CHUNK", 4)), int(os.environ.get("NB_S_CHUNK", 500))
 PH = 12
 STD = {"PEDESTRIAN": {"position": {"x": {"mean": 0, "std": 1}, "y": {"mean": 0, "std": 1}},
                       "velocity": {"x": {"mean": 0, "std": 2}, "y": {"mean": 0, "std": 2}},

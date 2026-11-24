@@ -1,0 +1,25 @@
+[eqmotion all all] pair eth,univ: 13276 windows, 30 epochs, 188 s
+[eqmotion all all] pair eth,zara2: 23046 windows, 30 epochs, 328 s
+[eqmotion all all] pair eth,zara1: 26712 windows, 30 epochs, 391 s
+[eqmotion all all] pair eth,hotel: 27212 windows, 30 epochs, 404 s
+[eqmotion all all] pair zara1,univ: 15158 windows, 30 epochs, 221 s
+[eqmotion all] done in 6.9 min
+[eqmotion all all] pair hotel,zara1: 29094 windows, 30 epochs, 411 s
+[eqmotion all all] pair zara2,univ: 11492 windows, 30 epochs, 138 s
+[eqmotion all] done in 9.2 min
+[eqmotion all all] pair hotel,univ: 15658 windows, 30 epochs, 202 s
+[eqmotion all] done in 10.0 min
+[eqmotion all all] pair zara1,zara2: 24928 windows, 30 epochs, 301 s
+[eqmotion all] done in 10.6 min
+[eqmotion all all] pair hotel,zara2: 25428 windows, 30 epochs, 301 s
+[eqmotion all] done in 11.8 min
+[eqmotion all all] held out univ: 18528 windows, refit 251 s, calibrated on 18528 rows
+[eqmotion all] done in 4.2 min
+[eqmotion all all] held out zara2: 28298 windows, refit 371 s, calibrated on 28298 rows
+[eqmotion all] done in 6.2 min
+[eqmotion all all] held out eth: 30082 windows, refit 392 s, calibrated on 30082 rows
+[eqmotion all] done in 6.6 min
+[eqmotion all all] held out zara1: 31964 windows, refit 414 s, calibrated on 31964 rows
+[eqmotion all] done in 7.0 min
+[eqmotion all all] held out hotel: 32464 windows, refit 435 s, calibrated on 32464 rows
+[eqmotion all] done in 7.3 min

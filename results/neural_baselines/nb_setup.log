@@ -1,0 +1,12 @@
+name, memory.total [MiB], driver_version
+NVIDIA GeForce RTX 4090, 24564 MiB, 595.112.07
+python 3.12.3 torch 2.8.0+cu129 cuda 12.9 True
+vCPU 2
+== setup_pip: ok after 0 min
+  /workspace/Foresight/../third_party/Trajectron-plus-plus at 1031c7bd1a444273af378c1ec1dcca907ba59830, patch trajectron.patch applied
+  Trajectron++ imports ok
+== setup_trajectron: ok after 0 min
+  /workspace/Foresight/../third_party/EqMotion at 5aec2e0b61c511fa93a24138dd90da59a089084b, patch eqmotion.patch applied
+  EqMotion imports ok
+== setup_eqmotion: ok after 0 min
+EXIT 0

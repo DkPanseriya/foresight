@@ -1,0 +1,36 @@
+[lstm all all] pair eth,hotel hidden 32: 27212 train windows, 12 s
+[lstm all all] pair eth,hotel hidden 64: 27212 train windows, 13 s
+[lstm all all] pair eth,hotel hidden 128: 27212 train windows, 11 s
+[lstm all all] pair eth,zara1 hidden 32: 26712 train windows, 12 s
+[lstm all all] pair eth,zara1 hidden 64: 26712 train windows, 11 s
+[lstm all all] pair eth,zara1 hidden 128: 26712 train windows, 12 s
+[lstm all all] pair eth,zara2 hidden 32: 23046 train windows, 12 s
+[lstm all all] pair eth,zara2 hidden 64: 23046 train windows, 11 s
+[lstm all all] pair eth,zara2 hidden 128: 23046 train windows, 12 s
+[lstm all all] pair eth,univ hidden 32: 13276 train windows, 11 s
+[lstm all all] pair eth,univ hidden 64: 13276 train windows, 11 s
+[lstm all all] pair eth,univ hidden 128: 13276 train windows, 11 s
+[lstm all all] pair hotel,zara1 hidden 32: 29094 train windows, 12 s
+[lstm all all] pair hotel,zara1 hidden 64: 29094 train windows, 11 s
+[lstm all all] pair hotel,zara1 hidden 128: 29094 train windows, 12 s
+[lstm all all] pair hotel,zara2 hidden 32: 25428 train windows, 11 s
+[lstm all all] pair hotel,zara2 hidden 64: 25428 train windows, 11 s
+[lstm all all] pair hotel,zara2 hidden 128: 25428 train windows, 11 s
+[lstm all all] pair hotel,univ hidden 32: 15658 train windows, 11 s
+[lstm all all] pair hotel,univ hidden 64: 15658 train windows, 12 s
+[lstm all all] pair hotel,univ hidden 128: 15658 train windows, 12 s
+[lstm all all] pair zara1,zara2 hidden 32: 24928 train windows, 14 s
+[lstm all all] pair zara1,zara2 hidden 64: 24928 train windows, 11 s
+[lstm all all] pair zara1,zara2 hidden 128: 24928 train windows, 12 s
+[lstm all all] pair zara1,univ hidden 32: 15158 train windows, 13 s
+[lstm all all] pair zara1,univ hidden 64: 15158 train windows, 12 s
+[lstm all all] pair zara1,univ hidden 128: 15158 train windows, 11 s
+[lstm all all] pair zara2,univ hidden 32: 11492 train windows, 11 s
+[lstm all all] pair zara2,univ hidden 64: 11492 train windows, 12 s
+[lstm all all] pair zara2,univ hidden 128: 11492 train windows, 13 s
+[lstm all all] held out eth: chose hidden 128, 1000 steps (inner 1.4863); refit 3 s
+[lstm all all] held out hotel: chose hidden 64, 2000 steps (inner 1.6256); refit 6 s
+[lstm all all] held out zara1: chose hidden 32, 4000 steps (inner 1.5239); refit 13 s
+[lstm all all] held out zara2: chose hidden 128, 1000 steps (inner 1.5878); refit 3 s
+[lstm all all] held out univ: chose hidden 128, 1000 steps (inner 1.4593); refit 3 s
+[lstm all] done in 6.3 min

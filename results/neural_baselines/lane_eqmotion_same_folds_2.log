@@ -1,0 +1,7 @@
+[gate eqmotion same s0 fold zara1] training rows 1500: median +2.0 s error 0.273 m vs constant velocity 0.276 m -> pass
+[eqmotion same s0] held out zara1: 1500 windows, refit 23 s, calibrated on 1500 rows
+[gate eqmotion same s1 fold zara1] training rows 1500: median +2.0 s error 0.303 m vs constant velocity 0.282 m -> pass
+[eqmotion same s1] held out zara1: 1500 windows, refit 22 s, calibrated on 1500 rows
+[gate eqmotion same s2 fold zara1] training rows 1500: median +2.0 s error 0.277 m vs constant velocity 0.281 m -> pass
+[eqmotion same s2] held out zara1: 1500 windows, refit 23 s, calibrated on 1500 rows
+[eqmotion same] done in 1.2 min

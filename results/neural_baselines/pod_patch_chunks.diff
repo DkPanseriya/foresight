@@ -1,0 +1,4 @@
+39c39
+< TS_CHUNK, S_CHUNK = 4, 500                          # prediction batching (memory only; same samples model)
+---
+> TS_CHUNK, S_CHUNK = int(os.environ.get("NB_TS_CHUNK", 4)), int(os.environ.get("NB_S_CHUNK", 500))   # prediction batching (memory only)

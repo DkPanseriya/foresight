@@ -1,0 +1,30 @@
+[gate trajectron smoke (Zara2 rows outside the test set)] training rows 60: median +2.0 s error 1.327 m vs constant velocity 0.158 m -> FAIL (arm recorded as failed, not scored)
+[gate eqmotion smoke (Zara2 rows outside the test set)] training rows 200: median +2.0 s error 1.899 m vs constant velocity 0.181 m -> FAIL (arm recorded as failed, not scored)
+[gate eqmotion all all fold eth] training rows 30082: median +2.0 s error 0.307 m vs constant velocity 0.293 m -> pass
+[gate eqmotion all all fold zara2] training rows 28298: median +2.0 s error 0.329 m vs constant velocity 0.325 m -> pass
+[gate eqmotion all all fold univ] training rows 18528: median +2.0 s error 0.264 m vs constant velocity 0.254 m -> pass
+[gate eqmotion all all fold hotel] training rows 32464: median +2.0 s error 0.342 m vs constant velocity 0.311 m -> pass
+[gate eqmotion all all fold zara1] training rows 31964: median +2.0 s error 0.351 m vs constant velocity 0.305 m -> pass
+[gate eqmotion same s0 fold eth] training rows 1500: median +2.0 s error 0.269 m vs constant velocity 0.248 m -> pass
+[gate eqmotion same s0 fold zara1] training rows 1500: median +2.0 s error 0.273 m vs constant velocity 0.276 m -> pass
+[gate eqmotion same s0 fold hotel] training rows 1500: median +2.0 s error 0.308 m vs constant velocity 0.286 m -> pass
+[gate eqmotion same s0 fold zara2] training rows 1500: median +2.0 s error 0.285 m vs constant velocity 0.280 m -> pass
+[gate eqmotion same s0 fold univ] training rows 1500: median +2.0 s error 0.261 m vs constant velocity 0.249 m -> pass
+[gate eqmotion same s1 fold eth] training rows 1500: median +2.0 s error 0.283 m vs constant velocity 0.271 m -> pass
+[gate eqmotion same s1 fold univ] training rows 1500: median +2.0 s error 0.266 m vs constant velocity 0.264 m -> pass
+[gate eqmotion same s1 fold zara1] training rows 1500: median +2.0 s error 0.303 m vs constant velocity 0.282 m -> pass
+[gate eqmotion same s1 fold zara2] training rows 1500: median +2.0 s error 0.320 m vs constant velocity 0.298 m -> pass
+[gate eqmotion same s1 fold hotel] training rows 1500: median +2.0 s error 0.321 m vs constant velocity 0.295 m -> pass
+[gate eqmotion same s2 fold zara1] training rows 1500: median +2.0 s error 0.277 m vs constant velocity 0.281 m -> pass
+[gate eqmotion same s2 fold eth] training rows 1500: median +2.0 s error 0.261 m vs constant velocity 0.261 m -> pass
+[gate eqmotion same s2 fold univ] training rows 1500: median +2.0 s error 0.278 m vs constant velocity 0.262 m -> pass
+[gate eqmotion same s2 fold hotel] training rows 1500: median +2.0 s error 0.305 m vs constant velocity 0.300 m -> pass
+[gate eqmotion same s2 fold zara2] training rows 1500: median +2.0 s error 0.297 m vs constant velocity 0.292 m -> pass
+[gate trajectron univ_h5] training rows 300: median +2.0 s error 0.272 m vs constant velocity 0.260 m -> pass
+[gate trajectron zara2_h5] training rows 300: median +2.0 s error 0.266 m vs constant velocity 0.260 m -> pass
+[gate trajectron eth_h5] training rows 300: median +2.0 s error 0.233 m vs constant velocity 0.250 m -> pass
+[gate trajectron zara1_h5] training rows 300: median +2.0 s error 0.274 m vs constant velocity 0.260 m -> pass
+[gate trajectron hotel_h5] training rows 300: median +2.0 s error 0.285 m vs constant velocity 0.302 m -> pass
+[gate trajectron univ_h5_same0] training rows 300: median +2.0 s error 0.269 m vs constant velocity 0.260 m -> pass
+[gate trajectron univ_h5] training rows 300: median +2.0 s error 0.272 m vs constant velocity 0.260 m -> pass
+[gate trajectron univ_h5] training rows 300: median +2.0 s error 0.268 m vs constant velocity 0.260 m -> pass

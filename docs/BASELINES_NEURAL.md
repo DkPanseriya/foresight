@@ -318,3 +318,176 @@ Before this doc was first committed (`c1fda61`), and in the amendment that follo
 **If a third-party model does not install within 10 minutes:** `setup` stops it by `timeout 600`, writes it to `results/neural_baselines/skipped.txt` and continues. `run` skips every arm of that model. Do not debug it on the clock. The result section records it as not run and why, and the rule's "Names" qualifier applies.
 
 **Every step logs wall minutes** to `results/neural_baselines/minutes.csv` (arm, start, end, minutes, status), which the result section will quote.
+
+## Results (pod run Tue 24 Nov; code at commit 982a4d5; `results/neural_baselines/`: `score_rerun.log` is the final report, plus `neural_baselines.csv`, `neural_rows.csv`, `q/`, `gates.log`, `minutes.csv`, `plan.json`, `smoke.json`, `gpu.txt`, run and lane logs)
+
+Written after the run, from the logs alone, by someone who did not run it. Everything above this heading was fixed before any score (commits c1fda61 and 982a4d5) and is unchanged. Times are the pod clock in `minutes.csv`, one hour behind the Berlin file times.
+
+### Run facts
+
+- **Device.** RunPod pod, one NVIDIA GeForce RTX 4090 (24,564 MiB, driver 595.112.07), Python 3.12.3, torch 2.8.0+cu129, CUDA 12.9 (`gpu.txt`). `nproc` reported **2 vCPUs**, against the at least 12 that assumption 9 needed.
+- **Code.** The upload bundle was built from commit 982a4d5 (its `COMMIT` file); `git diff 982a4d5 HEAD -- tools/neural_baselines tools/loso5.py` was empty before this section. Trajectron++ at `1031c7b` and EqMotion at `5aec2e0`, both patches applied, imports ok (`nb_setup.log`).
+- **Setup deviation.** The first `setup_pip` failed (`minutes.csv`, 19:20, `failed:1`) and the second succeeded 74 s later. The operator reports that the pod's system Python refused `pip install` under PEP 668, so a virtual environment with system site packages was made at `/workspace/venv_nb` and `PY` pointed at it. The logs confirm the environment (every `train.py` call runs `/workspace/venv_nb/bin/python`) but do not show the PEP 668 message itself. Nothing beyond `requirements-pod.txt` was installed or pinned.
+- **Order on the pod.** The planner v2 TabPFN run had the GPU first. Its pod logs span 19:22 to 20:05 (file times), about 43 minutes, consistent with the operator's 41 minutes. The neural smoke started at 20:07, after it ended, so the smoke timings were measured on a GPU nothing else was using.
+- **Plan from the measured speeds** (`plan.json`, `replanned: false`): budget argument 100 min, lane limit 54 min, Trajectron++ **100 epochs** (smoke: 26 s per epoch with five folds in parallel), EqMotion **30 epochs** (the authors' 60 did not fit), LSTM about 13.5 min.
+- **Smoke gates.** The two `FAIL (arm recorded as failed, not scored)` lines in `gates.log` belong to the smoke models (Trajectron++ after 1 epoch: 1.327 m against constant velocity 0.158 m; EqMotion after 1 epoch of 3 steps: 1.899 m against 0.181 m). They concern smoke models only, on Zara2 rows outside the test set, as the checks section expects.
+
+**Minutes per arm** (`minutes.csv`):
+
+| Arm | Start | Minutes | Status | Training length |
+|---|---|---|---|---|
+| setup (pip, two clones) | 19:20 | 0.6 | ok after one pip retry | |
+| smoke (tests, checks, timings) | 20:07 | 7.5 | ok | |
+| p1 `lstm_all` | 20:15 | 6.4 | ok | Adam steps chosen by inner validation: 1,000 to 4,000 (hidden 32 to 128) |
+| p3 `eqmotion_cp_all` | 20:21 | 19.3 | ok | 30 epochs (authors 60) |
+| p4 `lstm_same` | 20:40 | 7.0 | ok | 500 or 1,000 steps, hidden 32 or 64 |
+| p6 `eqmotion_cp_same` | 20:47 | 3.1 | ok | 30 epochs |
+| p2 `trajectron_all` (lane 1) | 20:15 | 71.2 | `failed:1` (Univ prediction out of memory) | 100 epochs (authors 100) |
+| p5 `trajectron_same` seed 0 | 21:26 | 19.0 | `failed:124` (timeout at the budget end) | 100 epochs planned |
+| score (first pass) | 21:45 | 2.2 | ok | |
+| Univ prediction of `trajectron_all`, rerun | 21:49 | 6.1 | ok | same trained model |
+
+- Trajectron++ training took 65.3 (ETH), 69.4 (Hotel), 67.8 (Zara1), 60.2 (Zara2) and 41.0 (Univ) minutes for 100 epochs, against about 43 planned. The smoke timed the five folds alone; in the run they shared 2 vCPUs and the GPU with lane 2. That overrun is why p5 started only at 21:26 and was cut by the budget.
+- Prediction of 1,500 rows × 2,000 samples took 118, 61, 72 and 156 s (ETH, Hotel, Zara1, Zara2) and 352 s for Univ at the smaller batches.
+- `minutes.csv` stamps only the successful Univ rerun; the failed first rerun attempt and the score rerun are not stamped. Their times come from the log files.
+
+### The Trajectron++ Univ fold: what happened
+
+1. All five `trajectron_all` folds trained 100 epochs and passed the plumbing gate. Four folds predicted their test rows.
+2. The Univ fold finished training first (41 min) and its prediction ran out of GPU memory: `torch.OutOfMemoryError` on a 5.78 GiB allocation, with this process holding 16.91 GiB and the four other Trajectron++ processes (still training) about 1.08 GiB each (`lane_trajectron_all_univ.log`). The arm was stamped `failed:1` after 71.2 min.
+3. The first score pass (`score.log`, ended 21:47:30) listed `trajectron_all` as incomplete and printed no Trajectron++ number. It did print the other arms' scores.
+4. After the budget, the Univ prediction was rerun alone with the **same** trained model (`model_registrar-100.pt` of `univ_h5`):
+   - with the original batching (4 timesteps, 500 samples): out of memory again, 6.05 GiB requested with 18.06 GiB in use and no other process listed (`lane_trajectron_all_univ_rerun.log`, ended about 21:49);
+   - with `NB_TS_CHUNK=1 NB_S_CHUNK=250`: gate pass (0.268 m against 0.260 m), 1,500 rows × 2,000 samples in 352 s (`lane_trajectron_all_univ_rerun2.log`).
+5. Then the scorer was rerun (`score_rerun.log`). Only the three `trajectron_all_univ_s*.npz` files postdate the first score pass; all 15 `trajectron_all` files record 100 epochs, and the three seed copies of each fold are identical.
+
+**Where the logs differ from the operator's account.** The solo rerun ran out of memory too, so sharing the card with the training folds was not the cause: Univ prediction at 4 timesteps × 500 samples does not fit in 24 GB, and assumption 8 (memory) failed for the densest scene. The batching change is in `pod_patch_chunks.diff`. It changes memory only, but the random draws of the 2,000 samples differ from what the original batching would have drawn (the gate on the same 300 training rows moved from 0.272 to 0.268 m). The rerun ran outside the time budget. It was a resource fix, not a choice made on results, but it came after a score pass had shown the other arms' numbers. `tools/neural_baselines/trajectron_arm.py` now reads `NB_TS_CHUNK` and `NB_S_CHUNK` from the environment (defaults 4 and 500 unchanged), so the committed code reproduces the run.
+
+**Is `trajectron_all` complete under the rule?**
+- **Reading 1, complete (used below).** The rule defines complete as all five held-out scenes at one training length, which the scorer checks; the plan provides for resuming an arm in a later session from its finished folds (epoch rule, last bullets); and the batching is a memory setting, not a change to the model, the epochs or the test rows.
+- **Reading 2, not complete.** The arm was stamped failed inside the budget, and its Univ quantiles came from a code change made after a score pass. Under this reading the "Names" qualifier applies: no sentence may say Trajectron++.
+- The summary sentence is rule A3 under both readings; only the names and the list of arms TabPFN beats change.
+
+### Gates for the scored folds (`gates.log`, all pass)
+
+Median +2.0 s error against constant velocity (m) on training-scene rows that are not test rows; pass means at most 2.0 × constant velocity.
+
+| Arm | ETH | Hotel | Zara1 | Zara2 | Univ |
+|---|---|---|---|---|---|
+| Trajectron++ all (300 rows) | 0.233 vs 0.250 | 0.285 vs 0.302 | 0.274 vs 0.260 | 0.266 vs 0.260 | 0.272 vs 0.260 (run and rerun 1), 0.268 (rerun 2) |
+| EqMotion all (all training rows) | 0.307 vs 0.293 | 0.342 vs 0.311 | 0.351 vs 0.305 | 0.329 vs 0.325 | 0.264 vs 0.254 |
+| EqMotion same, seed 0 (1,500 rows) | 0.269 vs 0.248 | 0.308 vs 0.286 | 0.273 vs 0.276 | 0.285 vs 0.280 | 0.261 vs 0.249 |
+| EqMotion same, seed 1 | 0.283 vs 0.271 | 0.321 vs 0.295 | 0.303 vs 0.282 | 0.320 vs 0.298 | 0.266 vs 0.264 |
+| EqMotion same, seed 2 | 0.261 vs 0.261 | 0.305 vs 0.300 | 0.277 vs 0.281 | 0.297 vs 0.292 | 0.278 vs 0.262 |
+
+Every full-fold gate passes; the highest ratio is 1.15 (EqMotion all, Zara1). The frame check put step 1 at 0.458 to 0.540 m against a last observed step of 0.458 to 0.539 m in the five Trajectron++ folds. The Univ fold of Trajectron++ "same", seed 0, also passed (0.269 vs 0.260) but belongs to an incomplete arm.
+
+### 90% interval score at +2 s (lower is better; `score_rerun.log`, regenerated from `neural_rows.csv` and the stored reference rows)
+
+| Model | ETH | Hotel | Zara1 | Zara2 | Univ | Pooled |
+|---|---|---|---|---|---|---|
+| TabPFN, 1,500 rows (stored) | 1.500 | 1.062 | 1.283 | 1.226 | 1.720 | **1.358** |
+| LightGBM tuned, all rows (stored) | 1.530 | 1.042 | 1.255 | 1.217 | 1.712 | 1.351 |
+| LightGBM pre-set, all rows (stored) | 1.521 | 1.035 | 1.252 | 1.251 | 1.770 | 1.366 |
+| LightGBM tuned, same rows (stored) | 1.637 | 1.084 | 1.336 | 1.334 | 1.945 | 1.467 |
+| LSTM encoder-decoder, all rows | 1.694 | 1.118 | 1.471 | 1.368 | 1.974 | 1.525 |
+| EqMotion + conformal, all rows, 30 of 60 epochs | 1.707 | 1.246 | 1.561 | 1.540 | 2.401 | 1.691 |
+| Trajectron++, all rows, 100 epochs | 1.917 | 1.201 | 1.484 | 1.681 | 2.259 | 1.709 |
+| Constant velocity plus band (stored) | 1.686 | 1.337 | 1.543 | 1.722 | 2.328 | 1.723 |
+| EqMotion + conformal, same rows, 30 epochs | 1.702 | 1.203 | 1.601 | 1.403 | 2.170 | 1.616 |
+| LSTM encoder-decoder, same rows | 1.731 | 1.336 | 1.593 | 1.694 | 2.322 | 1.735 |
+| EqMotion + one-bin conformal, all rows (secondary) | 1.704 | 1.457 | 1.459 | 1.672 | 2.656 | 1.790 |
+
+### Coverage, error and width (pooled over five scenes and three seeds)
+
+| Model | Joint 5–95% coverage (target 81%) | Median error (m) | 5–95% width (m) |
+|---|---|---|---|
+| TabPFN, 1,500 rows | 82.8% | 0.333 | 0.923 |
+| LightGBM tuned, all rows | 81.7% | 0.335 | 0.908 |
+| LSTM, all rows | 81.7% | 0.354 | 1.024 |
+| EqMotion + conformal, all rows | 81.9% | 0.377 | 1.067 |
+| Trajectron++, all rows | **65.9%** | 0.351 | **0.649** |
+| Constant velocity plus band | 80.8% | 0.355 | 1.075 |
+| EqMotion + conformal, same rows | 84.0% | 0.357 | 1.071 |
+| LSTM, same rows | 79.9% | 0.358 | 1.057 |
+| EqMotion + one-bin conformal, all rows | 82.4% | 0.376 | 1.131 |
+
+Trajectron++ covers 59.9% (ETH), 71.8% (Hotel), 69.0% (Zara1), 66.3% (Zara2) and 62.7% (Univ); its ranges are the narrowest of any model in every scene.
+
+### Paired differences, TabPFN minus each arm (interval score; person bootstrap, 2,000 draws, `default_rng(0)` in the fixed order; negative favours TabPFN)
+
+| TabPFN minus | ETH | Hotel | Zara1 | Zara2 | Univ | Pooled |
+|---|---|---|---|---|---|---|
+| LSTM, all rows | −0.194 [−0.253, −0.131] | −0.056 [−0.094, −0.019] | −0.188 [−0.242, −0.128] | −0.142 [−0.202, −0.078] | −0.254 [−0.338, −0.176] | **−0.167 [−0.194, −0.140]** |
+| Trajectron++, all rows | −0.418 [−0.514, −0.332] | −0.139 [−0.220, −0.071] | −0.201 [−0.298, −0.112] | −0.455 [−0.554, −0.368] | −0.539 [−0.644, −0.440] | **−0.350 [−0.393, −0.308]** |
+| EqMotion + conformal, all rows (30 of 60 epochs) | −0.208 [−0.292, −0.124] | −0.184 [−0.252, −0.129] | −0.278 [−0.328, −0.225] | −0.314 [−0.407, −0.220] | −0.681 [−0.815, −0.560] | **−0.333 [−0.372, −0.295]** |
+| LSTM, same rows | −0.231 [−0.295, −0.171] | −0.274 [−0.340, −0.208] | −0.310 [−0.388, −0.241] | −0.468 [−0.549, −0.388] | −0.602 [−0.706, −0.491] | **−0.377 [−0.414, −0.341]** |
+| EqMotion + conformal, same rows (30 epochs) | −0.203 [−0.263, −0.143] | −0.142 [−0.184, −0.101] | −0.317 [−0.364, −0.272] | −0.177 [−0.232, −0.120] | −0.450 [−0.537, −0.370] | **−0.258 [−0.284, −0.231]** |
+| EqMotion + one-bin conformal (secondary) | −0.205 [−0.301, −0.114] | −0.395 [−0.468, −0.322] | −0.175 [−0.230, −0.115] | −0.446 [−0.541, −0.348] | −0.936 [−1.080, −0.803] | −0.431 [−0.475, −0.389] |
+| LightGBM tuned, all rows | −0.030 [−0.065, +0.006] | +0.019 [−0.005, +0.043] | +0.028 [−0.014, +0.075] | +0.009 [−0.025, +0.045] | +0.008 [−0.027, +0.039] | +0.007 [−0.009, +0.022] |
+| LightGBM pre-set, all rows | −0.021 [−0.059, +0.013] | +0.027 [+0.000, +0.054] | +0.032 [+0.000, +0.065] | −0.025 [−0.062, +0.015] | −0.050 [−0.096, −0.008] | −0.008 [−0.024, +0.008] |
+| Constant velocity plus band | −0.186 [−0.265, −0.116] | −0.275 [−0.340, −0.205] | −0.260 [−0.325, −0.196] | −0.496 [−0.575, −0.411] | −0.608 [−0.720, −0.503] | −0.365 [−0.403, −0.327] |
+
+- Every per-scene interval for every neural arm lies below 0: TabPFN has the lower interval score in all five scenes against all five neural arms. The smallest gap is the LSTM on Hotel.
+- Pooled coverage, TabPFN minus arm: LSTM all +0.011 [+0.000, +0.022], Trajectron++ +0.169 [+0.156, +0.182], EqMotion all +0.009 [−0.005, +0.026], EqMotion same −0.011 [−0.020, −0.002]. Pooled median error, TabPFN minus arm: LSTM all −0.021 m, Trajectron++ −0.018 m, EqMotion all −0.045 m, EqMotion same −0.024 m, all intervals below 0.
+- Descriptive, each `all` arm minus tuned LightGBM: LSTM +0.174 [+0.149, +0.199], Trajectron++ +0.357 [+0.317, +0.400], EqMotion +0.340 [+0.302, +0.378].
+- The reference rows reproduce the published values (`lgbm_tuned_all` +0.007, `lgbm_all` −0.008, `cv_band` −0.365; the third decimal of their intervals moves because the arms share one rng stream).
+- **Reproduced on the laptop:** `python -m tools.neural_baselines.score` on the committed `q/` files printed `score_rerun.log` line for line, and its two CSVs match the pod's to 2e-16.
+
+### Verdict by the rule
+
+**A, per arm** (pooled TabPFN minus arm; all intervals entirely below 0):
+- "TabPFN with 1,500 rows beats [our LSTM encoder-decoder] trained on 12 to 22 times more rows": −0.167 [−0.194, −0.140].
+- "TabPFN with 1,500 rows beats [Trajectron++] trained on 12 to 22 times more rows": −0.350 [−0.393, −0.308], at the authors' 100 epochs; reading 1 only. Trajectron++ keeps its own windowing, so it saw 10.4 to 19.3 times as many supervised windows as TabPFN's 1,500 rows (export logs), not 12 to 22.
+- "TabPFN with 1,500 rows beats [EqMotion at 30 of the authors' 60 epochs] trained on 12 to 22 times more rows": −0.333 [−0.372, −0.295]. One head, our training loop, our staging. By the epochs qualifier this counts only as a **tie** in the summary sentence.
+
+**A, summary sentence for claim P3: rule A3.** No arm is better than TabPFN, so A1 does not apply; A2 does not apply because the EqMotion win counts as a tie.
+- **Reading 1 (Trajectron++ complete):** "**On five real scenes, TabPFN with 1,500 rows is level with or better than the standard neural predictors we ran (our LSTM encoder-decoder, Trajectron++, and EqMotion at 30 of the authors' 60 epochs)**"; it beats the LSTM encoder-decoder and Trajectron++.
+- **Reading 2 (Trajectron++ discounted):** "**On five real scenes, TabPFN with 1,500 rows is level with or better than the standard neural predictors we ran (our LSTM encoder-decoder, and EqMotion at 30 of the authors' 60 epochs)**"; it beats the LSTM encoder-decoder. Numbers from `score.log`: LSTM −0.167 [−0.194, −0.140], EqMotion −0.333 [−0.373, −0.292].
+- The P3 sentence "ties one trained on fifteen times more" keeps naming LightGBM and is unchanged: no neural arm beat TabPFN.
+- **Multiplicity.** No pooled interval comes near 0 (the closest upper end is −0.140), so testing three arms against one changes no reading.
+
+**B, same 1,500 rows** (Trajectron++ "same" is incomplete and gets no sentence):
+- "**TabPFN beats [our LSTM encoder-decoder] and ties [EqMotion at 30 of the authors' 60 epochs] on the same data.**" LSTM −0.377 [−0.414, −0.341]; EqMotion −0.258 [−0.284, −0.231].
+- The EqMotion interval lies entirely below 0. The epochs qualifier is written for the A summary sentences, but the scorer committed before any score (982a4d5) applies it to B as well. This section follows the scorer, so the B form "learns more per example ... beats [names]" is not used.
+
+### What it means
+
+- **Against these neural rivals, on this target, TabPFN with 1,500 rows is ahead everywhere we looked**: in all five scenes, against all three `all` arms and both `same` arms. The neural arms are also behind tuned LightGBM on all rows by 0.17 to 0.36 (descriptive). So the P3 picture does not change: gradient boosting on all rows remains the rival TabPFN only ties.
+- **The neural arms are not far from the fixed-margin guess on this target** (post hoc, not under the rule; arm minus constant velocity plus band, pooled, person bootstrap with `default_rng(1)`):
+  - LSTM all −0.198 [−0.238, −0.159] and EqMotion same −0.107 [−0.142, −0.074] are clearly better than it;
+  - Trajectron++ −0.015 [−0.058, +0.028] and EqMotion all −0.032 [−0.080, +0.013] are level with it;
+  - LSTM same +0.012 [+0.001, +0.023] and one-bin EqMotion +0.066 [+0.024, +0.108] are worse.
+  - So "every neural arm is close to or worse than constant velocity" is not what the data say: two arms beat it clearly. Neither third-party model trained on all rows beats it. That fits Schöller et al. 2020 (`docs/REFERENCES.md` [1], row 1): on ETH/UCY, constant velocity on average matched or beat the deterministic neural predictors they tested.
+- **Trajectron++ loses on its ranges, not its centre.** Its median error (0.351 m) is level with constant velocity (0.355 m) and 0.018 m behind TabPFN, but its 5–95% ranges are 0.65 m wide against TabPFN's 0.92 m and cover 65.9% against the 81% target. As staged here (2,000 full-distribution samples, empirical quantiles; assumption 7), its predictive distribution is too narrow on a new scene.
+- **EqMotion's numbers point at our staging.** The conformal ranges did their job (coverage 81.9%), but its median error is the worst of all models (0.377 m), and the 1,500-row version scores better than the all-rows version (1.616 against 1.691). That pattern suggests under-training or staging (one head, 30 of 60 epochs, one setting for every fold), not a property of the model.
+- **What the neural arms saw and how they were scored.** A 6-point history (2.0 s) on the 0.4 s grid where their authors use 8 points; TabPFN's Kalman features carry memory from before t − 2.0 s, and the arm that bounds this (`trajectron_all_h7`) did not run. One horizon (+2.0 s) and a quantile interval score, not the usual minADE/minFDE over 12 steps with best of 20. Trajectron++ is the master branch (not the paper's `eccv2020` branch), patched to run on torch 2.8; EqMotion is one head trained by our loop. This is our staging of third-party code, not the authors' evaluation.
+- **What this licenses:** "on five real ETH/UCY pedestrian scenes, at +2 s, scored by 90% interval score, TabPFN with 1,500 rows was level with or better than these three neural predictors as we staged them". It licenses nothing about "state of the art", nothing about minADE/minFDE or published leaderboards, nothing about other horizons, and nothing about other datasets (driving, other robots, other pedestrian sets).
+
+### Caveats
+
+1. **The Trajectron++ result rests on a rerun** outside the budget, with smaller prediction batches, after a score pass that showed the other arms' numbers. Reading 2 above is the verdict without it.
+2. **Staging, not the authors' setups.** Shorter history than the authors', one horizon, a different metric, master-branch Trajectron++, one-head EqMotion at half the authors' epochs, and the authors' hyperparameters not retuned for 6-point inputs. A weak third-party number may reflect any of these.
+3. **One training per arm and fold.** The bootstrap covers persons, not training randomness. The Trajectron++ Univ samples come from different random draws than the original batching would have made.
+4. **The pod had 2 vCPUs,** not the 12 assumed. That stretched Trajectron++ training to 41 to 69 minutes and cut the run short; it changed no trained model, since `plan.json` fixed the epoch counts.
+5. **Zara1 and Zara2 share a camera** (LOSO5 caveat), so the five scenes are not five independent places.
+6. **"12 to 22 times more rows"** holds for the LSTM and EqMotion (the `lgbm_all` rows); Trajectron++ saw 10.4 to 19.3 times as many windows.
+
+### Not run
+
+- `trajectron_same`: seed 0 was cut by the budget timeout (`failed:124` after 19.0 min). Its Univ fold had trained (100 epochs, 7.2 min, gate pass) and then hit the same 5.78 GiB out-of-memory error at prediction; the other four folds were still training. Seeds 1 and 2 never started. Incomplete: no number from it is quoted.
+- `trajectron_all_h7` (8-point history, secondary): never started.
+- ETH/UCY benchmark numbers for TabPFN (priority 8): not staged, as planned.
+- `eqmotion_cpplain_same` quantile files were written as a by-product of `eqmotion_cp_same`; they are not an arm of this plan and were not scored.
+
+### Files
+
+- In the repo, `results/neural_baselines/` (force-added): `neural_baselines.csv` and `neural_rows.csv` (13 MB; the pod's files, byte for byte), `q/` (105 quantile files, 12 MB, the scorer's only neural input, kept so the tables can be regenerated), `score_rerun.log`, `score.log`, `gates.log`, `minutes.csv`, `plan.json`, `smoke.json`, `gpu.txt`, `pod_patch_chunks.diff`, `nb_setup.log`, `nb_smoke.log`, `nb_run.log`, the arm and lane logs (including both Univ reruns), `lstm_*_chosen.jsonl`, `eqmotion_*_cal.jsonl`, `trajectron_smoke_train.log`.
+- Left out: the per-epoch Trajectron++ training logs (`trajectron_train_*.log`, 1 to 8 MB each, 38 MB), the LSTM and EqMotion model and pair-prediction folders, and the Trajectron++ model folders.
+- The five final Trajectron++ checkpoints (`model_registrar-100.pt` and config per fold) are in `launch/gpu/out/results/nb_ckpt.tgz` (2.4 MB), local only and not in git; the full pod archive is `launch/gpu/out/results/neural_results.tgz`.
+
+### Wording for a LinkedIn post (in the style of `docs/STORY.md`)
+
+- **Say:** "On five real pedestrian scenes, each held out in turn, TabPFN with 1,500 rows gave better 90% ranges at +2 s than the neural trajectory predictors we trained on 12 to 22 times more rows: our LSTM and Trajectron++. EqMotion, which we could train for only half its authors' epochs, we count as a tie. As we staged it, Trajectron++'s ranges were too narrow (66% coverage against an 81% target), and it did no better than constant velocity with a fixed margin."
+- **If Trajectron++ is discounted** (reading 2): drop it from the first and last sentences; the rest stands.
+- **Never say:** "beats state-of-the-art trajectory prediction", "beats deep learning", "beats the ETH/UCY leaderboard" or any minADE/minFDE comparison; "beats EqMotion" (30 of 60 epochs, one head); "Trajectron++ is worse than constant velocity" without "as we staged it, at +2 s"; anything about other datasets, other horizons or robots in the loop.

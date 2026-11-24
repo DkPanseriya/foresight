@@ -1,0 +1,55 @@
+[eqmotion same s0] pair eth,hotel: 1125 windows, 30 epochs, 17 s
+[eqmotion same s0] pair eth,univ: 1125 windows, 30 epochs, 17 s
+[eqmotion same s0] pair hotel,zara1: 1125 windows, 30 epochs, 17 s
+[eqmotion same s0] pair eth,zara2: 1125 windows, 30 epochs, 18 s
+[eqmotion same s0] pair eth,zara1: 1125 windows, 30 epochs, 18 s
+[eqmotion same s0] pair zara1,univ: 1125 windows, 30 epochs, 14 s
+[eqmotion same s0] pair hotel,zara2: 1125 windows, 30 epochs, 16 s
+[eqmotion same s0] pair zara2,univ: 1125 windows, 30 epochs, 16 s
+[eqmotion same s0] pair zara1,zara2: 1125 windows, 30 epochs, 16 s
+[eqmotion same s0] pair hotel,univ: 1125 windows, 30 epochs, 16 s
+[eqmotion same s1] pair eth,univ: 1125 windows, 30 epochs, 14 s
+[eqmotion same s1] pair eth,hotel: 1125 windows, 30 epochs, 16 s
+[eqmotion same s1] pair eth,zara1: 1125 windows, 30 epochs, 16 s
+[eqmotion same s1] pair hotel,zara1: 1125 windows, 30 epochs, 17 s
+[eqmotion same s1] pair eth,zara2: 1125 windows, 30 epochs, 18 s
+[eqmotion same s1] pair zara1,univ: 1125 windows, 30 epochs, 15 s
+[eqmotion same s1] pair hotel,zara2: 1125 windows, 30 epochs, 16 s
+[eqmotion same s1] pair hotel,univ: 1125 windows, 30 epochs, 15 s
+[eqmotion same s1] pair zara2,univ: 1125 windows, 30 epochs, 17 s
+[eqmotion same s1] pair zara1,zara2: 1125 windows, 30 epochs, 17 s
+[eqmotion same s2] pair eth,univ: 1125 windows, 30 epochs, 17 s
+[eqmotion same s2] pair eth,hotel: 1125 windows, 30 epochs, 16 s
+[eqmotion same s2] pair eth,zara1: 1125 windows, 30 epochs, 15 s
+[eqmotion same s2] pair hotel,zara1: 1125 windows, 30 epochs, 17 s
+[eqmotion same s2] pair eth,zara2: 1125 windows, 30 epochs, 17 s
+[eqmotion same s2] pair zara1,univ: 1125 windows, 30 epochs, 17 s
+[eqmotion same] done in 1.6 min
+[eqmotion same s2] pair hotel,zara2: 1125 windows, 30 epochs, 16 s
+[eqmotion same] done in 1.6 min
+[eqmotion same s2] pair hotel,univ: 1125 windows, 30 epochs, 16 s
+[eqmotion same] done in 1.6 min
+[eqmotion same s2] pair zara1,zara2: 1125 windows, 30 epochs, 15 s
+[eqmotion same] done in 1.7 min
+[eqmotion same s2] pair zara2,univ: 1125 windows, 30 epochs, 17 s
+[eqmotion same] done in 1.7 min
+[eqmotion same s0] held out eth: 1500 windows, refit 23 s, calibrated on 1500 rows
+[eqmotion same s0] held out univ: 1500 windows, refit 23 s, calibrated on 1500 rows
+[eqmotion same s0] held out zara1: 1500 windows, refit 23 s, calibrated on 1500 rows
+[eqmotion same s0] held out zara2: 1500 windows, refit 24 s, calibrated on 1500 rows
+[eqmotion same s0] held out hotel: 1500 windows, refit 24 s, calibrated on 1500 rows
+[eqmotion same s1] held out zara1: 1500 windows, refit 22 s, calibrated on 1500 rows
+[eqmotion same s1] held out eth: 1500 windows, refit 23 s, calibrated on 1500 rows
+[eqmotion same s1] held out univ: 1500 windows, refit 23 s, calibrated on 1500 rows
+[eqmotion same s1] held out hotel: 1500 windows, refit 22 s, calibrated on 1500 rows
+[eqmotion same s1] held out zara2: 1500 windows, refit 23 s, calibrated on 1500 rows
+[eqmotion same s2] held out zara2: 1500 windows, refit 21 s, calibrated on 1500 rows
+[eqmotion same] done in 1.2 min
+[eqmotion same s2] held out univ: 1500 windows, refit 22 s, calibrated on 1500 rows
+[eqmotion same] done in 1.2 min
+[eqmotion same s2] held out zara1: 1500 windows, refit 23 s, calibrated on 1500 rows
+[eqmotion same] done in 1.2 min
+[eqmotion same s2] held out hotel: 1500 windows, refit 22 s, calibrated on 1500 rows
+[eqmotion same] done in 1.2 min
+[eqmotion same s2] held out eth: 1500 windows, refit 23 s, calibrated on 1500 rows
+[eqmotion same] done in 1.2 min
