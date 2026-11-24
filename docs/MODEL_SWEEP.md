@@ -309,3 +309,37 @@ Seven variants were tested against one reference. The three "worse" small effect
 - All 30 fits must finish for the verdict. If the pod session ends first, the arm is reported as not run; cached fits are kept and the run resumes later.
 
 **Licence wording (corrects "Apache-licensed weights" above).** The code package is Apache-2.0. The v2 weights are under the Prior Labs License 1.1: Apache 2.0 plus an attribution clause ("Built with PriorLabs-TabPFN" when the weights are distributed or made available). Read on the model card on 23 Nov. So a tie would mean "open weights with an attribution duty match", not "Apache weights match".
+
+### Addendum results: open-weights v2 on a rented GPU (Tue 24 Nov; `results/model_sweep_v2_local.csv`, `results/model_sweep_v2_local_rows.csv`, `results/model_sweep_v2_local_calls.csv`, `results/model_sweep_v2_local_report.log`)
+
+**Run facts.**
+- RunPod pod, one RTX 4090 (24 GB), torch 2.8.0 with CUDA 12.9, `tabpfn` 10.2.0, script at commit 982a4d5 (`tools/model_sweep_local_v2.py --run --device cuda`, then `--report`).
+- Weights `tabpfn-v2-regressor.ckpt`, sha256 `2ab5a07d…c10736`, copied from the laptop. 8 estimators. No hosted-API call.
+- All 30 fits finished: median 0.89 s per fit and predict (0.86 to 1.71 s), about half a minute in total. The laptop CPU pilot had taken 782 s for one fit.
+- The row and person identity check against `results/loso5_rows.csv` passed on the pod (`setup()`).
+- The report's line "seconds per fit (CPU, 4 threads)" is a stale label; the calls file records device `cuda`.
+
+**90% interval score at +2 s** (lower is better; mean over 3 context seeds):
+
+| Model | ETH | Hotel | Zara1 | Zara2 | Univ | Pooled | Coverage (target 81%) |
+|---|---|---|---|---|---|---|---|
+| TabPFN v3.5, hosted (reference) | 1.500 | 1.062 | 1.283 | 1.226 | 1.720 | 1.358 | 82.8% |
+| TabPFN v2, open weights, local GPU | 1.509 | 1.087 | 1.313 | 1.237 | 1.798 | 1.389 | 81.3% |
+| LightGBM pre-set, all rows | 1.521 | 1.035 | 1.252 | 1.251 | 1.770 | 1.366 | 80.7% |
+
+**Paired differences in interval score** (person bootstrap, 2,000 draws, 95% interval):
+
+| Comparison | ETH | Hotel | Zara1 | Zara2 | Univ | Pooled |
+|---|---|---|---|---|---|---|
+| v2 − v3.5 reference | +0.009 [−0.017, +0.037] | +0.026 [+0.004, +0.047] | +0.030 [+0.005, +0.051] | +0.011 [−0.006, +0.027] | +0.078 [+0.049, +0.110] | **+0.031 [+0.020, +0.041]** |
+| v2 − LightGBM all rows (descriptive) | −0.012 [−0.039, +0.016] | +0.053 [+0.032, +0.073] | +0.061 [+0.040, +0.085] | −0.014 [−0.045, +0.020] | +0.028 [−0.013, +0.069] | +0.023 [+0.010, +0.037] |
+
+- Coverage: v2 covers 1.6 points less than v3.5 pooled (−0.016 [−0.020, −0.011]); it falls to 73.1% on Univ and 78.3% on ETH.
+- Median error is level: +0.002 m [+0.000, +0.003] against v3.5.
+
+**Verdict by the rule: "v2 is worse on this test by 0.031"** (pooled interval score, interval entirely above 0).
+- The gap is 2.3% of the reference score. It is larger than any gap between the newer versions (v3 +0.012, v3.5-Fast +0.009, one estimator +0.007).
+- With 1,500 rows, v2 is also behind the pre-set LightGBM trained on all rows by 0.023 [+0.010, +0.037], so the "ties gradient boosting on 12 to 22 times more rows" sentence holds for v3.5, **not** for the open v2 weights.
+- So the non-commercial caveat on the newer weights stays: on this test the open weights are not a free substitute.
+
+**Limits.** Two things differ at once (version, and local package against hosted service), as fixed in the addendum; a hosted-against-local check on v3.5 itself was not run. One GPU, one run per fit (the model is deterministic given the context; seeds vary the context rows only).
