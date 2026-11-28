@@ -381,10 +381,34 @@ def report():
         print(f"LightGBM (K = 1): TabPFN is {word} LightGBM trained on all training rows ({a1.mean():.3f} vs {lg:.3f} m ADE).")
 
 
+def band_reference():
+    """POST HOC (added after the results, not under the rule): a no-model band. For each fold and context seed, the
+    per-step, per-axis quantiles at GRID of the 1,500 context rows' residuals, the same for every test case, pushed
+    through the same adapter. Shows how much of the K = 20 number comes from adapter plus spread rather than the model."""
+    rows = []
+    for fold in D.FOLDS:
+        train, test = D.folder(fold, "train"), D.folder(fold, "test")
+        Y = targets(train)
+        for seed in SEEDS:
+            idx, _ = context(train, fold, seed)
+            q = np.quantile(Y[idx], GRID, axis=0)                          # [G, 12, 2]
+            Q = np.broadcast_to(np.transpose(q, (1, 2, 0))[None], (len(test["pid"]),) + q.shape[1:] + (len(GRID),))
+            r = evaluate(np.ascontiguousarray(Q), test, fold, seed)
+            rows.append({"scene": fold, "arm": "band_posthoc", "seed": seed,
+                         **{k: float(np.mean(v)) for k, v in r.items()}})
+    B = pd.DataFrame(rows)
+    B.to_csv(OUT / "benchmark_ethucy_band_posthoc.csv", index=False)
+    mets = ["ade_k1", "fde_k1", "minade_prim", "minfde_prim", "minade_sec", "minfde_sec", "seqade_prim", "seqfde_prim"]
+    t = B.groupby("scene")[mets].mean().reindex(D.FOLDS)
+    t.loc["average"] = t.mean()
+    print("POST HOC no-model band through the same adapter (mean of 3 seeds):\n" + t.round(3).to_string())
+    print("coverage by horizon (average):", B[[f"cov_{j:02d}" for j in range(1, 13)]].mean().round(3).tolist())
+
+
 def main():
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
-    for f in ("count-only", "pilot", "lgbm", "run", "report"):
+    for f in ("count-only", "pilot", "lgbm", "run", "report", "band"):
         g.add_argument(f"--{f}", action="store_true")
     a = ap.parse_args()
     if a.count_only:
@@ -415,6 +439,8 @@ def main():
             jobs += tabpfn_jobs("tabpfn", f, SEEDS, D.folder(f, "test"))
         hosted(jobs, "run")
         return
+    if a.band:
+        band_reference(); return
     report()
 
 

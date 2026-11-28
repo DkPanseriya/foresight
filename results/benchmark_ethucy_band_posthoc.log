@@ -1,0 +1,10 @@
+POST HOC no-model band through the same adapter (mean of 3 seeds):
+         ade_k1  fde_k1  minade_prim  minfde_prim  minade_sec  minfde_sec  seqade_prim  seqfde_prim
+scene                                                                                              
+eth       0.953   2.153        0.584        1.196       0.578       1.195        0.740        1.624
+hotel     0.249   0.481        0.140        0.240       0.124       0.199        0.295        0.586
+univ      0.580   1.232        0.319        0.608       0.304       0.569        0.651        1.362
+zara1     0.476   1.015        0.256        0.494       0.238       0.441        0.422        0.875
+zara2     0.366   0.787        0.203        0.386       0.186       0.350        0.434        0.901
+average   0.525   1.134        0.300        0.585       0.286       0.551        0.509        1.070
+coverage by horizon (average): [0.779, 0.779, 0.779, 0.779, 0.776, 0.779, 0.779, 0.774, 0.776, 0.78, 0.781, 0.779]

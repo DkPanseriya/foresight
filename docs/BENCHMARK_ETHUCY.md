@@ -244,7 +244,25 @@ Shown but **not in the ladder**:
 - **Targets and truth** are computed outside `build_rows`, from the window's frames 9–20.
 - **Context rows** come from training-scene files only. The test file never enters a context, and nothing is tuned.
 
-## 5. Results (run Sat 28 Nov, 19:02 to 19:54 UTC; code and rules at commit b0d0cd3, unchanged since)
+## 5. Results (run Sat 28 Nov, 19:02 to 19:54 UTC)
+
+**Provenance.**
+- The rules were fixed at commit b0d0cd3. Sections 1 to 4 have been append-only since then: `git diff b0d0cd3 9afcc14 -- docs/BENCHMARK_ETHUCY.md` removes no line.
+- The run script `tools/benchmark_ethucy/run.py` (context rule, hosted calls, adapter, scorer) was written after b0d0cd3, run as written, and first committed together with the results in 9afcc14.
+- The post-hoc band reference below was added to it afterwards.
+
+**Errata (where the run or the doc differs from sections 1 to 4).** Each is stated here; sections 1 to 4 are left as they were.
+1. **`h_f` column.** Section 3 says `h_f` is the constant 0.4 in every row. `run.py` sets it to the step's own horizon (0.4 j s) in both the context and the test rows of each call, for TabPFN and for LightGBM. It is still constant within every fit, so it carries no information either way.
+2. **Quotes.** Section 3 says the script "quotes before starting". It projects at the fixed 10,000 credits per call (the server quote from the dry count), refuses to start above the cap, and checks the server delta before every call. It does not call `estimate_cost` itself.
+3. **Non-crossing.** The pilot's "non-crossing" holds because `run.py` sorts each row's quantiles before caching. Whether the raw server quantiles ever crossed was not checked; only the sorted ones were stored. All 360 cached files are non-crossing after the sort.
+4. **"Checked against the source text files"** (section 3, published list). When section 3 was committed, that check had not been done; the values came from a helper's reading of the PDF text. After the run, the rows that decide the sentences were found verbatim in the extracted text:
+   - EqMotion K = 1, 0.49/1.03, and the Trajectron++, Transformer-TF and MemoNet rows of its Table 5 (0.53/1.11, 0.54/1.17, 0.55/1.15);
+   - EqMotion K = 20, 0.21/0.35;
+   - AgentFormer, 0.23/0.39 (its Table 1, row "Ours (AgentFormer)");
+   - MGF's corrected Trajectron++, 0.31/0.52.
+   The Gupta rows were not re-checked this way.
+5. **Schöller cross-check** (section 1). "Detection for detection" overstates it: the number of detections and of people per scene was compared, not the coordinates.
+
 
 Files (force-added):
 - `results/benchmark_ethucy.csv`: per scene, arm and seed.
@@ -346,18 +364,39 @@ Files (force-added):
 ### What it means
 
 - **Mid-field, as expected, with no training.**
-  - **K = 1:** TabPFN on 1,500 example rows lands next to EqMotion (CVPR 2023), the best deterministic entry on this list. It is ahead of the 2018 recurrent models by about 0.2 m ADE.
+  - **K = 1:** TabPFN on 1,500 example rows lands between EqMotion (CVPR 2023, 0.49), the best deterministic entry on this list, and Trajectron++ as listed by EqMotion (0.53). The 2018 recurrent models are about 0.2 m ADE higher, but constant velocity on these windows (0.52) is ahead of them too, so that gap says more about those entries than about TabPFN.
   - **K = 20:** it lands between AgentFormer and corrected Trajectron++.
 - **The margin over the simplest rival is small.** It beats last-two-point constant velocity by 0.019 m ADE and 0.049 m FDE on average, it is worse than it on Univ, and it is level with LightGBM trained on 6 to 20 times more rows. The P3 picture holds here too: TabPFN with few rows matches a tree model with many, and neither is far from constant velocity at K = 1.
-- **Why the K = 1 placement needs care.** The deterministic entries for Trajectron++, Transformer-TF and MemoNet come from EqMotion's table, which does not say where they came from. EqMotion is K = 1 with one of its own heads.
+- **Why the K = 1 placement needs care.** The deterministic entries for Trajectron++, Transformer-TF and MemoNet come from EqMotion's table, which does not say where they came from. EqMotion's own deterministic setting is defined as a model that outputs a single prediction per input (its Sec. 5.4).
 - **Why the K = 20 placement needs more care:**
   - Our 20 samples are draws from per-step marginals joined by a fixed rule, not trajectories from a learned joint model.
   - Best of 20 rewards spread, and a broad, well-placed marginal can score well. Schöller's constant velocity with angular noise reaches 0.28 / 0.56 on its own windows.
   - The deterministic lattice (secondary, 0.249 / 0.453) does even better than random draws, which shows how much the adapter, not the forecaster, moves this number.
   - Under the Social-GAN code's joint per-window minimum, the primary gives 0.445 / 0.941. That is still below Social-GAN 20V-20's 0.58 / 1.18, if that row was computed with the joint minimum, as its released code does.
 
+### Post hoc: a no-model band through the same adapter (added after the results; not under the rule)
+
+**What it is.** For each fold and context seed, the per-step, per-axis quantiles of the 1,500 context rows' residuals are taken at the grid G. Every test case gets the same quantiles, with no model and no features. They go through the same adapter, the same seeds and the same scorer.
+- Run with `python -m tools.benchmark_ethucy.run --band`: no credits, seconds of CPU.
+- Output in `results/benchmark_ethucy_band_posthoc.csv` and `.log`.
+
+| ADE / FDE (m), mean of 3 seeds | ETH | Hotel | Univ | Zara1 | Zara2 | Average |
+|---|---|---|---|---|---|---|
+| Band, K = 1 (median offset on Kalman constant velocity) | 0.953 / 2.153 | 0.249 / 0.481 | 0.580 / 1.232 | 0.476 / 1.015 | 0.366 / 0.787 | 0.525 / 1.134 |
+| Band, best of 20, primary adapter | 0.584 / 1.196 | 0.140 / 0.240 | 0.319 / 0.608 | 0.256 / 0.494 | 0.203 / 0.386 | **0.300 / 0.585** |
+| Band, best of 20, secondary adapter | 0.578 / 1.195 | 0.124 / 0.199 | 0.304 / 0.569 | 0.238 / 0.441 | 0.186 / 0.350 | 0.286 / 0.551 |
+| TabPFN, best of 20, primary (from above) | 0.481 / 0.930 | 0.142 / 0.217 | 0.275 / 0.531 | 0.228 / 0.435 | 0.165 / 0.323 | 0.258 / 0.487 |
+
+- The band's joint 5–95% coverage is 77 to 78% at every horizon on average, about the same as TabPFN's.
+- **Reading.** Most of the K = 20 placement comes from the adapter and the spread, not from the forecaster:
+  - a band that knows nothing about the person already reaches 0.30 / 0.59. That is level with corrected Trajectron++ by ADE (0.31) and below Social-GAN 20V-20 (0.58 / 1.18);
+  - TabPFN improves on it by 0.04 m minADE and 0.10 m minFDE on average, and is lower in every scene except Hotel ADE (0.142 against the band's 0.140).
+  - At K = 1, the band is level with Kalman constant velocity (0.525 against 0.524). TabPFN's 0.501 is the forecaster's own contribution there.
+- So the K = 20 sentence must never be read as "TabPFN generates good multimodal trajectories". What it shows is that TabPFN's per-step ranges, joined by a fixed rule, beat the same rule on a fixed band, and land between AgentFormer and corrected Trajectron++.
+
 ### Caveats that matter most
 
+0. **Best of 20 is mostly adapter and spread here** (post hoc, above). A no-model band through the same adapter scores 0.30 / 0.59, against TabPFN's 0.26 / 0.49.
 1. **The published numbers are not all on identical data or conventions.** None of the four main papers names its split files (the MGF appendix says Trajectron++, AgentFormer and EqMotion follow the Social-GAN benchmark). Several K = 1 entries are relayed by EqMotion without provenance. Trajectron++'s published numbers carry the derivative leak, and the corrected row is a third party's. Placement is "on this table", nothing more.
 2. **The adapter is ours.** The K = 20 numbers depend on the rank-persistent, independent-axes rule fixed before the run (section 3). A different fixed rule moves them by 0.01 to 0.03 m (secondary).
 3. **Univ dominates the test cases** (24,334 of 33,654) but counts one fifth in the average. TabPFN is weakest there. ETH has only 181 cases in 70 windows, so its value is noisy: the seed range alone is 0.03 m ADE.
@@ -375,5 +414,7 @@ Files (force-added):
 
 ### Wording for a post (in the style of `docs/STORY.md`)
 
-- **Say:** "On the standard ETH/UCY pedestrian benchmark (leave one scene out, 3.2 s observed, 4.8 s predicted), TabPFN with 1,500 example rows and no training scores 0.50 / 1.09 m ADE / FDE with one prediction per person, next to EqMotion (0.49 / 1.03) on the published table and ahead of the LSTM-era models. With 20 samples drawn from its per-step ranges it scores 0.26 / 0.49 m, between AgentFormer and Trajectron++ (corrected). It is only slightly better than constant velocity (0.52 m) and level with LightGBM trained on all the training data."
+- **Say:**
+  - "On the standard ETH/UCY pedestrian benchmark (leave one scene out, 3.2 s observed, 4.8 s predicted), TabPFN with 1,500 example rows and no training scores 0.50 / 1.09 m ADE / FDE with one prediction per person (K = 1). On the published table that is, by ADE, between EqMotion (0.49) and Trajectron++ as listed by EqMotion (0.53); by FDE, between EqMotion (1.03) and MemoNet (1.15), level with that Trajectron++ entry (1.11). It is only slightly better than constant velocity (0.52 m) and level with LightGBM trained on all the training data."
+  - "With 20 samples drawn from its per-step ranges and joined by a fixed rule (not a learned joint model), it scores 0.26 / 0.49 m best of 20, between AgentFormer and corrected Trajectron++. The same rule on a fixed band with no model already gets 0.30 / 0.59."
 - **Never say:** "state of the art", "SOTA", "beats the leaderboard"; "beats Trajectron++" or "beats Social-GAN" without "on best of 20, on the standard ETH/UCY protocol" and the adapter caveat; "beats EqMotion" or "matches EqMotion" without K = 1; anything about other datasets, horizons or robots; "learned multimodal trajectories" (the samples come from marginals and a fixed rule).
