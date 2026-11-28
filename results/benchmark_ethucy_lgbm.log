@@ -1,0 +1,5 @@
+  lgbm eth: 29809 training rows, 24 fits, 6 s
+  lgbm hotel: 29152 training rows, 24 fits, 6 s
+  lgbm univ: 9231 training rows, 24 fits, 7 s
+  lgbm zara1: 28010 training rows, 24 fits, 6 s
+  lgbm zara2: 25507 training rows, 24 fits, 6 s

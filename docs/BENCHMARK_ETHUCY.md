@@ -243,3 +243,137 @@ Shown but **not in the ladder**:
   - Social-GAN's loader passes models only the people present in all 20 frames, which uses presence in future frames to choose the neighbour set. We do not.
 - **Targets and truth** are computed outside `build_rows`, from the window's frames 9–20.
 - **Context rows** come from training-scene files only. The test file never enters a context, and nothing is tuned.
+
+## 5. Results (run Sat 28 Nov, 19:02 to 19:54 UTC; code and rules at commit b0d0cd3, unchanged since)
+
+Files (force-added):
+- `results/benchmark_ethucy.csv`: per scene, arm and seed.
+- `results/benchmark_ethucy_coverage.csv`.
+- `results/benchmark_ethucy_report.log`: the tables and the rule's sentences, printed by `python -m tools.benchmark_ethucy.run --report`.
+- `results/benchmark_ethucy_run.log`, `results/benchmark_ethucy_pilot.log`, `results/benchmark_ethucy_lgbm.log`.
+- `results/benchmark_ethucy_anchors.*`.
+- The 1 GB quantile cache `results/benchmark_ethucy_cache/` stays local (not in git), so the tables can be regenerated.
+
+### Run facts
+
+- **Pilot** (ETH fold, seed 0, the fold's `val/` files, training scenes only):
+  - 24 calls, all billed v3.5, 8 estimators, 10,000 credits each, 5 to 31 s per call;
+  - quantiles finite and non-crossing;
+  - the gate passed (K = 1 ADE 0.425 m against Kalman constant velocity 0.487 m on those rows; not a result).
+  - No rule needed amending.
+- **Run:** 360 calls, all served by account 1, all billed v3.5 with 8 estimators, server delta exactly 10,000 each.
+  - Median time per call: 2.3 s (ETH), 2.7 s (Hotel), 11.5 s (Univ, 24,334 test rows), 4.3 s (Zara1 and Zara2). 52 minutes of wall time.
+- **Credits:** 3,840,000 (pilot 240,000 + run 3,600,000) of the 5,000,000 cap, by server delta, logged in `results/api_usage.csv`.
+- **Local CPU:** about 3 minutes in total, every step at 1 to 4 threads:
+  - window and feature building for all 22 files, 68 s;
+  - count check and anchors, under 1 min;
+  - LightGBM, 120 fits, 32 s;
+  - report, 10 s;
+  - the Social-GAN loader runs, 37 s and about 40 s.
+- **Not run, as fixed in the design:** the 5,000-row arm (budget) and many-quantile LightGBM. At the 0.25 s per fit measured here, that would be about 12,000 fits, or 50 minutes of laptop CPU, above the 10-minute limit.
+
+### Deterministic, K = 1 (ADE / FDE in m; TabPFN: mean of 3 context seeds)
+
+| Arm | ETH | Hotel | Univ | Zara1 | Zara2 | Average |
+|---|---|---|---|---|---|---|
+| **TabPFN, 1,500 rows, no training** | 0.889 / 1.978 | 0.280 / 0.511 | 0.556 / 1.226 | 0.454 / 1.009 | 0.327 / 0.735 | **0.501 / 1.092** |
+| LightGBM median, all training rows (9,231 to 29,809) | 0.915 / 2.046 | 0.292 / 0.542 | 0.524 / 1.152 | 0.422 / 0.941 | 0.318 / 0.715 | 0.494 / 1.079 |
+| Constant velocity, last two points | 0.995 / 2.234 | 0.323 / 0.617 | 0.524 / 1.165 | 0.431 / 0.960 | 0.326 / 0.729 | 0.520 / 1.141 |
+| Constant velocity, Kalman (zero residual) | 0.953 / 2.154 | 0.248 / 0.477 | 0.580 / 1.232 | 0.476 / 1.015 | 0.361 / 0.771 | 0.524 / 1.130 |
+
+**Seed spread.**
+- Five-scene average per seed: ADE 0.4950, 0.5083, 0.4999; FDE 1.0814, 1.1067, 1.0869.
+- Per scene, the ADE range over seeds is 0.877–0.906 (ETH), 0.275–0.282 (Hotel), 0.546–0.568 (Univ), 0.451–0.456 (Zara1) and 0.325–0.329 (Zara2).
+
+**What the table shows.**
+- TabPFN is below last-two-point constant velocity in ETH, Hotel and Zara1, about level in Zara2, and **above it in Univ** (0.556 against 0.524). Univ is the densest scene and has the most test cases.
+- The Kalman constant velocity, the base TabPFN's residual is measured from, is the best arm of all on Hotel (0.248).
+
+### Best of 20 (minADE_20 / minFDE_20 in m, minimum per pedestrian; TabPFN: mean of 3 seeds)
+
+| Adapter | ETH | Hotel | Univ | Zara1 | Zara2 | Average |
+|---|---|---|---|---|---|---|
+| **Primary: random levels, rank-persistent** | 0.481 / 0.930 | 0.142 / 0.217 | 0.275 / 0.531 | 0.228 / 0.435 | 0.165 / 0.323 | **0.258 / 0.487** |
+| Secondary: deterministic 20-point lattice | 0.484 / 0.897 | 0.131 / 0.185 | 0.259 / 0.491 | 0.211 / 0.387 | 0.160 / 0.305 | 0.249 / 0.453 |
+
+- Five-scene average per seed, primary: minADE 0.2556, 0.2647, 0.2548; minFDE 0.4843, 0.5027, 0.4742.
+- **Social-GAN code convention** (one sample per window, chosen by the summed error of everyone in it): primary 0.445 / 0.941; secondary 0.391 / 0.801.
+  - Per scene, primary: ETH 0.636 / 1.338, Hotel 0.237 / 0.444, Univ 0.649 / 1.408, Zara1 0.407 / 0.870, Zara2 0.297 / 0.646.
+  - The joint choice costs a lot in Univ, where windows hold many people (0.275 → 0.649 ADE).
+
+### Interval coverage (extra: joint 5–95% box, target 81%; mean of 3 seeds)
+
+| Horizon | 0.4 s | 1.2 s | 2.0 s | 2.8 s | 3.6 s | 4.8 s |
+|---|---|---|---|---|---|---|
+| ETH | 65.0% | 59.1% | 56.9% | 57.3% | 56.0% | 52.3% |
+| Hotel | 59.5% | 71.1% | 81.4% | 85.6% | 87.8% | 90.4% |
+| Univ | 84.1% | 81.4% | 77.9% | 76.5% | 76.6% | 76.3% |
+| Zara1 | 91.6% | 87.5% | 85.4% | 83.8% | 82.2% | 81.3% |
+| Zara2 | 90.9% | 88.4% | 86.5% | 84.9% | 83.5% | 81.9% |
+| Average | 78.2% | 77.5% | 77.6% | 77.6% | 77.2% | 76.4% |
+
+- On average the boxes cover 76 to 78% against 81%, close to target at every horizon.
+- Per scene they are uneven:
+  - ETH is under-covered at every horizon (52 to 65%);
+  - Hotel is under-covered early and over-covered late;
+  - the UCY scenes are near target or above.
+- So the K = 20 numbers do not come from boxes that are too wide on average. In ETH they come from boxes that are too narrow.
+
+### Next to the published lists (averages; per-scene published values in section 3)
+
+| K = 1 entry | Average ADE / FDE | | K = 20 entry | Average |
+|---|---|---|---|---|
+| EqMotion | 0.49 / 1.03 | | EqMotion | 0.21 / 0.35 |
+| **TabPFN (ours)** | **0.50 / 1.09** | | AgentFormer | 0.23 / 0.39 |
+| Trajectron++ (EqMotion's table) | 0.53 / 1.11 | | **TabPFN, primary (ours)** | **0.26 / 0.49** |
+| Transformer-TF | 0.54 / 1.17 | | Trajectron++, corrected (MGF) | 0.31 / 0.52 |
+| MemoNet | 0.55 / 1.15 | | Social-GAN 20V-20 | 0.58 / 1.18 |
+| LSTM (Gupta) | 0.70 / 1.52 | | Social-GAN 20VP-20 | 0.61 / 1.21 |
+| Social-LSTM (Gupta) | 0.72 / 1.54 | | | |
+| Social-GAN 1V-1 | 0.74 / 1.54 | | | |
+| Linear (Gupta) | 0.79 / 1.59 | | | |
+
+### The sentence the rule yields (printed by the report, then written out per the templates)
+
+**K = 1:** "On the standard ETH/UCY protocol (leave one scene out, 3.2 s observed, 4.8 s predicted), TabPFN with 1,500 example rows and no training has an average ADE / FDE of 0.50 / 1.09 m for one prediction per person (K = 1). By ADE it sits between EqMotion (0.49) and Trajectron++ as given in EqMotion's table (0.53); by FDE it sits between EqMotion (1.03) and MemoNet (1.15), level with Trajectron++ as given there (1.11). It is below constant velocity (0.501 against 0.520 m)."
+- The EqMotion ADE (0.49) misses the "level" band [0.490018, 0.513312] by 0.00002 m, so by the rule it is "between", not "level". The two are effectively at the same value.
+- Constant velocity here is the last-two-point version. The Kalman version is 0.524.
+
+**K = 20:** "... TabPFN with 1,500 example rows and no training has an average minADE_20 / minFDE_20 of 0.26 / 0.49 m for the best of 20 samples drawn from its per-step quantiles (K = 20): between AgentFormer (0.23 / 0.39) and Trajectron++ corrected (0.31 / 0.52), on both ADE and FDE."
+
+**LightGBM:** "TabPFN is level with LightGBM trained on all training rows of the fold (0.501 against 0.494 m ADE, K = 1)." 0.494 lies inside the seed range ± 0.005 m.
+
+### What it means
+
+- **Mid-field, as expected, with no training.**
+  - **K = 1:** TabPFN on 1,500 example rows lands next to EqMotion (CVPR 2023), the best deterministic entry on this list. It is ahead of the 2018 recurrent models by about 0.2 m ADE.
+  - **K = 20:** it lands between AgentFormer and corrected Trajectron++.
+- **The margin over the simplest rival is small.** It beats last-two-point constant velocity by 0.019 m ADE and 0.049 m FDE on average, it is worse than it on Univ, and it is level with LightGBM trained on 6 to 20 times more rows. The P3 picture holds here too: TabPFN with few rows matches a tree model with many, and neither is far from constant velocity at K = 1.
+- **Why the K = 1 placement needs care.** The deterministic entries for Trajectron++, Transformer-TF and MemoNet come from EqMotion's table, which does not say where they came from. EqMotion is K = 1 with one of its own heads.
+- **Why the K = 20 placement needs more care:**
+  - Our 20 samples are draws from per-step marginals joined by a fixed rule, not trajectories from a learned joint model.
+  - Best of 20 rewards spread, and a broad, well-placed marginal can score well. Schöller's constant velocity with angular noise reaches 0.28 / 0.56 on its own windows.
+  - The deterministic lattice (secondary, 0.249 / 0.453) does even better than random draws, which shows how much the adapter, not the forecaster, moves this number.
+  - Under the Social-GAN code's joint per-window minimum, the primary gives 0.445 / 0.941. That is still below Social-GAN 20V-20's 0.58 / 1.18, if that row was computed with the joint minimum, as its released code does.
+
+### Caveats that matter most
+
+1. **The published numbers are not all on identical data or conventions.** None of the four main papers names its split files (the MGF appendix says Trajectron++, AgentFormer and EqMotion follow the Social-GAN benchmark). Several K = 1 entries are relayed by EqMotion without provenance. Trajectron++'s published numbers carry the derivative leak, and the corrected row is a third party's. Placement is "on this table", nothing more.
+2. **The adapter is ours.** The K = 20 numbers depend on the rank-persistent, independent-axes rule fixed before the run (section 3). A different fixed rule moves them by 0.01 to 0.03 m (secondary).
+3. **Univ dominates the test cases** (24,334 of 33,654) but counts one fifth in the average. TabPFN is weakest there. ETH has only 181 cases in 70 windows, so its value is noisy: the seed range alone is 0.03 m ADE.
+4. **One run per seed; no person bootstrap.** The seed range is the only uncertainty shown, and the bootstrap of earlier studies was not part of this rule.
+5. **Information parity.** Our neighbour set (people seen at the last observed frame) is not the Social-GAN loader's (people present in all 20 frames). Our f4 history summarises 6 of the 8 points. Both are stated in section 4. The Kalman settings were tuned on ETH and Hotel (each on the other), before this study.
+6. **Canonical split oddities kept as published:** the Univ fold trains on `uni_examples` (same university scene), and Zara1 and Zara2 share a camera.
+
+### Unverified
+
+- That every listed paper used exactly these split files and the full-presence window rule. Only the Social-GAN code was read and run.
+- Whether any listed best-of-20 figure used the joint per-window minimum.
+- Why MGF's corrected Trajectron++ ETH value (0.61 / 1.03) differs from issue #53's (0.67 / 1.18). The MGF row was used because it is the one printed in a paper.
+- The truncation reading of Schöller's table: an inference from 12 of 12 numbers, not stated by the paper.
+- That the hosted v3.5 model was identical across all 384 calls: the server reported the same billed version and ensemble size for every call.
+
+### Wording for a post (in the style of `docs/STORY.md`)
+
+- **Say:** "On the standard ETH/UCY pedestrian benchmark (leave one scene out, 3.2 s observed, 4.8 s predicted), TabPFN with 1,500 example rows and no training scores 0.50 / 1.09 m ADE / FDE with one prediction per person, next to EqMotion (0.49 / 1.03) on the published table and ahead of the LSTM-era models. With 20 samples drawn from its per-step ranges it scores 0.26 / 0.49 m, between AgentFormer and Trajectron++ (corrected). It is only slightly better than constant velocity (0.52 m) and level with LightGBM trained on all the training data."
+- **Never say:** "state of the art", "SOTA", "beats the leaderboard"; "beats Trajectron++" or "beats Social-GAN" without "on best of 20, on the standard ETH/UCY protocol" and the adapter caveat; "beats EqMotion" or "matches EqMotion" without K = 1; anything about other datasets, horizons or robots; "learned multimodal trajectories" (the samples come from marginals and a fixed rule).

@@ -1,0 +1,79 @@
+TabPFN complete: 5 folds x 3 seeds
+
+ade_k1 (TabPFN: mean of 3 seeds)
+scene        eth  hotel   univ  zara1  zara2  average
+arm                                                  
+cv_kalman  0.953  0.248  0.580  0.476  0.361    0.524
+cv_last2   0.995  0.323  0.524  0.431  0.326    0.520
+lgbm_all   0.915  0.292  0.524  0.422  0.318    0.494
+tabpfn     0.889  0.280  0.556  0.454  0.327    0.501
+
+fde_k1 (TabPFN: mean of 3 seeds)
+scene        eth  hotel   univ  zara1  zara2  average
+arm                                                  
+cv_kalman  2.154  0.477  1.232  1.015  0.771    1.130
+cv_last2   2.234  0.617  1.165  0.960  0.728    1.141
+lgbm_all   2.046  0.542  1.152  0.941  0.715    1.079
+tabpfn     1.978  0.511  1.226  1.009  0.735    1.092
+
+minade_prim (TabPFN: mean of 3 seeds)
+scene     eth  hotel   univ  zara1  zara2  average
+arm                                               
+tabpfn  0.481  0.142  0.275  0.228  0.165    0.258
+
+minfde_prim (TabPFN: mean of 3 seeds)
+scene    eth  hotel   univ  zara1  zara2  average
+arm                                              
+tabpfn  0.93  0.217  0.531  0.435  0.323    0.487
+
+minade_sec (TabPFN: mean of 3 seeds)
+scene     eth  hotel   univ  zara1  zara2  average
+arm                                               
+tabpfn  0.484  0.131  0.259  0.211   0.16    0.249
+
+minfde_sec (TabPFN: mean of 3 seeds)
+scene     eth  hotel   univ  zara1  zara2  average
+arm                                               
+tabpfn  0.897  0.185  0.491  0.387  0.305    0.453
+
+seqade_prim (TabPFN: mean of 3 seeds)
+scene     eth  hotel   univ  zara1  zara2  average
+arm                                               
+tabpfn  0.636  0.237  0.649  0.407  0.297    0.445
+
+seqfde_prim (TabPFN: mean of 3 seeds)
+scene     eth  hotel   univ  zara1  zara2  average
+arm                                               
+tabpfn  1.338  0.444  1.408   0.87  0.646    0.941
+
+seqade_sec (TabPFN: mean of 3 seeds)
+scene     eth  hotel   univ  zara1  zara2  average
+arm                                               
+tabpfn  0.582  0.207  0.533  0.364  0.268    0.391
+
+seqfde_sec (TabPFN: mean of 3 seeds)
+scene     eth  hotel   univ  zara1  zara2  average
+arm                                               
+tabpfn  1.148  0.352  1.156  0.767  0.582    0.801
+
+five-scene average per seed:
+      ade_k1  fde_k1  minade_prim  minfde_prim  minade_sec  minfde_sec  seqade_prim  seqfde_prim  seqade_sec  seqfde_sec
+seed                                                                                                                    
+0     0.4950  1.0814       0.2556       0.4843      0.2481      0.4595       0.4430       0.9428      0.3907      0.8124
+1     0.5083  1.1067       0.2647       0.5027      0.2547      0.4634       0.4555       0.9592      0.3968      0.8135
+2     0.4999  1.0869       0.2548       0.4742      0.2441      0.4368       0.4366       0.9215      0.3847      0.7773
+
+joint 5-95% box coverage by horizon (target 0.81):
+         cov_01  cov_02  cov_03  cov_04  cov_05  cov_06  cov_07  cov_08  cov_09  cov_10  cov_11  cov_12
+scene                                                                                                  
+eth       0.650   0.652   0.591   0.597   0.569   0.564   0.573   0.580   0.560   0.538   0.525   0.523
+hotel     0.595   0.645   0.711   0.779   0.814   0.848   0.856   0.874   0.878   0.897   0.903   0.904
+univ      0.841   0.819   0.814   0.797   0.779   0.770   0.765   0.766   0.766   0.767   0.765   0.763
+zara1     0.916   0.894   0.875   0.865   0.854   0.844   0.838   0.830   0.822   0.819   0.815   0.813
+zara2     0.909   0.899   0.884   0.875   0.865   0.857   0.849   0.843   0.835   0.830   0.823   0.819
+average   0.782   0.782   0.775   0.783   0.776   0.776   0.776   0.779   0.772   0.770   0.766   0.764
+
+=== RULE (docs/BENCHMARK_ETHUCY.md section 3) ===
+K = 1: On the standard ETH/UCY protocol (leave one scene out, 3.2 s observed, 4.8 s predicted), TabPFN with 1,500 example rows and no training has an average ADE / FDE of 0.50 / 1.09 m for one prediction per person (K = 1): by ADE between EqMotion (0.49) and Trajectron++ (EqMotion's table) (0.53); by FDE between EqMotion (1.03) and MemoNet (1.15), level with Trajectron++ (EqMotion's table), and below constant velocity (0.501 vs 0.520 m).
+K = 20: ... TabPFN with 1,500 example rows and no training has an average minADE_20 / minFDE_20 of 0.26 / 0.49 m for the best of 20 samples drawn from its per-step quantiles (K = 20): by ADE between AgentFormer (0.23) and Trajectron++ (corrected, MGF table) (0.31); by FDE between AgentFormer (0.39) and Trajectron++ (corrected, MGF table) (0.52).
+LightGBM (K = 1): TabPFN is level with LightGBM trained on all training rows (0.501 vs 0.494 m ADE).
