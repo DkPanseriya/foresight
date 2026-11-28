@@ -50,3 +50,196 @@ Our loader (`tools/benchmark_ethucy/data.py`) must give the same windows, the sa
 - **What it proves:** that our test files, our constant-velocity definition and our metric agree with a published number. The Social-GAN window rule is checked separately by the count check above.
 - **On failure:** stop. No model is scored, and the doc says why.
 - **Also reported, not an anchor:** the same last-two-point constant velocity on the Social-GAN windows (our own number; no published value to compare it with).
+
+### Count check and anchor results (Sat 28 Nov; `results/benchmark_ethucy_anchors.log`, `results/benchmark_ethucy_anchors.csv`)
+
+No model other than the two constant-velocity predictors had been run when these numbers were produced.
+
+- **Count check: passed.** `python -m tools.benchmark_ethucy.anchors` compared our windows with arrays exported from Social-GAN's own loader. All 15 folders have the same windows, the same people in the same order and identical coordinates (max |diff| 0). The table in section 1 is therefore also our count.
+- **Anchor (a): passed.** Max ADE 1.5e-15 m and max FDE 3.6e-15 m over all 33,654 test cases of the five scenes.
+- **Anchor (b): passed.** Schöller's constant velocity on our files:
+
+| Scene | Windows | Ours ADE / FDE (m) | Published | Difference |
+|---|---|---|---|---|
+| ETH | 2,398 | 0.5848 / 1.1586 | 0.58 / 1.15 | +0.0048 / +0.0086 |
+| Hotel | 3,376 | 0.2779 / 0.5115 | 0.27 / 0.51 | +0.0079 / +0.0015 |
+| Zara1 | 3,821 | 0.3461 / 0.7641 | 0.34 / 0.76 | +0.0061 / +0.0041 |
+| Zara2 | 7,888 | 0.3136 / 0.6947 | 0.31 / 0.69 | +0.0036 / +0.0047 |
+| Univ | 32,183 | 0.4659 / 1.0259 | 0.46 / 1.02 | +0.0059 / +0.0059 |
+| Average | | 0.3977 / 0.8310 | 0.39 / 0.83 | +0.0077 / +0.0010 |
+
+  - All 12 numbers are inside the 0.01 m tolerance.
+  - Four differences exceed the 0.005 m that rounding allows, and every difference is positive. All 12 published values equal ours **truncated** to 2 decimals, so the table probably truncates rather than rounds. That is an inference, not something the paper states.
+- **Constant velocity on the Social-GAN windows** (our own numbers, no published value to compare with):
+
+| Scene | Cases | Last-two-point CV, ADE / FDE (m) | Kalman CV (our pipeline's zero residual), ADE / FDE (m) |
+|---|---|---|---|
+| ETH | 181 | 0.995 / 2.234 | 0.953 / 2.154 |
+| Hotel | 1,053 | 0.323 / 0.617 | 0.248 / 0.477 |
+| Univ | 24,334 | 0.524 / 1.165 | 0.580 / 1.232 |
+| Zara1 | 2,253 | 0.431 / 0.960 | 0.476 / 1.015 |
+| Zara2 | 5,833 | 0.326 / 0.729 | 0.361 / 0.771 |
+| Average | | 0.520 / 1.141 | 0.524 / 1.130 |
+
+  - The full-presence windows are harder than Schöller's in ETH (0.995 against 0.585 ADE): ETH keeps only 181 cases in 70 windows, so its scene value rests on few people.
+  - This shows how much the published numbers depend on the window rule. Schöller's 0.39 / 0.83 cannot be compared with any number on the Social-GAN windows.
+
+## 3. Design (fixed before any model is scored on a test scene)
+
+### Data per fold
+
+- **Test:** every Social-GAN test case of the held-out scene (ETH 181, Hotel 1,053, Univ 24,334, Zara1 2,253, Zara2 5,833). No subsample.
+- **Training pool:** the fold's `train/` files only. `val/` is not used by any scored arm, since nothing is tuned; the pilot uses it (below).
+- **Features:** f4 (`foresight/core/features.py`), 39 columns, built by `build_rows(query_only=True, noise=0)` from the window's **8 observed frames only** (section 4). The `h_f` column is the constant 0.4 in every row, and the robot and obstacle columns are constant padding. Constant columns carry no information and are kept so that the forecaster is the project's unchanged one.
+- **Targets:** the residual to the row's Kalman constant velocity in the agent's own frame at each future step j = 1 … 12: dd_j = R(θ) · (x_{t+j} − p − v · 0.4 j s). Reconstruction: x = p + v · 0.4 j s + R(θ)ᵀ dd_j (`tools/benchmark_ethucy/data.py`, checked by anchor (a)).
+
+### TabPFN arm (headline)
+
+- Hosted TabPFN, model `v3.5_default` (8 estimators, the server default), pinned by `model_path` as in `tools/model_sweep.py`. No training, no tuning.
+- **One regression per axis and future step:** 24 targets per fold, each one hosted call (fit on the context, predict all test cases).
+- **Context: 1,500 rows**, 375 random rows from each of the four training scenes of the fold. Context seeds 0, 1, 2 (pandas `sample(random_state=seed)` per scene).
+  - A scene means the files that define its test set: ETH = `biwi_eth`, Hotel = `biwi_hotel`, Zara1 = `crowds_zara01`, Zara2 = `crowds_zara02`, Univ = `students001` + `students003` (their `_train` files).
+  - `crowds_zara03` and `uni_examples` are in the training split but belong to no benchmark scene. They enter only the "all training rows" arm (LightGBM).
+  - **Shortfall rule:** a scene with fewer than 375 rows gives all of them, and the missing rows are shared as equally as possible among the other three (the earlier scenes in the order eth, hotel, univ, zara1, zara2 take the extra row). It applies to every fold except ETH, because `biwi_eth_train` has only 101 cases (40 windows). For example, the Hotel fold takes ETH 101, Univ 467, Zara1 466, Zara2 466, and the Univ fold takes ETH 101, Hotel 467, Zara1 466, Zara2 466. Every other training scene has at least 758 cases.
+- **Output per call:** quantiles at the fixed grid G = {0.001, 0.005, 0.01, 0.02, …, 0.98, 0.99, 0.995, 0.999} (103 levels; one call returns them all), sorted per row so that they never cross.
+
+### Adapter from marginals to trajectories (fixed now, never tuned on a test scene)
+
+TabPFN gives, for each test case, a marginal distribution per axis and per step. It gives no joint trajectory. The adapter:
+- **K = 1:** the per-step, per-axis median (level 0.5). It does not depend on any sampling scheme.
+- **K = 20, primary:** independent draws with a fixed seed.
+  - For each case and sample k = 1 … 20, one uniform level u_lon and one u_lat, each drawn independently and shared by all 12 steps.
+  - The residual at step j is Q_{j,axis}(u), the model's quantile function at level u: linear interpolation in G, clamped at 0.001 and 0.999.
+  - Generator: `numpy.random.default_rng([fold index, context seed])`, fold index 0–4 in the order eth, hotel, univ, zara1, zara2; one array [cases, 20, 2].
+  - **Why rank-persistent:** a pedestrian's deviation from constant velocity is strongly correlated in time; someone drifting left at 2 s is usually further left at 4.8 s. Sharing one level across steps keeps each sample a smooth path at a consistent quantile. Drawing a fresh level per step would give jagged paths that no person walks.
+  - **Why the two axes are independent:** the marginals carry no information about the dependence between the axes, so none is invented.
+- **K = 20, secondary (labelled as such):** a deterministic 20-point design with u_lon,k = (k − 0.5)/20 and u_lat,k = (((7(k − 1)) mod 20) + 0.5)/20, k = 1 … 20, shared across steps. This is a lattice that fills the unit square evenly, and it is the same for every case.
+- Both K = 20 variants are reported. The primary is the headline.
+
+### Reference arms through the same pipeline
+
+- **Constant velocity, K = 1, two versions:**
+  - last-two-point velocity (Schöller's definition, the anchor);
+  - the Kalman velocity of the f4 row (our pipeline's zero residual).
+- **LightGBM median, K = 1:** one model per target (24 per fold), objective quantile at α = 0.5, the pre-set `lgbm:m50:n100` settings of `lgbm_all` (100 trees, `min_child_samples` 50, learning rate 0.05, 31 leaves), trained on **all** rows of the fold's `train/` files (9,231 to 29,809). 4 threads.
+- **Not run:** many-quantile LightGBM (24 targets × 103 levels × 5 folds is about 12,000 fits, above the laptop limit; it would need a GPU or CPU pod). LightGBM therefore has no K = 20 number.
+- **Secondary TabPFN arm with 5,000 context rows: not run,** by the budget rule below.
+
+### Metric convention
+
+- **Per case:** ADE = mean Euclidean error over the 12 future steps; FDE = error at step 12. In metres, world coordinates of the files.
+- **K = 20:** per pedestrian (per case), minADE_20 = min over the 20 samples of that sample's ADE, and minFDE_20 = min over the 20 samples of that sample's FDE, each taken separately. This is what Schöller's `evaluate.py` does, and how the later papers define best of N (Trajectron++ v5: "minimum ADE and FDE from N randomly-sampled trajectories").
+- **Also reported, not the headline:** the Social-GAN code's convention. Its `evaluate_helper` (`scripts/evaluate_model.py`, commit `691231e`) sums the errors of all people in a window for each sample and takes the minimum of that sum. That is one joint choice per window, which is stricter than a per-person minimum. The Social-GAN paper's text does not describe this.
+- **Scene value:** mean over all test cases of the scene. **Average:** mean of the five scene values, as the tables do.
+- **Seeds:** each number is the mean of the three context seeds, with the seed range shown.
+- **Extra (no benchmark has it):** joint coverage of the 5–95% box (both axes inside their 5–95% range) at each of the 12 horizons, per scene and averaged, target 81% (0.9²).
+
+### Published comparison list (fixed now; numbers from the papers as opened, ADE / FDE in m)
+
+The list was fixed before any TabPFN number exists. The values were read from PDF text by a helper and checked against the source text files (in the session scratch folder; not committed).
+
+**K = 1 (deterministic)**
+
+| Entry | ETH | Hotel | Univ | Zara1 | Zara2 | Average | Source |
+|---|---|---|---|---|---|---|---|
+| Linear | 1.33/2.94 | 0.39/0.72 | 0.82/1.59 | 0.62/1.21 | 0.77/1.48 | 0.79/1.59 | Gupta et al. 2018, Table 1 |
+| LSTM | 1.09/2.41 | 0.86/1.91 | 0.61/1.31 | 0.41/0.88 | 0.52/1.11 | 0.70/1.52 | Gupta et al. 2018, Table 1 |
+| Social-LSTM (as run by Gupta) | 1.09/2.35 | 0.79/1.76 | 0.67/1.40 | 0.47/1.00 | 0.56/1.17 | 0.72/1.54 | Gupta et al. 2018, Table 1 |
+| Social-GAN 1V-1 | 1.13/2.21 | 1.01/2.18 | 0.60/1.28 | 0.42/0.91 | 0.52/1.11 | 0.74/1.54 | Gupta et al. 2018, Table 1 |
+| Trajectron++ (as given in EqMotion's table) | 1.02/2.00 | 0.33/0.62 | 0.53/1.19 | 0.44/0.99 | 0.32/0.73 | 0.53/1.11 | Xu et al. 2023 (EqMotion), Table 5 |
+| Transformer-TF (as given there) | 1.03/2.10 | 0.36/0.71 | 0.53/1.32 | 0.44/1.00 | 0.34/0.76 | 0.54/1.17 | Xu et al. 2023, Table 5 |
+| MemoNet (as given there) | 1.00/2.08 | 0.35/0.67 | 0.55/1.19 | 0.46/1.00 | 0.37/0.82 | 0.55/1.15 | Xu et al. 2023, Table 5 |
+| EqMotion | 0.96/1.92 | 0.30/0.58 | 0.50/1.10 | 0.39/0.86 | 0.30/0.68 | 0.49/1.03 | Xu et al. 2023, Table 5 |
+
+Shown but **not in the ladder**:
+- Trajectron++ "Ours+R (ML)", 0.37 / 0.91 (Salzmann et al. 2020, arXiv v5, Table 2a). Its derivative features used future positions (below).
+- Schöller's CVM, 0.39 / 0.83 (other windows: section 2).
+
+**K = 20 (best of 20)**
+
+| Entry | ETH | Hotel | Univ | Zara1 | Zara2 | Average | Source |
+|---|---|---|---|---|---|---|---|
+| Social-GAN 20V-20 | 0.81/1.52 | 0.72/1.61 | 0.60/1.26 | 0.34/0.69 | 0.42/0.84 | 0.58/1.18 | Gupta et al. 2018, Table 1 |
+| Social-GAN 20VP-20 | 0.87/1.62 | 0.67/1.37 | 0.76/1.52 | 0.35/0.68 | 0.42/0.84 | 0.61/1.21 | Gupta et al. 2018, Table 1 |
+| Trajectron++, corrected | 0.61/1.03 | 0.20/0.28 | 0.30/0.55 | 0.24/0.41 | 0.18/0.32 | 0.31/0.52 | Chen et al. 2024 (MGF), Table 1 |
+| AgentFormer | 0.45/0.75 | 0.14/0.22 | 0.25/0.45 | 0.18/0.30 | 0.14/0.24 | 0.23/0.39 | Yuan et al. 2021, Table 1 |
+| EqMotion | 0.40/0.61 | 0.12/0.18 | 0.23/0.43 | 0.18/0.32 | 0.13/0.23 | 0.21/0.35 | Xu et al. 2023, Table 5 |
+
+Shown but **not in the ladder**:
+- Trajectron++ as originally published, 0.19 / 0.41 (v5, Table 2b, "Ours (Full)");
+- Schöller's CVM with angular noise, 0.28 / 0.56 (other windows).
+
+**Conventions and caveats per source:**
+- **Gupta et al. 2018** (arXiv 1803.10892v1): "8 / 12 in meters".
+  - The best of 20 is taken in the released code as a per-window minimum of the summed error (above); the paper's text does not say.
+  - The data are the split files used here.
+- **Salzmann et al. 2020** (Trajectron++, arXiv 2001.03093v5): best of N is defined per trajectory (minimum ADE and FDE from N samples).
+  - **Evaluation issue, from sources opened:** GitHub issues #26 (Oct 2020) and #40 (Apr 2021) on StanfordASL/Trajectron-plus-plus describe the bug. `np.gradient` was applied to whole trajectories before they were cut into windows, so the velocity at the last observed step used the next, future position, and the acceleration used two. An author agreed and posted a fix.
+  - Issue #53 (Nov 2021, still open) reports retrained best-of-20 numbers on the `eccv2020` branch with the fixed derivative: ETH 0.67/1.18, Hotel 0.18/0.28, Univ 0.30/0.54, Zara1 0.25/0.41, Zara2 0.18/0.32. An author replied that they seem reasonable.
+  - Chen et al. 2024 (MGF, arXiv 2402.12238v2, Appendix A.3 and Table 1) say the same, citing issue #53, and print the corrected row used above. Its ETH value (0.61/1.03) differs from the issue's (0.67/1.18); neither source explains why.
+  - The arXiv v5 tables still show the original numbers.
+- **Yuan et al. 2021** (AgentFormer, arXiv 2103.14023v3): best of 20.
+  - The paper does not name its split files; the MGF appendix says AgentFormer follows the Social-GAN benchmark.
+  - Its Trajectron++ row is the original, uncorrected one.
+- **Xu et al. 2023** (EqMotion, arXiv 2303.10876v2, Table 5): K = 20 means 20 output heads, scored by the best one.
+  - It gives no units for ETH/UCY and names no split files.
+  - Its Trajectron++ rows are not the Trajectron++ paper's numbers and their origin is not stated. Its Social-GAN row is 20VP-20, and its Univ cell is printed "0.76/0.52", most likely a typo for 1.52.
+- **No source states** that its best of 20 is a per-window joint minimum, except the Social-GAN code. If any listed paper used the joint minimum, its numbers are stricter than ours.
+
+### Rule and wording (no pass or fail)
+
+**Ladders.** The K = 1 ladder is the eight K = 1 entries above. The K = 20 ladder is the five K = 20 entries. Each is ranked separately by average ADE and by average FDE.
+
+**Placement.**
+- TabPFN's headline value is the mean of its three seeds.
+- A published entry counts as **level** with TabPFN when its printed average lies within [lowest seed value − 0.005 m, highest seed value + 0.005 m]. The 0.005 m is the printing precision.
+- Otherwise TabPFN sits between the nearest entry above and the nearest entry below.
+
+**Sentence templates.** Each one always carries "1,500 example rows, no training, standard ETH/UCY protocol".
+- **K = 1:** "On the standard ETH/UCY protocol (leave one scene out, 3.2 s observed, 4.8 s predicted), TabPFN with 1,500 example rows and no training has an average ADE / FDE of a / b m for one prediction per person (K = 1): between [entry above] and [entry below] on this table [, level with X]." If the ADE and FDE placements differ, both are stated ("by ADE between A and B, by FDE between C and D").
+  - Lower than every entry: "lower than every deterministic entry on this table". Higher than every entry: "above every deterministic entry on this table".
+- **K = 20:** the same template with "best of 20 samples drawn from its per-step quantiles (K = 20)" in place of "one prediction per person (K = 1)".
+- **Constant velocity, always stated next to the K = 1 sentence:**
+  - If TabPFN's K = 1 average ADE is below both constant-velocity arms on these windows: "... and below constant velocity (a vs c m)".
+  - Otherwise: "**On this protocol TabPFN with 1,500 rows and no training does not beat constant velocity** (a vs c m, K = 1)". This sentence comes first, before any ladder placement.
+- **LightGBM on all training rows (K = 1)** is stated as "[lower / higher / level] than LightGBM trained on all [n] training rows of the fold". Level means within the seed range ± 0.005 m.
+
+**Forbidden whatever happens:**
+- "state of the art", "SOTA", "leaderboard";
+- "beats <model>" without "on K = 1" or "on best of 20" and "on the standard ETH/UCY protocol";
+- "beats Trajectron++" based on the original (uncorrected) numbers;
+- any claim beyond this table: other datasets, other horizons, robots, crowds, or "deep learning" in general;
+- comparing the primary adapter's K = 20 number with a generative model without saying that our 20 samples come from per-step marginals joined by a fixed rule, not from a learned joint model.
+
+### Budget (dry count; quotes from the server, no credits spent)
+
+- **Price:** `estimate_cost` gives 10,000 credits per regressor call for v3.5 at 1,500 or 5,000 context rows and up to 24,334 test rows (13,178 at 50,000 test rows). Server limits for v3.5 allow 1.1M test rows per call, so the full Univ test set fits in one call.
+- **Headline:** 5 folds × 3 seeds × 24 targets = 360 calls = 3,600,000 credits.
+- **Pilot:** 24 calls = 240,000 credits.
+- **Secondary 5,000-row arm:** at least 120 calls (one seed) = 1,200,000 credits. 3,600,000 + 240,000 + 1,200,000 = 5,040,000 is above the **hard cap of 5,000,000**, so by this rule the arm is **not run**.
+- **Cut order if the headline itself does not fit** (for example, if the pilot shows a call costs more than quoted): seeds are dropped from the last (2, then 1) for all folds alike. The full test sets are kept; no Univ subsample is planned.
+- The run script quotes before starting, checks before every call that the logged credits plus the next call stay under the cap, and stops otherwise.
+- **Accounts:** `TABPFN_TOKEN` from `.env`, never printed; `TABPFN_TOKEN_2` only after a quota or limit error. The account index is logged per call.
+- Every call is cached (`results/benchmark_ethucy_cache/`), and calls are spaced at least 1.5 s apart (60 predictions per minute).
+- Credits are logged in `results/api_usage.csv` as the server's usage delta.
+
+### Pilot (training scenes only, before the run)
+
+- **Fold:** ETH, context seed 0, with context from the ETH fold's training files.
+- **Stand-in test:** the ETH fold's `val/` files (5,349 cases from training scenes; no test scene).
+- **Measures:** 24 calls, the time per call, the credits per call (server delta), the quantile shape and monotonicity, and LightGBM's local time.
+- **Plumbing gate:** the K = 1 average ADE on these rows must be at most 2 × the Kalman constant velocity's on the same rows. The pilot's ADE is printed but is not a result.
+- If a rule above turns out unanswerable after the pilot, this section is amended and committed before any test number is read.
+
+## 4. Information parity and leaks
+
+- **Frames seen.** Published models see the 8 observed frames of the people in the window. For each window, `build_rows` receives only those 8 frames (`data.features_for_window`), so:
+  - the forward Kalman filter starts at the window's first frame;
+  - every feature at the last observed frame uses only those 8 frames;
+  - no later frame is passed in.
+- **Settings.** q 0.1, r 0.1. ETH's value was tuned on Hotel, Hotel's on ETH (`data/eth/kalman.json`, `data/hotel/kalman.json`: "tuned_on"), both on the OpenTraj copies of the same recordings. The UCY scenes carry the ETH/Hotel value unchanged. So in every fold the setting comes from other scenes; it was never tuned on the held-out one.
+- **History.** f4 summarises the last 6 of the 8 points (t − 2.0 s … t). The Kalman state at t uses all 8.
+- **Neighbours.** People seen at the last observed frame, whether or not they are complete in the window. Their Kalman state comes from their observed frames inside the window, and f4 takes the 3 nearest.
+  - Social-GAN's loader passes models only the people present in all 20 frames, which uses presence in future frames to choose the neighbour set. We do not.
+- **Targets and truth** are computed outside `build_rows`, from the window's frames 9–20.
+- **Context rows** come from training-scene files only. The test file never enters a context, and nothing is tuned.

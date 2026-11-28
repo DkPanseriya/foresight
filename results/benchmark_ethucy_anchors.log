@@ -1,0 +1,35 @@
+  eth/test: Social-GAN 70 windows / 181 cases, ours 70 / 181, max |coord diff| 0.0e+00
+  eth/train: Social-GAN 2785 windows / 29809 cases, ours 2785 / 29809, max |coord diff| 0.0e+00
+  eth/val: Social-GAN 660 windows / 5349 cases, ours 660 / 5349, max |coord diff| 0.0e+00
+  hotel/test: Social-GAN 301 windows / 1053 cases, ours 301 / 1053, max |coord diff| 0.0e+00
+  hotel/train: Social-GAN 2594 windows / 29152 cases, ours 2594 / 29152, max |coord diff| 0.0e+00
+  hotel/val: Social-GAN 621 windows / 5136 cases, ours 621 / 5136, max |coord diff| 0.0e+00
+  univ/test: Social-GAN 947 windows / 24334 cases, ours 947 / 24334, max |coord diff| 0.0e+00
+  univ/train: Social-GAN 2076 windows / 9231 cases, ours 2076 / 9231, max |coord diff| 0.0e+00
+  univ/val: Social-GAN 530 windows / 2708 cases, ours 530 / 2708, max |coord diff| 0.0e+00
+  zara1/test: Social-GAN 602 windows / 2253 cases, ours 602 / 2253, max |coord diff| 0.0e+00
+  zara1/train: Social-GAN 2322 windows / 28010 cases, ours 2322 / 28010, max |coord diff| 0.0e+00
+  zara1/val: Social-GAN 605 windows / 5118 cases, ours 605 / 5118, max |coord diff| 0.0e+00
+  zara2/test: Social-GAN 921 windows / 5833 cases, ours 921 / 5833, max |coord diff| 0.0e+00
+  zara2/train: Social-GAN 2112 windows / 25507 cases, ours 2112 / 25507, max |coord diff| 0.0e+00
+  zara2/val: Social-GAN 501 windows / 4173 cases, ours 501 / 4173, max |coord diff| 0.0e+00
+count check passed: same windows, same people, same order, identical coordinates in all 15 folders
+  anchor (a) eth: 181 cases, max ADE 1.1e-15 m, max FDE 3.6e-15 m
+  anchor (a) hotel: 1053 cases, max ADE 6.7e-16 m, max FDE 1.8e-15 m
+  anchor (a) univ: 24334 cases, max ADE 1.5e-15 m, max FDE 3.2e-15 m
+  anchor (a) zara1: 2253 cases, max ADE 1.0e-15 m, max FDE 2.0e-15 m
+  anchor (a) zara2: 5833 cases, max ADE 9.2e-16 m, max FDE 2.5e-15 m
+  anchor (b) eth: ours 0.5848 / 1.1586 m (2398 windows), published 0.58 / 1.15, diff +0.0048 / +0.0086 -> ok
+  anchor (b) hotel: ours 0.2779 / 0.5115 m (3376 windows), published 0.27 / 0.51, diff +0.0079 / +0.0015 -> ok
+  anchor (b) zara1: ours 0.3461 / 0.7641 m (3821 windows), published 0.34 / 0.76, diff +0.0061 / +0.0041 -> ok
+  anchor (b) zara2: ours 0.3136 / 0.6947 m (7888 windows), published 0.31 / 0.69, diff +0.0036 / +0.0047 -> ok
+  anchor (b) univ: ours 0.4659 / 1.0259 m (32183 windows), published 0.46 / 1.02, diff +0.0059 / +0.0059 -> ok
+  anchor (b) average: ours 0.3977 / 0.8310 m (0 windows), published 0.39 / 0.83, diff +0.0077 / +0.0010 -> ok
+scene  cases  cv_last2_ade  cv_last2_fde  cv_kalman_ade  cv_kalman_fde
+  eth    181        0.9954        2.2344         0.9528         2.1537
+hotel   1053        0.3227        0.6169         0.2480         0.4771
+ univ  24334        0.5242        1.1651         0.5802         1.2322
+zara1   2253        0.4313        0.9604         0.4757         1.0148
+zara2   5833        0.3257        0.7285         0.3609         0.7710
+average of the five scenes: {'cv_last2_ade': 0.5199, 'cv_last2_fde': 1.1411, 'cv_kalman_ade': 0.5235, 'cv_kalman_fde': 1.1298}
+wrote C:\Dk\Projects\1_Physical_AI\Foresight\results\benchmark_ethucy_anchors.csv
