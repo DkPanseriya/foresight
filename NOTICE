@@ -1,0 +1,21 @@
+Foresight
+Copyright (c) 2026 Nooshin Pourkamali and Darshak Panseriya
+
+The MIT licence in LICENSE covers the code and documents in this repository.
+It does not cover TabPFN or its model weights, which carry their own licences:
+
+- TabPFN-3.5 weights: for non-commercial use only. A commercial product needs
+  a commercial licence from Prior Labs.
+- TabPFN v2 weights: Prior Labs License 1.1, which is Apache 2.0 plus an
+  attribution clause ("Built with PriorLabs-TabPFN" when the weights are
+  distributed or made available). They are not plain Apache-2.0.
+- The TabPFN code packages (tabpfn, tabpfn-client) carry their own licences.
+
+Check the current terms on the Prior Labs model cards before any use.
+
+Datasets keep the terms of their original sources: ETH (Pellegrini et al.
+2009) and UCY (Lerner, Chrysanthou and Lischinski 2007), obtained through
+OpenTraj and the Trajectron++ repository. Raw data is not redistributed here.
+
+Third-party code used for baselines (Trajectron++, EqMotion) is fetched
+separately and keeps its own licence.

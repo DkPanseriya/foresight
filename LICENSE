@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This licence covers the code and documents in this repository. It does not
-cover TabPFN or its model weights, which carry their own licences: the
-TabPFN-3.5 weights are for non-commercial use; the TabPFN v2 weights are
-Apache-2.0. Datasets keep the terms of their original sources.

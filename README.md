@@ -1,127 +1,133 @@
 # Foresight
 
-**A robot that knows where everyone around it will be in two seconds, and how sure it can be. It adapts to a new place by reading examples, not by retraining.**
+Foresight forecasts where each person (or car) near a robot will be one to two seconds ahead, and gives a range for each one rather than a single point. Every agent at every moment becomes one row of a table. [TabPFN](https://github.com/PriorLabs/TabPFN), a pretrained tabular model from Prior Labs, reads a set of example rows plus the rows being asked about and returns quantiles in one forward pass, with no training step. Moving to new data means changing the example rows, not retraining a network.
 
-HackLab Berlin 2026 · Prior Labs track · Nooshin Pourkamali and Darshak Panseriya · **[Watch the demo video (2:46)](https://youtu.be/ESSJaxRBox4)**
+It started as a hackathon project (HackLab Berlin 2026, Prior Labs track) by Nooshin Pourkamali and Darshak Panseriya. Everything after 22 Nov 2026 is Darshak Panseriya's independent follow-up work in this fork: tuned and neural baselines, the standard ETH/UCY benchmark, a context study, a model-version sweep and a second planner.
 
-## ▶ Demo video (2:46)
+**[Hackathon demo video (2:46)](https://youtu.be/ESSJaxRBox4).** The 3D street in the video is simulated; its robot follows a scripted route and does not read the ranges, which are TabPFN output drawn open loop ([`docs/STREET3D.md`](docs/STREET3D.md)).
 
-<p align="center"><a href="https://youtu.be/ESSJaxRBox4"><img src="https://img.youtube.com/vi/ESSJaxRBox4/maxresdefault.jpg" width="820" alt="Foresight demo video: a delivery robot crosses a 3D street while every person, car and bike carries a range showing where it may be in two seconds"></a></p>
-<p align="center"><strong><a href="https://youtu.be/ESSJaxRBox4">Watch on YouTube</a></strong> · a simulated street the model never saw, the three proofs, and where it stops</p>
+<p align="center"><img src="media/fig_loso5.png" width="820" alt="Bar chart of 90% interval score at +2 s on five real pedestrian scenes for TabPFN on 1,500 rows, LightGBM on the same rows, LightGBM on all rows of four scenes, and constant velocity plus a fixed band"></p>
+<p align="center"><sub>Five real pedestrian scenes, each held out once (<a href="docs/LOSO5.md">docs/LOSO5.md</a>). The chart title says "~15x"; the measured ratio is 12 to 22 times (<a href="docs/BASELINES_TUNED.md">docs/BASELINES_TUNED.md</a>).</sub></p>
 
-## The problem
+## What holds, what does not
 
-A delivery robot shares the street with people, cars and bikes. To move safely it has to guess where each of them will be next.
+Every pass rule was committed before its run. "Simulated" means our own crowd or highway simulator; "real" means the ETH/UCY pedestrian recordings. Interval score is the 90% interval score at +2 s (lower is better); differences are TabPFN minus the rival, with a 95% paired bootstrap interval. The claims ledger with the exact wording we allow ourselves is [`docs/STORY.md`](docs/STORY.md), section 2.
 
-Most robots today assume everyone keeps walking straight, or keep one fixed safety margin. Too narrow, and the robot walks into people. Too wide, and it freezes. Learned models guess better, but once trained they are frozen: a new place, or people suddenly moving differently, means training again.
+| Question | Result | Status | Doc |
+|---|---|---|---|
+| Are the ranges better than "walk straight plus a fixed margin" on real scenes? | Lower interval score in all five scenes; pooled −0.365 [−0.405, −0.328] | holds (real, offline) | [LOSO5](docs/LOSO5.md) |
+| Against tuned gradient boosting trained on 12 to 22 times more rows? | Tie: tuned LightGBM +0.007 [−0.009, +0.023], tuned CatBoost −0.010 [−0.027, +0.007] | tie (real, offline) | [BASELINES_TUNED](docs/BASELINES_TUNED.md) |
+| Against tuned gradient boosting on the same 1,500 rows? | Better: LightGBM −0.109 [−0.130, −0.088], CatBoost −0.250 [−0.285, −0.218] | holds (real, offline) | [BASELINES_TUNED](docs/BASELINES_TUNED.md) |
+| Against neural trajectory predictors trained on 10 to 22 times more data? | Level with or better than the three we ran, as we staged them: our LSTM −0.167 [−0.194, −0.140]; Trajectron++ (100 epochs, its ranges cover 65.9% against an 81% target) −0.350 [−0.393, −0.308]; EqMotion at 30 of its authors' 60 epochs −0.333 [−0.372, −0.295], counted as a tie | exploratory (real, offline, one horizon, our staging) | [BASELINES_NEURAL](docs/BASELINES_NEURAL.md) |
+| Where does it sit on the published ETH/UCY table (3.2 s observed, 4.8 s predicted)? | K = 1: ADE / FDE 0.50 / 1.09 m, between EqMotion (0.49 / 1.03) and Trajectron++ as listed by EqMotion (0.53 / 1.11); constant velocity 0.52 / 1.14; LightGBM on all training rows level (0.49 / 1.08); worse than constant velocity on Univ. Best of 20: 0.26 / 0.49 m, but the 20 samples come from per-step ranges joined by a fixed rule, and a no-model band through the same rule already gets 0.30 / 0.59 | exploratory, no pass or fail | [BENCHMARK_ETHUCY](docs/BENCHMARK_ETHUCY.md) |
+| Does it adapt when crowd behaviour changes, in the robot loop? | After the simulated crowd turns erratic: 59.3% of people inside their 2 s box against 41.3% for LightGBM, +18.0 points [+16.7, +19.3]; reading the scene's recent rows adds +10.0 [+8.4, +11.6] over the same TabPFN without them. Still short of the 81% target | holds (simulated) | [GENERALISATION](docs/GENERALISATION.md) |
+| Does the same core work for cars? | 1,500 rows cover 85.6% and score −0.49 [−0.66, −0.34] against LightGBM on 100,440 rows (pre-set settings), −0.18 [−0.36, −0.01] and −0.18 [−0.37, +0.00] against two well-fitted settings; after traffic turns aggressive, scene rows add 14.2 points of coverage. An adapter was added; each body needs its own example bank | holds (simulated, offline, no closed loop) | [HIGHWAY](docs/HIGHWAY.md) |
+| Do rows from a new real place help? | No measurable gain from 500 labelled rows of the new scene, −0.010 [−0.023, +0.004]; 500 extra bank rows help as much | not supported (real) | [CONTEXT_STUDY](docs/CONTEXT_STUDY.md) |
+| Does picking context rows by similarity help? | Worse than random context, +0.035 [+0.019, +0.052] | not supported (real) | [CONTEXT_STUDY](docs/CONTEXT_STUDY.md) |
+| Do the open TabPFN v2 weights match the newer non-commercial weights? | Worse by +0.031 [+0.020, +0.041], and behind LightGBM on all rows by +0.023 [+0.010, +0.037], so the tie above holds for v3.5, not for v2 | failed (real, offline) | [MODEL_SWEEP](docs/MODEL_SWEEP.md), addendum |
+| Does the first planner beat standard planners? | No baseline beaten (Holm p = 1.0). 4.3 s slower than constant velocity at equal gap, 3.0 s at equal collision rate | failed (simulated, three crowds) | [STORY 2b](docs/STORY.md), [GENERALISATION](docs/GENERALISATION.md) |
+| Does a risk-weighted planner (v2) gain from better forecasts? | With perfect forecasts, 28 to 39 points fewer collision crowds at the same speed. None of the realistic forecasts tested (fixed band with an offset, LightGBM, TabPFN, each frozen or reading the scene) passed against a fixed band; the intervals still allow gains of up to about 16 points | mixed (simulated; branch `planner-v2`, not merged) | [PLANNER_V2](https://github.com/DkPanseriya/foresight/blob/planner-v2/docs/PLANNER_V2.md) |
 
-<p align="center"><img src="media/diagrams/01_problem.png" width="760" alt="The robot rejects moves that enter a person's predicted range and picks a move that stays clear"></p>
+In short: on these five real pedestrian scenes at +2 s, TabPFN with 1,500 example rows scores level with tuned gradient boosting trained on many more rows, and better than it on the same rows. In the simulated robot loop, no realistic forecast has yet made either planner safer at the same speed; with perfect forecasts, planner v2 is.
 
 ## How it works
 
-**1. Every moment becomes one row of a table.** How a person is moving, who is near them, where the robot and the walls are.
+1. **Rows.** A tracker (a Kalman filter) turns positions into one row per person, moment and look-ahead, in the person's own frame: their speed and turn, the last 2 s of path, nearest neighbours, the robot and obstacles. A live query and an offline row give identical features (`tests/test_parity.py`).
+2. **Target.** The model predicts the residual: where the person actually is after h seconds minus where constant velocity would put them.
 
-<p align="center"><img src="media/diagrams/03_row.png" width="520" alt="One person's recent motion turned into numbers; the target is the gap between walking straight and where they actually went"></p>
+   <p align="center"><img src="media/diagrams/03_row.png" width="480" alt="One person's recent motion in their own frame; the target is the gap between the straight-line position at +2 s and where they actually went"></p>
 
-**2. TabPFN reads example rows and answers in one step, with no training.** The examples are a fixed bank plus the last few seconds of this very street. When people change how they move, the new rows show it within seconds. [TabPFN](https://github.com/PriorLabs/TabPFN) is a model from Prior Labs that learns from the examples it is shown.
+3. **TabPFN in context.** TabPFN receives the example rows (a frozen bank, plus, in the robot loop, the scene's recent completed rows) and the query rows, and returns quantiles per axis in one call. Its weights never change.
+4. **Ranges.** The 5% and 95% quantiles per axis form a box for each agent at +1 s and +2 s; in the loop an online conformal offset widens or narrows the boxes.
+5. **Planner.** The first planner rejects any candidate move that enters a predicted box or fails a 0.4 s constant-velocity check, then takes the one with most progress. It replans every 0.4 s; TabPFN answered in 71 ms per replan on an NVIDIA L4 ([`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)). Planner v2, on its own branch, instead adds up the predicted probability that each candidate move comes close to each person over the next 3 s and trades that risk against speed.
 
-<p align="center"><img src="media/diagrams/04_tabpfn_step.png" width="560" alt="Example rows from this scene and the past go into TabPFN, which returns a box and an occupancy map for each person now"></p>
+   <p align="center"><img src="media/diagrams/06_planner.png" width="640" alt="The first planner: candidate moves that enter a range, hit a wall or fail the straight-line check are rejected; the safe move with most progress is chosen"></p>
 
-**3. The robot takes the move that makes the most progress and stays out of every range.** It replans every 0.4 seconds; TabPFN answers in 71 ms on an NVIDIA L4 GPU.
+## How we test
 
-<p align="center"><img src="media/diagrams/06_planner.png" width="680" alt="Candidate moves fanning out from the robot: moves into a range or a wall are rejected, the safe move with most progress is chosen"></p>
+- The design, the pass rule and the wording each outcome allows are committed before the run; amendments are committed before their results. Commit hashes are in each doc.
+- Comparisons are paired: the same test rows, people or simulated crowds for every arm, with a person-level (or crowd-level) bootstrap, and Holm correction where several arms are tested.
+- Failed and narrowed results stay in the record. For two worked examples, read [`docs/BASELINES_TUNED.md`](docs/BASELINES_TUNED.md) (rule, then results, then a post-hoc check of the search-space edges) and [`docs/CONTEXT_STUDY.md`](docs/CONTEXT_STUDY.md) (a pre-registered idea that did not hold).
+- Per-row results behind the tables are committed under `results/`.
 
-> **The robot's knowledge is the table. To adapt, swap the rows.**
-
-## Does it work? Three tests
-
-We compared TabPFN with LightGBM, a strong and widely used learned model, under rules we wrote down before each run.
-
-### 1. Adapts to dynamic environments
-
-<p align="center"><img src="media/demo/calibration_seed3013.gif" width="720" alt="One simulated crowd that turns erratic after 5 seconds; each model draws a box for every person"></p>
-
-A crowd suddenly turns erratic. After the change, TabPFN keeps **59%** of people inside their predicted range, against **41%** for LightGBM: **+18 points, no retraining**. It led in all three crowds we tested. *(The clip is one crowd; its counters differ slightly from the overall numbers.)*
-
-### 2. Works across modalities
-
-<p align="center"><img src="media/demo/highway.gif" width="720" alt="Cars on a simulated highway with each model's predicted range, before and after drivers turn aggressive"></p>
-
-Same core, cars instead of people. With **1,500 examples**, TabPFN predicts as well as LightGBM trained on about **100,000**: the same result with **67× less data**. *(The clip is one road.)*
-
-### 3. Works with very little data
-
-<p align="center"><img src="media/demo/scenes5.gif" width="720" alt="Five real pedestrian scenes, each shown as a new place, with predicted ranges around people"></p>
-
-Five real pedestrian scenes (ETH, Hotel, Zara 1 and 2, Univ), each tested as a place the model has never seen. TabPFN beats the "walk straight plus a fixed margin" guess in **all five** and beats LightGBM given the same examples (in 4 of 5 scenes, level on Hotel). LightGBM needs about **15× more examples** to match it. *(The clip shows one short window per scene.)*
-
-## Where it stops
-
-**Better forecasts did not make our robot faster.** Our planner is simple on purpose: it only asks yes or no, is this move inside a range? At the same safety it reaches the goal 3 to 4 seconds after standard planners. **Next:** a planner that weighs how likely each spot is, instead of a yes/no box.
-
-The robot loop and the cars are simulated; the five pedestrian scenes are real data.
-
-## What it is for
-
-A forecasting layer that sits under whatever planner a robot already runs. A new site, a new crowd behaviour or a new kind of vehicle needs a new bank of examples, not a new training run.
-
-- **Few examples, or behaviour that just changed:** use TabPFN.
-- **Plenty of familiar data:** a well-tuned LightGBM does as well.
-
-## Run it
+## Quickstart
 
 Python 3.11 or 3.12.
 
 ```bash
+git clone https://github.com/DkPanseriya/foresight.git
+cd foresight
+git checkout darshak/core          # until this becomes the default branch
+python -m venv .venv               # then activate it
 pip install -r requirements.txt
 python -m pytest -q
 ```
 
-<details>
-<summary>Rebuild the data and the main results</summary>
+On a fresh clone the tests need no data, no token and no GPU. Expected: `134 passed, 1 skipped, 1 xfailed` (checked on 1 Dec 2026; the expected failure documents a known edge case in the conformal offset, and the skip concerns a feature difference with `nooshin/dev`).
 
-On Windows, run these lines in Git Bash. Hosted TabPFN runs need a token from ux.priorlabs.ai in `TABPFN_TOKEN` (never commit it).
+**What a fresh clone does not have.** `data/` and most of `results/` are gitignored. Raw trajectories are not redistributed, and the committed result files are the outputs, not the inputs. Any script that scores a model first needs the data built locally:
 
 ```bash
-pip install tabpfn-client                 # only for --api runs
-# Real pedestrians (ETH, Hotel) from OpenTraj; raw data is not redistributed here
-for s in eth hotel; do
-  curl -fsSL --create-dirs https://raw.githubusercontent.com/crowdbotp/OpenTraj/master/datasets/ETH/seq_$s/obsmat.txt -o data/raw/$s/obsmat.txt
-  python -m foresight.domains.eth_ucy --raw data/raw/$s --out data/$s
-done
-# Simulated crossing crowd (the example bank)
-python -m foresight.domains.crowd --episodes 80 --seed 0 --switch-prob 0.5 --goal-mode cross --out data/crowd_cross
-# Tune the tracking filter on training data only
-python tools/tune_kalman.py data/hotel --noise 0 --apply-to data/eth
-python tools/tune_kalman.py data/eth --noise 0 --apply-to data/hotel
-python tools/tune_kalman.py data/crowd_cross --noise 0.1 --split
+# Real pedestrians from OpenTraj (ETH, Hotel; UCY Zara01, Zara02, Students03 -> data/zara1, data/zara2, data/univ)
+curl -fsSL --create-dirs https://raw.githubusercontent.com/crowdbotp/OpenTraj/master/datasets/ETH/seq_eth/obsmat.txt -o data/raw/eth/obsmat.txt
+python -m foresight.domains.eth_ucy --raw data/raw/eth --out data/eth
+# repeat for hotel (ETH/seq_hotel) and for UCY/zara01, UCY/zara02, UCY/students03
 
-python tools/claim_a.py                   # ranges in a new place (local TabPFN)
-python tools/context_size.py --part local # how many examples are needed
-python -B tools/live_variants_cp.py       # reading the scene after a change
-python tools/walkthrough.py --seed 6001   # docs/walkthrough.html: one decision, step by step
+# Canonical ETH/UCY benchmark split files (hash-checked, into data/eth_ucy_std/)
+python -m tools.benchmark_ethucy.fetch
+
+# Simulated crowd bank (no download)
+python -m foresight.domains.crowd --episodes 80 --seed 0 --switch-prob 0.5 --goal-mode cross --out data/crowd_cross
 ```
 
-The five real scenes and the cars have their own setup: [`docs/LOSO5.md`](docs/LOSO5.md) and [`docs/HIGHWAY.md`](docs/HIGHWAY.md). The closed robot loop is launched by `tools/t5.ps1` and analysed with `tools/curve_compare.py`; exact settings are in [`RESULTS.md`](RESULTS.md). On an Apple-silicon Mac, follow [`docs/MAC_SETUP.md`](docs/MAC_SETUP.md).
-</details>
+These data commands were not rerun for this page; the UCY paths follow `data/raw/*/info.txt`. For example, `python -m tools.neural_baselines.score` (which recomputes the neural table from committed files, with no TabPFN call) stops on a fresh clone with `data/eth/meta.json` missing until the five scenes are built.
 
-## Learn more
+**What needs more than a laptop:**
+- **Hosted TabPFN** (most offline studies): `pip install tabpfn-client` and a token from Prior Labs in `TABPFN_TOKEN`. Never commit it.
+- **Local TabPFN** (the robot loop, the open-weights v2 run): the `tabpfn` package downloads weights on first use; a GPU is strongly advised.
+- **Neural baselines**: a GPU plus the third-party Trajectron++ and EqMotion code, as set out in [`docs/BASELINES_NEURAL.md`](docs/BASELINES_NEURAL.md).
+- **Tuned baselines**: `catboost`, which is not in `requirements.txt`.
 
-| Page | What it gives you |
+Each study doc lists its exact commands. The closed robot loop is launched by `tools/t5.ps1` (settings in [`RESULTS.md`](RESULTS.md)); on an Apple-silicon Mac, see [`docs/MAC_SETUP.md`](docs/MAC_SETUP.md).
+
+## Repository map
+
+| Path | What it holds |
 |---|---|
-| [`docs/STORY.md`](docs/STORY.md) | Every claim with its number, its source and the words we use for it |
-| [`docs/explainer.html`](docs/explainer.html) | A picture-first explainer, about 5 minutes (download and open in a browser) |
-| [`docs/walkthrough.html`](docs/walkthrough.html) | One real planning decision, step by step, with the actual values |
-| [`RESULTS.md`](RESULTS.md) | The rules written before each run, and every number with its limits |
-| [`docs/DEFENSE.md`](docs/DEFENSE.md) | The hard questions, and our answers |
-| [`docs/REFERENCES.md`](docs/REFERENCES.md) | Papers and datasets |
-| [Demo video](https://youtu.be/ESSJaxRBox4) | The 2:46 video: the 3D street, the three proofs and where it stops |
-| Branch `nooshin/dev` | The 3D street behind the video |
+| `foresight/core/` | Features, models (TabPFN, LightGBM, bands), conformal offset, planners |
+| `foresight/domains/` | Data adapters and simulators: ETH/UCY, crowd, highway, 3D street |
+| `tools/` | One script per study; `tools/benchmark_ethucy/` and `tools/neural_baselines/` are packages |
+| `tests/` | The test suite |
+| `results/` | Committed result tables and logs (force-added; the folder is otherwise ignored) |
+| `media/` | Figures, diagrams and clips; `media/MANIFEST.csv` records which script made each |
+| `docs/` | One doc per study, plus the claims ledger |
+| `final/`, `deck/` | Hackathon material (22 Nov 2026) |
 
-## Fine print
+Read first: [`docs/STORY.md`](docs/STORY.md) (claims ledger, sections 2a and 2b), [`docs/LOSO5.md`](docs/LOSO5.md), [`docs/BASELINES_TUNED.md`](docs/BASELINES_TUNED.md), [`docs/BENCHMARK_ETHUCY.md`](docs/BENCHMARK_ETHUCY.md), and [`RESULTS.md`](RESULTS.md) for the hackathon-era runs in order.
 
-- Every pass rule was written before its run, failures stay in the record, and every number comes from a script in this repository.
-- Code and docs: MIT licence ([`LICENSE`](LICENSE)). TabPFN itself is not covered: the TabPFN-3.5 weights are for non-commercial use; a product needs the commercial licence or the Apache-licensed TabPFN v2 weights.
-- Prepared before the event: generic utilities only (a Kalman filter, a constant-velocity baseline and timing code). Everything else was written at the event.
+## Limits
 
-Thanks to Prior Labs and the HackLab Berlin organisers.
+- Real data is five ETH/UCY pedestrian scenes, all from fixed cameras; Zara1 and Zara2 share a camera. The robot loop, the crowds and the cars are simulated. There are no real robot logs.
+- Offline results are at one horizon (+2 s) unless a doc says otherwise. The benchmark numbers are a placement on a published table whose entries do not all use identical conventions.
+- Most offline TabPFN numbers come from the hosted v3.5 model; the robot loop used TabPFN-3.5-Fast with one estimator, a setting not itself scored offline.
+- Speed was measured on an NVIDIA L4 GPU, not on embedded hardware.
+
+## Licences
+
+- Code and documents in this repository: MIT ([`LICENSE`](LICENSE)).
+- TabPFN and its weights are not covered; see [`NOTICE`](NOTICE). The TabPFN-3.5 weights are for non-commercial use. The TabPFN v2 weights are under the Prior Labs License 1.1 (Apache 2.0 plus an attribution clause), and on our test they were worse than v3.5.
+- Datasets keep the terms of their sources (ETH: Pellegrini et al. 2009; UCY: Lerner et al. 2007).
+
+## The hackathon
+
+Foresight was built at HackLab Berlin 2026 (Prior Labs track) by Nooshin Pourkamali and Darshak Panseriya. The submission, video script and slides are kept as they were: start at [`final/00_START_HERE.md`](final/00_START_HERE.md); slides in [`deck/Foresight_finalist.pdf`](deck/Foresight_finalist.pdf). Some numbers and wording there were narrowed by the later work above.
+
+## Credits
+
+- Nooshin Pourkamali co-built the hackathon base and wrote the 3D street simulator, page and recorder used for the video ([`docs/STREET3D.md`](docs/STREET3D.md); her files carry her name). Branch `nooshin/dev` holds her original version.
+- Work after 22 Nov 2026 is by Darshak Panseriya.
+- Thanks to Prior Labs for TabPFN and to the HackLab Berlin organisers. Papers and datasets are listed in [`docs/REFERENCES.md`](docs/REFERENCES.md).
+
+## How to cite
+
+See [`CITATION.cff`](CITATION.cff) (GitHub shows a "Cite this repository" button once it is on the default branch).

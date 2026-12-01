@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Foresight: tabular in-context forecasting of where people will be, for robots"
+type: software
+authors:
+  - given-names: Nooshin
+    family-names: Pourkamali
+  - given-names: Darshak
+    family-names: Panseriya
+repository-code: "https://github.com/DkPanseriya/foresight"
+license: MIT
+abstract: >-
+  Each agent at each moment becomes one row of a table; TabPFN reads example
+  rows in context and returns per-axis quantile ranges at +1 s and +2 s with no
+  training step. Built at HackLab Berlin 2026 (Prior Labs track) by Nooshin
+  Pourkamali and Darshak Panseriya; work after 22 Nov 2026 is Darshak
+  Panseriya's independent follow-up.
+keywords:
+  - trajectory prediction
+  - TabPFN
+  - in-context learning
+  - uncertainty
+  - robotics
