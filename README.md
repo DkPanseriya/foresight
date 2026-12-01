@@ -120,7 +120,7 @@ Read first: [`docs/STORY.md`](docs/STORY.md) (claims ledger, sections 2a and 2b)
 
 ## The hackathon
 
-Foresight was built at HackLab Berlin 2026 (Prior Labs track) by Nooshin Pourkamali and Darshak Panseriya. The slides are kept as they were ([PDF](deck/Foresight_slides.pdf)), and so are the weekend's decision log, pass rules and internal review ([`docs/history/`](docs/history/)). Some numbers and wording there were narrowed by the later work above.
+Foresight was built at HackLab Berlin 2026 (Prior Labs track) by Nooshin Pourkamali and Darshak Panseriya. The slides are kept as they were ([PDF](deck/Foresight_slides.pdf)). The weekend's decision log, pass rules and internal review are in [`docs/history/`](docs/history/), with their rules unchanged; only role labels, links and account details were edited for publication. Some numbers and wording there were narrowed by the later work above.
 
 ## Credits
 
