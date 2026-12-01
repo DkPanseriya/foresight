@@ -1,8 +1,8 @@
-# T1 (docs/DECISIONS.md section 3): can the plaza separate planners at all? No TabPFN.
+# T1 (docs/history/DECISIONS.md section 3): can the plaza separate planners at all? No TabPFN.
 # Frozen lgbm at box_q 0.10 / 0.15, constant velocity and reactive at margins 0.8 / 1.0, seeds 1000-1099, switch on.
 $env:POLARS_SKIP_CPU_CHECK = "1"; $env:PYTHONIOENCODING = "utf-8"; $env:PYTHONUNBUFFERED = "1"
 Set-Location $PSScriptRoot\..
-$py = "C:\Users\samco\tools\lerobot-test\.venv-x64\Scripts\python.exe"
+$py = "$PSScriptRoot\..\.venv\Scripts\python.exe"
 $seeds = (1000..1099) -join " "
 $common = "run_closed.py --sim crowd --switch --threads 3 --seeds $seeds"
 $jobs = @(

@@ -1,11 +1,11 @@
-# T2 (docs/DECISIONS.md): find the mildest crowd that makes the best baseline struggle. Baselines only.
+# T2 (docs/history/DECISIONS.md): find the mildest crowd that makes the best baseline struggle. Baselines only.
 # Grid: robot_repulsion {2, 1, 0.5} x ignore_robot {0, 0.2, 0.4} x people {16, 24, 32}; 20 seeds per cell from -Seed0.
 # Cross scene (D-24): -GoalMode cross -Seed0 4100 -Bank data/crowd_cross
 # Baselines: stop_go, cv margin 0.4, reactive margin 0.4, vo weight 1.0 (their best pilot settings). One process per repulsion.
 param([string]$GoalMode = "anywhere", [int]$Seed0 = 4000, [string]$Bank = "data/crowd")
 $env:POLARS_SKIP_CPU_CHECK = "1"; $env:PYTHONIOENCODING = "utf-8"; $env:PYTHONUNBUFFERED = "1"
 Set-Location $PSScriptRoot\..
-$py = "C:\Users\samco\tools\lerobot-test\.venv-x64\Scripts\python.exe"
+$py = "$PSScriptRoot\..\.venv\Scripts\python.exe"
 $seeds = ($Seed0..($Seed0 + 19)) -join " "
 foreach ($rep in @("2.0", "1.0", "0.5")) {
   $cmds = @()

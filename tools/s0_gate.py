@@ -1,4 +1,4 @@
-"""S0 gate for a simulated scene (docs/GATES.md): does a learned model beat constant velocity by >= 15% at +2 s?
+"""S0 gate for a simulated scene (docs/history/GATES.md): does a learned model beat constant velocity by >= 15% at +2 s?
 
     python tools/s0_gate.py data/crowd_cross
 

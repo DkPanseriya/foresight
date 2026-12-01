@@ -1,4 +1,4 @@
-"""Robustness of the crowd simulator's difficulty knobs (T2 in docs/DECISIONS.md).
+"""Robustness of the crowd simulator's difficulty knobs (T2 in docs/history/DECISIONS.md).
 
 The knobs must not change anything at their defaults: every earlier result (bank, pilot, overnight
 rows) was produced before they existed. The golden checksums below were recorded from the code

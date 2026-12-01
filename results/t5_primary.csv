@@ -1,0 +1,25 @@
+a,b,axis,how,diff,lo,hi,p,beats
+tabpfn_split,stop_go:-,gap,not comparable,,,,1.0,False
+tabpfn_split,stop_go:-,mc,not comparable,,,,1.0,False
+tabpfn_split,cv:0.2,gap,dominance,-4.870000000000001,,-3.59,1.0,False
+tabpfn_split,cv:0.2,mc,dominance,-4.870000000000001,,-3.59,1.0,False
+tabpfn_split,cv:0.4,gap,interp,-4.340724850155748,,-1.8697499999999987,1.0,False
+tabpfn_split,cv:0.4,mc,interp,-3.0,,-1.8497499999999958,1.0,False
+tabpfn_split,cv:0.6,gap,not comparable,,,,1.0,False
+tabpfn_split,cv:0.6,mc,not comparable,,,,1.0,False
+tabpfn_split,cv:0.8,gap,not comparable,,,,1.0,False
+tabpfn_split,cv:0.8,mc,interp,2.690000000000005,,4.02,0.4275,False
+tabpfn_split,reactive:0.2,gap,dominance,-2.9599999999999973,-4.830250000000005,-1.1297499999999971,1.0,False
+tabpfn_split,reactive:0.2,mc,dominance,-2.9599999999999973,-4.77025,-1.1297499999999971,1.0,False
+tabpfn_split,reactive:0.4,gap,not comparable,,,,1.0,False
+tabpfn_split,reactive:0.4,mc,not comparable,,,,1.0,False
+tabpfn_split,reactive:0.6,gap,dominance,0.370000000000001,,1.5200000000000067,0.545,False
+tabpfn_split,reactive:0.6,mc,interp,0.370000000000001,,1.5200000000000067,0.5605,False
+tabpfn_split,reactive:0.8,gap,not comparable,,,,1.0,False
+tabpfn_split,reactive:0.8,mc,not comparable,,,,1.0,False
+tabpfn_split,vo:0.5,gap,dominance,-6.150000000000002,-7.8905,-4.659999999999997,1.0,False
+tabpfn_split,vo:0.5,mc,dominance,-6.150000000000002,-7.840250000000003,-4.659999999999997,1.0,False
+tabpfn_split,vo:1,gap,dominance,-4.91,,-3.619749999999999,1.0,False
+tabpfn_split,vo:1,mc,dominance,-4.91,,-3.619749999999999,1.0,False
+tabpfn_split,vo:2,gap,dominance,-3.9200000000000017,-5.439999999999994,-2.5397500000000077,1.0,False
+tabpfn_split,vo:2,mc,dominance,-3.9200000000000017,-5.560750000000006,-2.5397500000000077,1.0,False

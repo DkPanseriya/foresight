@@ -1,0 +1,102 @@
+﻿  context check eth seed 0: pre-set lgbm on context vs stored is90 max |diff| 3.6e-15
+  context check hotel seed 0: pre-set lgbm on context vs stored is90 max |diff| 1.8e-15
+  context check zara1 seed 0: pre-set lgbm on context vs stored is90 max |diff| 3.6e-15
+  context check zara2 seed 0: pre-set lgbm on context vs stored is90 max |diff| 1.8e-15
+  context check univ seed 0: pre-set lgbm on context vs stored is90 max |diff| 3.6e-15
+  context check eth seed 1: pre-set lgbm on context vs stored is90 max |diff| 1.8e-15
+  context check hotel seed 1: pre-set lgbm on context vs stored is90 max |diff| 1.8e-15
+  context check zara1 seed 1: pre-set lgbm on context vs stored is90 max |diff| 1.8e-15
+  context check zara2 seed 1: pre-set lgbm on context vs stored is90 max |diff| 1.8e-15
+  context check univ seed 1: pre-set lgbm on context vs stored is90 max |diff| 3.6e-15
+  context check eth seed 2: pre-set lgbm on context vs stored is90 max |diff| 1.8e-15
+  context check hotel seed 2: pre-set lgbm on context vs stored is90 max |diff| 8.9e-16
+  context check zara1 seed 2: pre-set lgbm on context vs stored is90 max |diff| 1.8e-15
+  context check zara2 seed 2: pre-set lgbm on context vs stored is90 max |diff| 3.6e-15
+  context check univ seed 2: pre-set lgbm on context vs stored is90 max |diff| 3.6e-15
+  [ 11.4 min] lgbm: pair eth/hotel done
+  [ 16.6 min] lgbm: pair eth/zara1 done
+  [ 21.3 min] lgbm: pair eth/zara2 done
+  [ 23.0 min] lgbm: pair eth/univ done
+  [ 24.2 min] lgbm: pair hotel/zara1 done
+  [ 25.5 min] lgbm: pair hotel/zara2 done
+  [ 26.7 min] lgbm: pair hotel/univ done
+  [ 27.9 min] lgbm: pair zara1/zara2 done
+  [ 29.1 min] lgbm: pair zara1/univ done
+  [ 30.2 min] lgbm: pair zara2/univ done
+  lgbm outer eth: chose 9 (inner 1.3298; committed choice c9 1.3298)
+  lgbm outer hotel: chose 6 (inner 1.4445; committed choice c6 1.4445)
+  lgbm outer zara1: chose 6 (inner 1.3940; committed choice c6 1.3940)
+  lgbm outer zara2: chose e01 (inner 1.4199; committed choice c15 1.4209)
+  lgbm outer univ: chose e03 (inner 1.2957; committed choice c6 1.3014)
+  [ 31.2 min] cat: pair eth/hotel done
+  [ 31.6 min] cat: pair eth/zara1 done
+  [ 31.8 min] cat: pair eth/zara2 done
+  [ 32.0 min] cat: pair eth/univ done
+  [ 32.3 min] cat: pair hotel/zara1 done
+  [ 32.6 min] cat: pair hotel/zara2 done
+  [ 32.8 min] cat: pair hotel/univ done
+  [ 33.0 min] cat: pair zara1/zara2 done
+  [ 33.2 min] cat: pair zara1/univ done
+  [ 33.4 min] cat: pair zara2/univ done
+  cat outer eth: chose 2 (inner 1.3445; committed choice c2 1.3445)
+  cat outer hotel: chose 7 (inner 1.4523; committed choice c7 1.4523)
+  cat outer zara1: chose 7 (inner 1.3911; committed choice c7 1.3911)
+  cat outer zara2: chose 7 (inner 1.4396; committed choice c7 1.4396)
+  cat outer univ: chose 7 (inner 1.2960; committed choice c7 1.2960)
+
+is90
+scene                  eth   hotel   zara1   zara2    univ  pooled
+model                                                             
+cat_tuned_all       1.5479  1.0532  1.2694  1.1979  1.7705  1.3678
+cat_tuned_all_ext   1.5479  1.0532  1.2694  1.1979  1.7705  1.3678
+lgbm_tuned_all      1.5296  1.0425  1.2551  1.2170  1.7124  1.3513
+lgbm_tuned_all_ext  1.5296  1.0425  1.2551  1.2140  1.7098  1.3502
+tabpfn              1.4997  1.0618  1.2835  1.2260  1.7200  1.3582
+
+joint90
+scene                  eth   hotel   zara1   zara2    univ  pooled
+model                                                             
+cat_tuned_all       0.7513  0.8560  0.8793  0.8560  0.7240  0.8133
+cat_tuned_all_ext   0.7513  0.8560  0.8793  0.8560  0.7240  0.8133
+lgbm_tuned_all      0.7420  0.8647  0.8873  0.8333  0.7567  0.8168
+lgbm_tuned_all_ext  0.7420  0.8647  0.8873  0.8600  0.7600  0.8228
+tabpfn              0.8198  0.8696  0.8562  0.8211  0.7751  0.8284
+
+                         comparison  scope metric    diff      lo      hi
+        tabpfn - lgbm_tuned_all_ext    eth   is90 -0.0299 -0.0657  0.0085
+        tabpfn - lgbm_tuned_all_ext  hotel   is90  0.0193 -0.0036  0.0441
+        tabpfn - lgbm_tuned_all_ext  zara1   is90  0.0284 -0.0117  0.0762
+        tabpfn - lgbm_tuned_all_ext  zara2   is90  0.0120 -0.0337  0.0626
+        tabpfn - lgbm_tuned_all_ext   univ   is90  0.0102 -0.0246  0.0449
+        tabpfn - lgbm_tuned_all_ext pooled   is90  0.0080 -0.0079  0.0244
+         tabpfn - cat_tuned_all_ext    eth   is90 -0.0482 -0.0940 -0.0047
+         tabpfn - cat_tuned_all_ext  hotel   is90  0.0086 -0.0123  0.0309
+         tabpfn - cat_tuned_all_ext  zara1   is90  0.0141 -0.0210  0.0513
+         tabpfn - cat_tuned_all_ext  zara2   is90  0.0282 -0.0061  0.0670
+         tabpfn - cat_tuned_all_ext   univ   is90 -0.0505 -0.0952 -0.0053
+         tabpfn - cat_tuned_all_ext pooled   is90 -0.0096 -0.0273  0.0072
+lgbm_tuned_all_ext - lgbm_tuned_all    eth   is90  0.0000 -0.0000  0.0000
+lgbm_tuned_all_ext - lgbm_tuned_all  hotel   is90  0.0000 -0.0000  0.0000
+lgbm_tuned_all_ext - lgbm_tuned_all  zara1   is90  0.0000 -0.0000  0.0000
+lgbm_tuned_all_ext - lgbm_tuned_all  zara2   is90 -0.0030 -0.0281  0.0205
+lgbm_tuned_all_ext - lgbm_tuned_all   univ   is90 -0.0025 -0.0205  0.0150
+lgbm_tuned_all_ext - lgbm_tuned_all pooled   is90 -0.0011 -0.0073  0.0047
+  cat_tuned_all_ext - cat_tuned_all    eth   is90  0.0000 -0.0000  0.0000
+  cat_tuned_all_ext - cat_tuned_all  hotel   is90  0.0000 -0.0000  0.0000
+  cat_tuned_all_ext - cat_tuned_all  zara1   is90 -0.0000 -0.0000  0.0000
+  cat_tuned_all_ext - cat_tuned_all  zara2   is90 -0.0000 -0.0000  0.0000
+  cat_tuned_all_ext - cat_tuned_all   univ   is90  0.0000 -0.0000  0.0000
+  cat_tuned_all_ext - cat_tuned_all pooled   is90  0.0000 -0.0000  0.0000
+
+model outer cand  val_is90  val_is90_committed_choice                                                                                                                                                      cfg
+ lgbm   eth    9  1.329830                   1.329830  {"n_estimators": 800, "num_leaves": 7, "min_child_samples": 50, "learning_rate": 0.04825, "subsample": 1.0, "colsample_bytree": 0.8, "reg_lambda": 0.1}
+ lgbm hotel    6  1.444548                   1.444548  {"n_estimators": 200, "num_leaves": 7, "min_child_samples": 10, "learning_rate": 0.07456, "subsample": 0.6, "colsample_bytree": 0.8, "reg_lambda": 1.0}
+ lgbm zara1    6  1.393957                   1.393957  {"n_estimators": 200, "num_leaves": 7, "min_child_samples": 10, "learning_rate": 0.07456, "subsample": 0.6, "colsample_bytree": 0.8, "reg_lambda": 1.0}
+ lgbm zara2  e01  1.419944                   1.420869 {"n_estimators": 100, "num_leaves": 4, "min_child_samples": 200, "learning_rate": 0.11936, "subsample": 0.8, "colsample_bytree": 0.6, "reg_lambda": 0.1}
+ lgbm  univ  e03  1.295711                   1.301436   {"n_estimators": 800, "num_leaves": 4, "min_child_samples": 50, "learning_rate": 0.0248, "subsample": 1.0, "colsample_bytree": 0.6, "reg_lambda": 0.1}
+  cat   eth    2  1.344542                   1.344542                                                                           {"iterations": 200, "depth": 4, "learning_rate": 0.13011, "l2_leaf_reg": 8.18}
+  cat hotel    7  1.452252                   1.452252                                                                         {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat zara1    7  1.391104                   1.391104                                                                         {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat zara2    7  1.439602                   1.439602                                                                         {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat  univ    7  1.296050                   1.296050                                                                         {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+done in 35.2 min

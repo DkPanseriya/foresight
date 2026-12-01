@@ -1,0 +1,164 @@
+﻿eth: 5252 rows at h=2.0, 339 people; pool without it 30082 rows
+hotel: 2870 rows at h=2.0, 271 people; pool without it 32464 rows
+zara1: 3370 rows at h=2.0, 159 people; pool without it 31964 rows
+zara2: 7036 rows at h=2.0, 235 people; pool without it 28298 rows
+univ: 16806 rows at h=2.0, 473 people; pool without it 18528 rows
+  check eth: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 4.4e-16, lgbm_all rerun vs stored is90 max |diff| 1.8e-15
+  check hotel: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 2.2e-16, lgbm_all rerun vs stored is90 max |diff| 8.9e-16
+  check zara1: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 4.4e-16, lgbm_all rerun vs stored is90 max |diff| 1.8e-15
+  check zara2: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 2.2e-16, lgbm_all rerun vs stored is90 max |diff| 3.6e-15
+  check univ: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 4.4e-16, lgbm_all rerun vs stored is90 max |diff| 3.6e-15
+checks passed: same test rows and persons as results/loso5_rows.csv; lgbm_all reproduces
+
+joint90 (mean over 3 seeds)
+scene                  eth   hotel   zara1   zara2    univ  pooled
+model                                                             
+cat_tuned_all       0.7513  0.8560  0.8793  0.8560  0.7240  0.8133
+cat_tuned_all_cqr   0.7767  0.8833  0.8793  0.8707  0.7587  0.8337
+cat_tuned_same      0.5829  0.6880  0.8036  0.7411  0.5011  0.6633
+lgbm_all            0.7633  0.8513  0.8593  0.8420  0.7200  0.8072
+lgbm_tuned_all      0.7420  0.8647  0.8873  0.8333  0.7567  0.8168
+lgbm_tuned_all_cqr  0.7667  0.8747  0.8873  0.8660  0.7847  0.8359
+lgbm_tuned_same     0.7007  0.8029  0.7960  0.7691  0.6680  0.7473
+tabpfn              0.8198  0.8696  0.8562  0.8211  0.7751  0.8284
+
+is90 (mean over 3 seeds)
+scene                  eth   hotel   zara1   zara2    univ  pooled
+model                                                             
+cat_tuned_all       1.5479  1.0532  1.2694  1.1979  1.7705  1.3678
+cat_tuned_all_cqr   1.5339  1.0598  1.2695  1.2055  1.7508  1.3639
+cat_tuned_same      1.8637  1.1113  1.4237  1.3782  2.2625  1.6079
+lgbm_all            1.5210  1.0349  1.2518  1.2512  1.7700  1.3658
+lgbm_tuned_all      1.5296  1.0425  1.2551  1.2170  1.7124  1.3513
+lgbm_tuned_all_cqr  1.5148  1.0460  1.2579  1.2261  1.6936  1.3477
+lgbm_tuned_same     1.6375  1.0841  1.3359  1.3336  1.9445  1.4671
+tabpfn              1.4997  1.0618  1.2835  1.2260  1.7200  1.3582
+
+err (mean over 3 seeds)
+scene                  eth   hotel   zara1   zara2    univ  pooled
+model                                                             
+cat_tuned_all       0.3985  0.2617  0.3034  0.2768  0.4264  0.3333
+cat_tuned_all_cqr   0.3985  0.2617  0.3034  0.2768  0.4264  0.3333
+cat_tuned_same      0.3989  0.2747  0.3185  0.2895  0.4374  0.3438
+lgbm_all            0.3953  0.2568  0.3030  0.2748  0.4303  0.3320
+lgbm_tuned_all      0.4006  0.2624  0.3099  0.2717  0.4309  0.3351
+lgbm_tuned_all_cqr  0.4006  0.2624  0.3099  0.2717  0.4309  0.3351
+lgbm_tuned_same     0.3952  0.2683  0.3187  0.2907  0.4303  0.3406
+tabpfn              0.3894  0.2631  0.3102  0.2769  0.4239  0.3327
+
+width90 (mean over 3 seeds)
+scene                  eth   hotel   zara1   zara2    univ  pooled
+model                                                             
+cat_tuned_all       1.0026  0.8846  0.9943  0.7564  0.9491  0.9174
+cat_tuned_all_cqr   1.0377  0.9037  0.9947  0.8037  0.9898  0.9459
+cat_tuned_same      0.7294  0.6470  0.8516  0.6082  0.6643  0.7001
+lgbm_all            0.9728  0.8225  0.9304  0.7318  0.9224  0.8760
+lgbm_tuned_all      0.9761  0.8663  1.0014  0.6998  0.9956  0.9078
+lgbm_tuned_all_cqr  1.0086  0.8823  1.0072  0.7818  1.0521  0.9464
+lgbm_tuned_same     0.8991  0.7764  0.8291  0.6207  0.8275  0.7906
+tabpfn              1.1011  0.8805  0.9215  0.6505  1.0620  0.9231
+
+                 comparison  scope metric    diff      lo      hi
+    tabpfn - lgbm_tuned_all    eth   is90 -0.0299 -0.0657  0.0085
+    tabpfn - lgbm_tuned_all  hotel   is90  0.0193 -0.0036  0.0441
+    tabpfn - lgbm_tuned_all  zara1   is90  0.0284 -0.0117  0.0762
+    tabpfn - lgbm_tuned_all  zara2   is90  0.0090 -0.0262  0.0460
+    tabpfn - lgbm_tuned_all   univ   is90  0.0076 -0.0257  0.0409
+    tabpfn - lgbm_tuned_all pooled   is90  0.0069 -0.0087  0.0225
+     tabpfn - cat_tuned_all    eth   is90 -0.0482 -0.0940 -0.0047
+     tabpfn - cat_tuned_all  hotel   is90  0.0086 -0.0123  0.0309
+     tabpfn - cat_tuned_all  zara1   is90  0.0141 -0.0210  0.0513
+     tabpfn - cat_tuned_all  zara2   is90  0.0282 -0.0061  0.0670
+     tabpfn - cat_tuned_all   univ   is90 -0.0505 -0.0952 -0.0053
+     tabpfn - cat_tuned_all pooled   is90 -0.0096 -0.0273  0.0072
+   tabpfn - lgbm_tuned_same    eth   is90 -0.1377 -0.1874 -0.0898
+   tabpfn - lgbm_tuned_same  hotel   is90 -0.0223 -0.0513  0.0066
+   tabpfn - lgbm_tuned_same  zara1   is90 -0.0525 -0.0892 -0.0181
+   tabpfn - lgbm_tuned_same  zara2   is90 -0.1076 -0.1440 -0.0735
+   tabpfn - lgbm_tuned_same   univ   is90 -0.2245 -0.2937 -0.1615
+   tabpfn - lgbm_tuned_same pooled   is90 -0.1089 -0.1298 -0.0882
+    tabpfn - cat_tuned_same    eth   is90 -0.3639 -0.4567 -0.2803
+    tabpfn - cat_tuned_same  hotel   is90 -0.0495 -0.1043 -0.0035
+    tabpfn - cat_tuned_same  zara1   is90 -0.1402 -0.2122 -0.0803
+    tabpfn - cat_tuned_same  zara2   is90 -0.1522 -0.2018 -0.1105
+    tabpfn - cat_tuned_same   univ   is90 -0.5425 -0.6494 -0.4369
+    tabpfn - cat_tuned_same pooled   is90 -0.2497 -0.2847 -0.2177
+tabpfn - lgbm_tuned_all_cqr    eth   is90 -0.0151 -0.0487  0.0190
+tabpfn - lgbm_tuned_all_cqr  hotel   is90  0.0158 -0.0085  0.0394
+tabpfn - lgbm_tuned_all_cqr  zara1   is90  0.0256 -0.0176  0.0729
+tabpfn - lgbm_tuned_all_cqr  zara2   is90 -0.0000 -0.0415  0.0467
+tabpfn - lgbm_tuned_all_cqr   univ   is90  0.0264 -0.0034  0.0614
+tabpfn - lgbm_tuned_all_cqr pooled   is90  0.0105 -0.0054  0.0278
+ tabpfn - cat_tuned_all_cqr    eth   is90 -0.0341 -0.0770  0.0080
+ tabpfn - cat_tuned_all_cqr  hotel   is90  0.0020 -0.0207  0.0265
+ tabpfn - cat_tuned_all_cqr  zara1   is90  0.0140 -0.0210  0.0516
+ tabpfn - cat_tuned_all_cqr  zara2   is90  0.0205 -0.0194  0.0654
+ tabpfn - cat_tuned_all_cqr   univ   is90 -0.0308 -0.0785  0.0135
+ tabpfn - cat_tuned_all_cqr pooled   is90 -0.0057 -0.0237  0.0116
+          tabpfn - lgbm_all    eth   is90 -0.0213 -0.0560  0.0137
+          tabpfn - lgbm_all  hotel   is90  0.0269  0.0020  0.0521
+          tabpfn - lgbm_all  zara1   is90  0.0317 -0.0000  0.0678
+          tabpfn - lgbm_all  zara2   is90 -0.0252 -0.0604  0.0146
+          tabpfn - lgbm_all   univ   is90 -0.0500 -0.0948 -0.0091
+          tabpfn - lgbm_all pooled   is90 -0.0076 -0.0237  0.0084
+  lgbm_tuned_all - lgbm_all    eth   is90  0.0086 -0.0073  0.0239
+  lgbm_tuned_all - lgbm_all  hotel   is90  0.0076 -0.0092  0.0224
+  lgbm_tuned_all - lgbm_all  zara1   is90  0.0033 -0.0229  0.0250
+  lgbm_tuned_all - lgbm_all  zara2   is90 -0.0342 -0.0481 -0.0206
+  lgbm_tuned_all - lgbm_all   univ   is90 -0.0576 -0.0831 -0.0319
+  lgbm_tuned_all - lgbm_all pooled   is90 -0.0144 -0.0237 -0.0056
+   cat_tuned_all - lgbm_all    eth   is90  0.0269 -0.0007  0.0559
+   cat_tuned_all - lgbm_all  hotel   is90  0.0184 -0.0008  0.0380
+   cat_tuned_all - lgbm_all  zara1   is90  0.0176  0.0007  0.0349
+   cat_tuned_all - lgbm_all  zara2   is90 -0.0533 -0.0832 -0.0264
+   cat_tuned_all - lgbm_all   univ   is90  0.0005 -0.0343  0.0349
+   cat_tuned_all - lgbm_all pooled   is90  0.0020 -0.0100  0.0143
+
+lgbm chosen configurations
+model  arm outer  seed  cand  val_is90  val_is90_cand0  cqr_q_x   cqr_q_y                                                                                                                                                       cfg
+ lgbm  all   eth    -1     9  1.329830        1.344100 0.030522  0.001932   {"n_estimators": 800, "num_leaves": 7, "min_child_samples": 50, "learning_rate": 0.04825, "subsample": 1.0, "colsample_bytree": 0.8, "reg_lambda": 0.1}
+ lgbm  all hotel    -1     6  1.444548        1.464898 0.015999 -0.000001   {"n_estimators": 200, "num_leaves": 7, "min_child_samples": 10, "learning_rate": 0.07456, "subsample": 0.6, "colsample_bytree": 0.8, "reg_lambda": 1.0}
+ lgbm  all zara1    -1     6  1.393957        1.406367 0.005819 -0.000010   {"n_estimators": 200, "num_leaves": 7, "min_child_samples": 10, "learning_rate": 0.07456, "subsample": 0.6, "colsample_bytree": 0.8, "reg_lambda": 1.0}
+ lgbm  all zara2    -1    15  1.420869        1.440483 0.037392  0.044617 {"n_estimators": 800, "num_leaves": 15, "min_child_samples": 200, "learning_rate": 0.01996, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 0.0}
+ lgbm  all  univ    -1     6  1.301436        1.325304 0.035474  0.020990   {"n_estimators": 200, "num_leaves": 7, "min_child_samples": 10, "learning_rate": 0.07456, "subsample": 0.6, "colsample_bytree": 0.8, "reg_lambda": 1.0}
+ lgbm same   eth     0     2  1.451928        1.461243      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same hotel     0     2  1.588817        1.605488      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same zara1     0     2  1.580180        1.605194      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same zara2     0     2  1.535650        1.566595      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same  univ     0     2  1.450902        1.464097      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same   eth     1     2  1.459767        1.484346      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same hotel     1     2  1.567345        1.571499      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same zara1     1     2  1.517504        1.525407      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same zara2     1     2  1.567515        1.592232      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same  univ     1     2  1.399226        1.439680      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same   eth     2     2  1.339458        1.350075      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same hotel     2     2  1.519132        1.548439      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same zara1     2     2  1.445031        1.487356      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same zara2     2     2  1.465253        1.482838      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+ lgbm same  univ     2     2  1.375450        1.401210      NaN       NaN {"n_estimators": 100, "num_leaves": 63, "min_child_samples": 100, "learning_rate": 0.06155, "subsample": 1.0, "colsample_bytree": 1.0, "reg_lambda": 1.0}
+
+cat chosen configurations
+model  arm outer  seed  cand  val_is90  val_is90_cand0   cqr_q_x  cqr_q_y                                                                              cfg
+  cat  all   eth    -1     2  1.344542        1.412046  0.026376 0.008696   {"iterations": 200, "depth": 4, "learning_rate": 0.13011, "l2_leaf_reg": 8.18}
+  cat  all hotel    -1     7  1.452252        1.524059  0.005864 0.013194 {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat  all zara1    -1     7  1.391104        1.438459 -0.000048 0.000466 {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat  all zara2    -1     7  1.439602        1.552064  0.013270 0.034048 {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat  all  univ    -1     7  1.296050        1.374935  0.018802 0.021925 {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same   eth     0     7  1.686427        2.354137       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same hotel     0     7  1.882729        2.561762       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same zara1     0     7  1.738957        2.407437       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same zara2     0     7  1.823858        2.467310       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same  univ     0     7  1.638788        2.223073       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same   eth     1     7  1.713104        2.345463       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same hotel     1     7  1.946263        2.555384       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same zara1     1     7  1.702154        2.388173       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same zara2     1     7  1.830438        2.484149       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same  univ     1     7  1.616047        2.217278       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same   eth     2     7  1.574479        2.203466       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same hotel     2     7  1.826722        2.590791       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same zara1     2     7  1.682501        2.295695       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same zara2     2     7  1.823826        2.402548       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+  cat same  univ     2     7  1.546534        2.127351       NaN      NaN {"iterations": 200, "depth": 5, "learning_rate": 0.05293, "l2_leaf_reg": 1.0674}
+
+VERDICT all (docs/BASELINES_TUNED.md rule): with 1,500 rows TabPFN ties tuned gradient boosting trained on about 15 times more
+VERDICT same: TabPFN beats tuned gradient boosting on the same 1,500 rows

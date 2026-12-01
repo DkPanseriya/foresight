@@ -64,7 +64,7 @@ class CrowdConfig:
     switch_to: str | None = None     # ... to this one
     jitter: float = 0.1              # sd of per-person multiplicative jitter
     robot_speed: float = 1.0
-    # difficulty knobs (T2 in docs/DECISIONS.md). Defaults reproduce the original crowd exactly.
+    # difficulty knobs (T2 in docs/history/DECISIONS.md). Defaults reproduce the original crowd exactly.
     robot_repulsion: float = ROBOT_REPULSION   # how much harder people push away from the robot
     goal_mode: str = "anywhere"      # "anywhere": next goal is any free point (original; people turn
                                      # often). "cross": people walk across to the far side of the plaza,

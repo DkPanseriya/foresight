@@ -1,0 +1,30 @@
+﻿eth: 5252 rows at h=2.0, 339 people; pool without it 30082 rows
+hotel: 2870 rows at h=2.0, 271 people; pool without it 32464 rows
+zara1: 3370 rows at h=2.0, 159 people; pool without it 31964 rows
+zara2: 7036 rows at h=2.0, 235 people; pool without it 28298 rows
+univ: 16806 rows at h=2.0, 473 people; pool without it 18528 rows
+  check eth: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 4.4e-16, lgbm_all rerun vs stored is90 max |diff| 1.8e-15
+  check hotel: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 2.2e-16, lgbm_all rerun vs stored is90 max |diff| 8.9e-16
+  check zara1: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 4.4e-16, lgbm_all rerun vs stored is90 max |diff| 1.8e-15
+  check zara2: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 2.2e-16, lgbm_all rerun vs stored is90 max |diff| 3.6e-15
+  check univ: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 4.4e-16, lgbm_all rerun vs stored is90 max |diff| 3.6e-15
+checks passed: same test rows and persons as results/loso5_rows.csv; lgbm_all reproduces
+  [  3.9 min] cat all: pair eth/hotel done
+  [  7.7 min] cat all: pair eth/zara1 done
+  [ 11.6 min] cat all: pair eth/zara2 done
+  [ 14.5 min] cat all: pair eth/univ done
+  [ 18.9 min] cat all: pair hotel/zara1 done
+  [ 24.9 min] cat all: pair hotel/zara2 done
+  [ 28.4 min] cat all: pair hotel/univ done
+  [ 33.0 min] cat all: pair zara1/zara2 done
+  [ 38.8 min] cat all: pair zara1/univ done
+  [ 42.2 min] cat all: pair zara2/univ done
+  [ 42.2 min] cat all: outer eth chose c2 (inner 1.3445 vs c0 1.4120), cqr q +0.026/+0.009
+  [ 42.3 min] cat all: outer hotel chose c7 (inner 1.4523 vs c0 1.5241), cqr q +0.006/+0.013
+  [ 42.4 min] cat all: outer zara1 chose c7 (inner 1.3911 vs c0 1.4385), cqr q -0.000/+0.000
+  [ 42.5 min] cat all: outer zara2 chose c7 (inner 1.4396 vs c0 1.5521), cqr q +0.013/+0.034
+  [ 42.6 min] cat all: outer univ chose c7 (inner 1.2960 vs c0 1.3749), cqr q +0.019/+0.022
+  [ 76.3 min] cat same: seed 0 done
+  [ 96.4 min] cat same: seed 1 done
+  [124.4 min] cat same: seed 2 done
+cat: done in 124.5 min

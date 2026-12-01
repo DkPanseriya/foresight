@@ -1,0 +1,60 @@
+﻿eth: 5252 rows at h=2.0, 339 people; pool without it 30082 rows
+hotel: 2870 rows at h=2.0, 271 people; pool without it 32464 rows
+zara1: 3370 rows at h=2.0, 159 people; pool without it 31964 rows
+zara2: 7036 rows at h=2.0, 235 people; pool without it 28298 rows
+univ: 16806 rows at h=2.0, 473 people; pool without it 18528 rows
+pilot pool 29094 rows, same-arm pool 1125 rows; times only, nothing is scored
+  lgbm c00 all    7.0s same  4.47s  {'n_estimators': 100, 'num_leaves': 31, 'min_child_samples': 50, 'learning_rate': 0.05, 'subsample': 1.0, 'colsample_bytree': 1.0, 'reg_lambda': 0.0}
+  lgbm c01 all   28.3s same  2.79s  {'n_estimators': 800, 'num_leaves': 31, 'min_child_samples': 50, 'learning_rate': 0.01131, 'subsample': 0.6, 'colsample_bytree': 0.6, 'reg_lambda': 0.0}
+  lgbm c02 all    4.6s same  0.34s  {'n_estimators': 100, 'num_leaves': 63, 'min_child_samples': 100, 'learning_rate': 0.06155, 'subsample': 1.0, 'colsample_bytree': 1.0, 'reg_lambda': 1.0}
+  lgbm c03 all   10.9s same  2.43s  {'n_estimators': 400, 'num_leaves': 31, 'min_child_samples': 50, 'learning_rate': 0.1152, 'subsample': 1.0, 'colsample_bytree': 1.0, 'reg_lambda': 0.0}
+  lgbm c04 all   24.2s same  1.97s  {'n_estimators': 200, 'num_leaves': 63, 'min_child_samples': 50, 'learning_rate': 0.08898, 'subsample': 0.6, 'colsample_bytree': 1.0, 'reg_lambda': 0.0}
+  lgbm c05 all   11.7s same  2.60s  {'n_estimators': 100, 'num_leaves': 63, 'min_child_samples': 10, 'learning_rate': 0.02454, 'subsample': 0.8, 'colsample_bytree': 0.8, 'reg_lambda': 0.1}
+  lgbm c06 all   12.2s same  2.89s  {'n_estimators': 200, 'num_leaves': 7, 'min_child_samples': 10, 'learning_rate': 0.07456, 'subsample': 0.6, 'colsample_bytree': 0.8, 'reg_lambda': 1.0}
+  lgbm c07 all   24.2s same  4.01s  {'n_estimators': 200, 'num_leaves': 31, 'min_child_samples': 100, 'learning_rate': 0.19834, 'subsample': 0.8, 'colsample_bytree': 1.0, 'reg_lambda': 10.0}
+  lgbm c08 all   16.0s same  0.95s  {'n_estimators': 200, 'num_leaves': 31, 'min_child_samples': 200, 'learning_rate': 0.07865, 'subsample': 0.8, 'colsample_bytree': 1.0, 'reg_lambda': 0.1}
+  lgbm c09 all   16.2s same  4.11s  {'n_estimators': 800, 'num_leaves': 7, 'min_child_samples': 50, 'learning_rate': 0.04825, 'subsample': 1.0, 'colsample_bytree': 0.8, 'reg_lambda': 0.1}
+  lgbm c10 all   12.2s same 13.13s  {'n_estimators': 200, 'num_leaves': 15, 'min_child_samples': 100, 'learning_rate': 0.16414, 'subsample': 1.0, 'colsample_bytree': 0.8, 'reg_lambda': 0.1}
+  lgbm c11 all   75.9s same  5.03s  {'n_estimators': 400, 'num_leaves': 31, 'min_child_samples': 20, 'learning_rate': 0.05932, 'subsample': 0.6, 'colsample_bytree': 0.8, 'reg_lambda': 0.1}
+  lgbm c12 all   28.1s same 33.36s  {'n_estimators': 800, 'num_leaves': 15, 'min_child_samples': 20, 'learning_rate': 0.01975, 'subsample': 1.0, 'colsample_bytree': 1.0, 'reg_lambda': 1.0}
+  lgbm c13 all   16.3s same  0.91s  {'n_estimators': 100, 'num_leaves': 7, 'min_child_samples': 20, 'learning_rate': 0.10569, 'subsample': 1.0, 'colsample_bytree': 0.6, 'reg_lambda': 0.0}
+  lgbm c14 all   55.8s same  9.06s  {'n_estimators': 800, 'num_leaves': 63, 'min_child_samples': 10, 'learning_rate': 0.02737, 'subsample': 0.6, 'colsample_bytree': 0.8, 'reg_lambda': 0.0}
+  lgbm c15 all  249.4s same 23.74s  {'n_estimators': 800, 'num_leaves': 15, 'min_child_samples': 200, 'learning_rate': 0.01996, 'subsample': 1.0, 'colsample_bytree': 1.0, 'reg_lambda': 0.0}
+  lgbm c16 all  247.8s same  4.68s  {'n_estimators': 400, 'num_leaves': 15, 'min_child_samples': 200, 'learning_rate': 0.01312, 'subsample': 0.6, 'colsample_bytree': 0.8, 'reg_lambda': 1.0}
+  lgbm c17 all   42.9s same  2.58s  {'n_estimators': 800, 'num_leaves': 15, 'min_child_samples': 200, 'learning_rate': 0.01818, 'subsample': 1.0, 'colsample_bytree': 1.0, 'reg_lambda': 10.0}
+  lgbm c18 all    3.7s same  0.43s  {'n_estimators': 100, 'num_leaves': 15, 'min_child_samples': 100, 'learning_rate': 0.06584, 'subsample': 0.6, 'colsample_bytree': 1.0, 'reg_lambda': 10.0}
+  lgbm c19 all    6.2s same  2.20s  {'n_estimators': 200, 'num_leaves': 15, 'min_child_samples': 50, 'learning_rate': 0.04471, 'subsample': 1.0, 'colsample_bytree': 0.6, 'reg_lambda': 0.1}
+  lgbm c20 all   25.0s same  8.38s  {'n_estimators': 800, 'num_leaves': 31, 'min_child_samples': 20, 'learning_rate': 0.17163, 'subsample': 1.0, 'colsample_bytree': 0.6, 'reg_lambda': 0.1}
+  lgbm c21 all   38.7s same  3.99s  {'n_estimators': 800, 'num_leaves': 63, 'min_child_samples': 50, 'learning_rate': 0.04883, 'subsample': 0.8, 'colsample_bytree': 0.6, 'reg_lambda': 10.0}
+  lgbm c22 all    2.8s same  0.74s  {'n_estimators': 100, 'num_leaves': 15, 'min_child_samples': 20, 'learning_rate': 0.08418, 'subsample': 1.0, 'colsample_bytree': 1.0, 'reg_lambda': 10.0}
+  lgbm c23 all    2.1s same  0.40s  {'n_estimators': 100, 'num_leaves': 7, 'min_child_samples': 10, 'learning_rate': 0.16092, 'subsample': 1.0, 'colsample_bytree': 1.0, 'reg_lambda': 10.0}
+  lgbm c24 all   10.5s same  2.71s  {'n_estimators': 800, 'num_leaves': 7, 'min_child_samples': 10, 'learning_rate': 0.18904, 'subsample': 1.0, 'colsample_bytree': 1.0, 'reg_lambda': 10.0}
+  lgbm c25 all    3.2s same  0.77s  {'n_estimators': 200, 'num_leaves': 7, 'min_child_samples': 50, 'learning_rate': 0.14382, 'subsample': 1.0, 'colsample_bytree': 0.8, 'reg_lambda': 10.0}
+  lgbm c26 all    2.6s same  0.65s  {'n_estimators': 100, 'num_leaves': 15, 'min_child_samples': 20, 'learning_rate': 0.11048, 'subsample': 0.6, 'colsample_bytree': 0.6, 'reg_lambda': 10.0}
+  lgbm c27 all   14.0s same  3.61s  {'n_estimators': 800, 'num_leaves': 15, 'min_child_samples': 50, 'learning_rate': 0.03767, 'subsample': 0.8, 'colsample_bytree': 0.6, 'reg_lambda': 10.0}
+  lgbm c28 all    5.6s same  0.85s  {'n_estimators': 400, 'num_leaves': 7, 'min_child_samples': 200, 'learning_rate': 0.063, 'subsample': 1.0, 'colsample_bytree': 0.8, 'reg_lambda': 0.0}
+  lgbm c29 all   18.4s same  6.14s  {'n_estimators': 800, 'num_leaves': 31, 'min_child_samples': 20, 'learning_rate': 0.09685, 'subsample': 0.6, 'colsample_bytree': 0.6, 'reg_lambda': 1.0}
+  lgbm c30 all  291.4s same 21.96s  {'n_estimators': 800, 'num_leaves': 63, 'min_child_samples': 20, 'learning_rate': 0.12433, 'subsample': 0.6, 'colsample_bytree': 0.8, 'reg_lambda': 0.0}
+  lgbm c31 all   14.3s same  7.81s  {'n_estimators': 400, 'num_leaves': 15, 'min_child_samples': 20, 'learning_rate': 0.18067, 'subsample': 0.8, 'colsample_bytree': 0.6, 'reg_lambda': 1.0}
+  lgbm: N=8 projected upper bound 35 min
+  lgbm: N=12 projected upper bound 73 min
+  lgbm: N=16 projected upper bound 184 min
+  lgbm: N=20 projected upper bound 239 min
+  lgbm: N=24 projected upper bound 257 min
+  lgbm: N=32 projected upper bound 343 min
+  cat c00 all   21.6s same  9.47s  {'iterations': 500, 'depth': 6, 'learning_rate': 0.05, 'l2_leaf_reg': 3.0}
+  cat c01 all   24.9s same 10.02s  {'iterations': 600, 'depth': 6, 'learning_rate': 0.03722, 'l2_leaf_reg': 1.0989}
+  cat c02 all    4.1s same  1.28s  {'iterations': 200, 'depth': 4, 'learning_rate': 0.13011, 'l2_leaf_reg': 8.18}
+  cat c03 all   14.6s same  6.65s  {'iterations': 400, 'depth': 6, 'learning_rate': 0.10728, 'l2_leaf_reg': 3.4964}
+  cat c04 all   30.3s same 17.24s  {'iterations': 400, 'depth': 7, 'learning_rate': 0.13088, 'l2_leaf_reg': 1.0063}
+  cat c05 all   29.9s same 17.43s  {'iterations': 400, 'depth': 7, 'learning_rate': 0.02161, 'l2_leaf_reg': 5.3661}
+  cat c06 all   13.7s same  5.58s  {'iterations': 600, 'depth': 4, 'learning_rate': 0.14595, 'l2_leaf_reg': 3.4791}
+  cat c07 all    7.9s same  3.14s  {'iterations': 200, 'depth': 5, 'learning_rate': 0.05293, 'l2_leaf_reg': 1.0674}
+  cat c08 all    6.2s same  2.02s  {'iterations': 200, 'depth': 4, 'learning_rate': 0.09368, 'l2_leaf_reg': 4.438}
+  cat c09 all   11.5s same  4.86s  {'iterations': 200, 'depth': 6, 'learning_rate': 0.04838, 'l2_leaf_reg': 9.936}
+  cat c10 all   64.4s same 30.48s  {'iterations': 600, 'depth': 7, 'learning_rate': 0.09696, 'l2_leaf_reg': 4.4716}
+  cat c11 all   20.3s same  9.50s  {'iterations': 600, 'depth': 6, 'learning_rate': 0.04897, 'l2_leaf_reg': 1.3649}
+  cat c12 all   12.0s same  5.95s  {'iterations': 400, 'depth': 6, 'learning_rate': 0.06705, 'l2_leaf_reg': 2.0429}
+  cat c13 all    8.7s same  3.51s  {'iterations': 400, 'depth': 5, 'learning_rate': 0.15507, 'l2_leaf_reg': 8.591}
+  cat c14 all    9.2s same  3.75s  {'iterations': 400, 'depth': 5, 'learning_rate': 0.07457, 'l2_leaf_reg': 2.0983}
+  cat c15 all   67.6s same 56.97s  {'iterations': 600, 'depth': 6, 'learning_rate': 0.04355, 'l2_leaf_reg': 2.4639}

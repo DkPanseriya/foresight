@@ -1,4 +1,4 @@
-"""Occupancy at +h from per-person predicted ranges (S6 in docs/GATES.md). One function, used by
+"""Occupancy at +h from per-person predicted ranges (S6 in docs/history/GATES.md). One function, used by
 both the metric and the renderer.
 
 Each person's predicted position at +h is approximated, in their own frame, by a Gaussian per

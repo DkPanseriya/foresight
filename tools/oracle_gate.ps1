@@ -3,7 +3,7 @@
 # not already run in T2 (cv and reactive margins 0.2/0.6/0.8, vo weights 0.5/2). Four chains in parallel.
 $env:POLARS_SKIP_CPU_CHECK = "1"; $env:PYTHONIOENCODING = "utf-8"; $env:PYTHONUNBUFFERED = "1"
 Set-Location $PSScriptRoot\..
-$py = "C:\Users\samco\tools\lerobot-test\.venv-x64\Scripts\python.exe"
+$py = "$PSScriptRoot\..\.venv\Scripts\python.exe"
 $seeds = (4100..4119) -join " "
 $base = "run_closed.py --sim crowd --switch --threads 2 --seeds $seeds --robot-repulsion 2.0 --ignore-robot 0.2 --people 24 --goal-mode cross --bank data/crowd_cross"
 $tag = "t2c-r20-i02-p24"

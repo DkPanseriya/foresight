@@ -1,4 +1,4 @@
-"""T1 gate (docs/DECISIONS.md section 3): can the plaza separate planners at all?
+"""T1 gate (docs/history/DECISIONS.md section 3): can the plaza separate planners at all?
 
     python tools/t1_gate.py
 

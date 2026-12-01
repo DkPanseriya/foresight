@@ -35,8 +35,8 @@ This page settles what we claim, what we sell, and from what angle. The video, t
 
 **One limit and a scope line.**
 - **The limit** is the planner (above). Say "where it stops", and say the next step in the same breath.
-- **Not limits:** the five-scene tie is data efficiency (proof 3: the same result with 15x fewer rows); each body needing its own examples is true of every method, and ours needs only a new bank, no retraining (the product point).
-- **Scope line, said once:** the robot loop and the cars are simulated (the pedestrian forecasts are also tested on five real scenes); cars are offline, with no closed loop; TabPFN-3.5 weights are non-commercial, so a product needs the commercial licence or the Apache-licensed v2 weights.
+- **Not limits:** the five-scene tie is data efficiency (proof 3: the same result with 12 to 22 times fewer rows); each body needing its own examples is true of every method, and ours needs only a new bank, no retraining (the product point).
+- **Scope line, said once:** the robot loop and the cars are simulated (the pedestrian forecasts are also tested on five real scenes); cars are offline, with no closed loop; TabPFN-3.5 weights are non-commercial, so a product needs the commercial licence; the open v2 weights (Prior Labs License 1.1) score worse (`docs/MODEL_SWEEP.md`).
 
 **Fallback (held, not triggered).** If a review finds an error in proof 1 or proof 2, the same material is told as a case study ("we put a tabular foundation model into a robot loop, under rules written first; here is where it helps"). Nothing so far has triggered it (the review handover, section 5a; in git history).
 
@@ -51,7 +51,7 @@ Status: **holds** (passed its pre-written rule), **narrowed** (holds only in a w
 | # | Claim | Status | Number | Source | Say | Never say |
 |---|---|---|---|---|---|---|
 | P1 | **Adapts when behaviour changes, no retraining** (in the robot loop) | holds, exploratory (b) of the T5 amendment; simulated | After the crowd turns erratic, split TabPFN 59.3% inside its 2 s box vs LightGBM 41.3%: +18.0 pts [+16.7, +19.3]. Reading the scene alone adds +10.0 [+8.4, +11.6] over the same TabPFN without it. Ahead of LightGBM in all three crowds: +6.6, +18.0, +19.7 pts | `results/inloop_claimb.csv`, `docs/GENERALISATION.md`, `media/fig_t5.png` | "Reading the scene's last seconds brought the ranges closer to their promise: 18 points more coverage than LightGBM, 10 of them from the scene alone. Still short of the target." | "Kept the ranges honest", "calibrated" (59% against an 81% target is not calibrated); crediting all 18 points to scene reading |
-| P1-fair | **Is it just because LightGBM never saw the scene?** | exploratory, offline, post-hoc check run today | LightGBM refit on rows that include this scene (`lgbm` variant, the full-mix rows): split TabPFN still +12.3 pts 80% coverage [+7.7, +17.0], pinball −0.015 [−0.022, −0.009], error level (+0.021 m [−0.009, +0.048]), simulated, after the switch, 166 people. On real ETH (Hotel bank): +10.2 pts [+2.5, +18.0], pinball level | `results/live_variants.csv` (Setting B t ≥ 20 s; Setting A), person bootstrap; script in this session's scratchpad, not in the repo | Q&A only: "Offline, a LightGBM refit on rows from the same scene still covered about 12 points less." | Putting it in the video; calling it pre-registered. In the loop, `lgbm_live` was dropped from T5 for cost (D-30) |
+| P1-fair | **Is it just because LightGBM never saw the scene?** | exploratory, offline, post-hoc check run today | LightGBM refit on rows that include this scene (`lgbm` variant, the full-mix rows): split TabPFN still +12.3 pts 80% coverage [+7.7, +17.0], pinball −0.015 [−0.022, −0.009], error level (+0.021 m [−0.009, +0.048]), simulated, after the switch, 166 people. On real ETH (Hotel bank): +10.2 pts [+2.5, +18.0], pinball level | `results/live_variants.csv` (Setting B t ≥ 20 s; Setting A), person bootstrap; script not in the repo | Q&A only: "Offline, a LightGBM refit on rows from the same scene still covered about 12 points less." | Putting it in the video; calling it pre-registered. In the loop, `lgbm_live` was dropped from T5 for cost (D-30) |
 | P2 | **Same core, another body: cars** | holds by its rule (H1, H2), narrowed in wording; simulated, offline | H1: TabPFN on 1,500 rows covers 85.6% (interval score 3.57) vs LightGBM on 100,440 rows: pre-set setting −0.49 [−0.66, −0.34]; well-fitted settings −0.18 [−0.36, −0.01] and −0.18 [−0.37, +0.00], covering 69–72%. H2: after traffic turns aggressive, scene rows add +14.2 pts coverage (76.7% vs 62.5%), interval score −0.98 [−1.41, −0.56] | `docs/HIGHWAY.md`, `results/highway_h1.csv`, `results/highway_h2.csv`, `media/fig_highway.png` | "The same core on simulated highway traffic: 1,500 rows match a LightGBM trained on 67 times more, with more honest ranges. When traffic turns aggressive, reading the scene adds 14 points of coverage." | "Beats LightGBM on 100,000 rows"; "same code, unchanged" (an adapter was added: say "same core"); "drives a car"; "any robot" |
 | P3 | **Learns more per example** (real pedestrians) | holds against equal rows; tie against 15x rows | Five real scenes (ETH, Hotel, Zara1, Zara2, Univ), each held out once: vs LightGBM on the same 1,500 rows, interval score −0.130 [−0.154, −0.107]; vs LightGBM on all rows of the other four scenes (~15x), −0.008 [−0.023, +0.007], a tie; vs constant velocity plus a fixed band, −0.365 [−0.405, −0.328] pooled, lower in every scene | `docs/LOSO5.md`, `results/loso5_rows.csv`, `media/fig_loso5.png`, clip `media/demo/scenes5.gif` | "On five real pedestrian scenes, TabPFN beats the fixed-margin guess, beats LightGBM on the same rows and ties one trained on fifteen times more." (forecast quality only: the constant-velocity planner still out-drove our robot) | "Better calibrated in a new place" (that was claim A; see 2b) |
 | P3-neural | **Does a neural trajectory predictor do better?** (real pedestrians) | exploratory, offline; rule fixed before any score (c1fda61, 982a4d5); summary A3, "level with or better" | Same five scenes and test rows, +2 s, interval score, TabPFN minus arm, pooled: our LSTM on all rows −0.167 [−0.194, −0.140]; Trajectron++ (100 epochs) −0.350 [−0.393, −0.308]; EqMotion (30 of the authors' 60 epochs, counts as a tie) −0.333 [−0.372, −0.295]; lower in every scene. Trajectron++ covers 65.9% against 81%. The Univ fold of Trajectron++ was predicted in a rerun after an out-of-memory error; without that arm the summary still holds with LSTM and EqMotion only | `docs/BASELINES_NEURAL.md` (Results), `results/neural_baselines/` | "On five real pedestrian scenes, TabPFN with 1,500 rows was level with or better than the neural trajectory predictors we trained on 10 to 22 times more data: it beat our LSTM and Trajectron++ as we staged them; EqMotion, at half its authors' epochs, counts as a tie." | "Beats state-of-the-art trajectory prediction" or "beats deep learning"; "beats EqMotion"; any minADE/minFDE or leaderboard comparison; other datasets or horizons; naming Trajectron++ without "as we staged it" |
@@ -95,9 +95,9 @@ Status: **holds** (passed its pre-written rule), **narrowed** (holds only in a w
 **Designed, not built (say so if asked):**
 - The background scene rebuild (needed for 10 Hz).
 - The constant-velocity takeover when the predictor is late (GATES S8).
-- A risk-weighted planner that uses the range's shape.
+- A risk-weighted planner that uses the range's shape (built after the hackathon on branch `planner-v2`).
 
-**How we tested (the method is part of the pitch):** every pass rule was committed before its run; amendments were committed before their results; test crowds are fresh and paired; the statistics are paired bootstraps with Holm correction; failed tests stay in the README. Tests: 126 pass plus 1 expected failure on a fresh clone; the git history has no secrets.
+**How we tested (the method is part of the pitch):** every pass rule was committed before its run; amendments were committed before their results; test crowds are fresh and paired; the statistics are paired bootstraps with Holm correction; failed tests stay in the README. Tests: 134 pass, 1 skipped and 1 expected failure on a fresh clone; the git history has no secrets.
 
 ---
 
@@ -126,7 +126,7 @@ The script to record was section 3 of the video brief (removed from the tree; in
 
 ## 6. Deck, five minutes (only if we win the track)
 
-The 10-slide list in the earlier presentation plan (section 3; in git history) was built around claim A and says cars were cut. Replace it with this list. Owner: RoboDetect (`tools/build_deck.py`). About 30 s per slide.
+The 10-slide list in the earlier presentation plan (section 3; in git history) was built around claim A and says cars were cut. Replace it with this list. About 30 s per slide.
 
 | # | Title | Visual | Number in the notes |
 |---|---|---|---|
@@ -147,7 +147,7 @@ The 10-slide list in the earlier presentation plan (section 3; in git history) w
 
 1. **"LightGBM never saw the scene. Isn't proof 1 unfair?"** The clean adaptation number is TabPFN against itself: the scene rows add 10 points over the same TabPFN without them. Offline, a LightGBM refit on rows from the same scene still covered about 12 points less, with a worse pinball loss (P1-fair). We dropped LightGBM-in-the-loop with scene rows from T5 for cost, and we say so.
 2. **"Your robot was slower than the baselines. So what is the product?"** The forecaster. On five real scenes its ranges beat a fixed margin in every scene (−0.365 [−0.405, −0.328]), and still the constant-velocity planner out-drove our robot: say both in one breath. Better ranges did not change how a box-veto planner drives; its caution setting did. The forecast held up on its own tests: adaptation, data efficiency, a second body. The planner that uses the range's shape is the next step.
-3. **"With enough data LightGBM catches up. Why TabPFN?"** It does, and we say when to use which. The product case is the first hours at a new site and the moments after behaviour changes, when rows are few. On five real scenes TabPFN on 1,500 rows ties LightGBM on 15 times more.
+3. **"With enough data LightGBM catches up. Why TabPFN?"** It does, and we say when to use which. The product case is the first hours at a new site and the moments after behaviour changes, when rows are few. On five real scenes TabPFN on 1,500 rows ties LightGBM on 12 to 22 times more.
 4. **"Swapping rows means you need that body's rows."** Yes (H2b): pedestrian examples on cars give useless boxes. The code carries over; each body needs its own bank, and the scene's own rows bridge the gap until one exists.
 5. **"Is it real-time? Can it run on a robot?"** 71 ms per replan on an NVIDIA L4, inside the 0.4 s replan period; a scene rebuild takes 318 ms. 10 Hz needs the background rebuild, designed and not built. No embedded timing yet.
 6. **"Did you tune until it worked?"** Every pass rule and every amendment is a commit made before its result. Claim C failed and claim A narrowed under those rules, and both stay in the README.
@@ -167,11 +167,10 @@ From the wording audit on 22 Nov at about 09:15 Berlin. Section 2 of this page i
 - The earlier presentation plan, review handover and video script (removed on 22 Nov; in git history): superseded banners.
 
 - `docs/explainer.html`, the published Overview (version 11): it now leads with the sentence and the three proofs, has sections for cars and the five scenes, and the old limits box is fixed (226bddc). `media/fig_highway.png` is retitled "same core".
-- `deck/Foresight.pptx` (removed 22 Nov; superseded by the deck we present, kept as `deck/Foresight_slides.pdf`): reordered to section 6 with 12 main slides plus 4 backup; "when to use which" no longer says "safer" (b4c00ed, 402ac6f; RoboDetect).
+- `deck/Foresight.pptx` (removed 22 Nov; superseded by the deck we present, kept as `deck/Foresight_slides.pdf`): reordered to section 6 with 12 main slides plus 4 backup; "when to use which" no longer says "safer" (b4c00ed, 402ac6f).
 
 **Open, owner a person:**
 - **Licence:** done. MIT `LICENSE` added 22 Nov (code and docs only; TabPFN weights keep their own licences).
-- `README.md`: 9 `[confirm]` items (video link, artifact sharing, roles, AI-assistant line, pre-event code). [Darshak]
 - `PLAN.md`: the API account line (F9). Done: PLAN.md was removed on 22 Nov.
 - `media/v_limits.png` does not exist. The "where it stops" frame was specified in the video brief, section 0 (in git history). [whoever renders the video]
 

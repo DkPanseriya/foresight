@@ -9,7 +9,7 @@
 param([switch]$Smooth, [string]$Offset = "off", [double]$Latency = 0.4, [switch]$DryRun)
 $env:POLARS_SKIP_CPU_CHECK = "1"; $env:PYTHONIOENCODING = "utf-8"; $env:PYTHONUNBUFFERED = "1"
 Set-Location $PSScriptRoot\..
-$py = "C:\Users\samco\tools\lerobot-test\.venv-x64\Scripts\python.exe"
+$py = "$PSScriptRoot\..\.venv\Scripts\python.exe"
 $s40 = "--seeds " + ((3000..3039) -join " ")
 $s20 = "--seeds " + ((3000..3019) -join " ")
 $sm = if ($Smooth) { " --smooth" } else { "" }

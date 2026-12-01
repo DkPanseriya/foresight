@@ -1,0 +1,30 @@
+﻿eth: 5252 rows at h=2.0, 339 people; pool without it 30082 rows
+hotel: 2870 rows at h=2.0, 271 people; pool without it 32464 rows
+zara1: 3370 rows at h=2.0, 159 people; pool without it 31964 rows
+zara2: 7036 rows at h=2.0, 235 people; pool without it 28298 rows
+univ: 16806 rows at h=2.0, 473 people; pool without it 18528 rows
+  check eth: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 4.4e-16, lgbm_all rerun vs stored is90 max |diff| 1.8e-15
+  check hotel: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 2.2e-16, lgbm_all rerun vs stored is90 max |diff| 8.9e-16
+  check zara1: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 4.4e-16, lgbm_all rerun vs stored is90 max |diff| 1.8e-15
+  check zara2: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 2.2e-16, lgbm_all rerun vs stored is90 max |diff| 3.6e-15
+  check univ: 1500 test rows, persons match (3 seeds), max |cv err - |Y|| 4.4e-16, lgbm_all rerun vs stored is90 max |diff| 3.6e-15
+checks passed: same test rows and persons as results/loso5_rows.csv; lgbm_all reproduces
+  [  2.5 min] lgbm all: pair eth/hotel done
+  [  5.1 min] lgbm all: pair eth/zara1 done
+  [  7.8 min] lgbm all: pair eth/zara2 done
+  [ 11.2 min] lgbm all: pair eth/univ done
+  [ 13.7 min] lgbm all: pair hotel/zara1 done
+  [ 16.5 min] lgbm all: pair hotel/zara2 done
+  [ 23.7 min] lgbm all: pair hotel/univ done
+  [ 27.2 min] lgbm all: pair zara1/zara2 done
+  [ 30.1 min] lgbm all: pair zara1/univ done
+  [ 39.3 min] lgbm all: pair zara2/univ done
+  [ 39.5 min] lgbm all: outer eth chose c9 (inner 1.3298 vs c0 1.3441), cqr q +0.031/+0.002
+  [ 39.6 min] lgbm all: outer hotel chose c6 (inner 1.4445 vs c0 1.4649), cqr q +0.016/-0.000
+  [ 39.7 min] lgbm all: outer zara1 chose c6 (inner 1.3940 vs c0 1.4064), cqr q +0.006/-0.000
+  [ 40.1 min] lgbm all: outer zara2 chose c15 (inner 1.4209 vs c0 1.4405), cqr q +0.037/+0.045
+  [ 40.1 min] lgbm all: outer univ chose c6 (inner 1.3014 vs c0 1.3253), cqr q +0.035/+0.021
+  [ 42.4 min] lgbm same: seed 0 done
+  [ 44.2 min] lgbm same: seed 1 done
+  [ 46.1 min] lgbm same: seed 2 done
+lgbm: done in 46.1 min

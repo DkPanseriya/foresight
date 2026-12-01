@@ -1,4 +1,4 @@
-"""Conformal calibration of the 2D box (S5 in docs/GATES.md). Works on any model's quantiles.
+"""Conformal calibration of the 2D box (S5 in docs/history/GATES.md). Works on any model's quantiles.
 
 Box = [lo, hi] per axis in the agent frame. Conformity score of a row (conformalised quantile
 regression, Romano et al. 2019, taken jointly over both axes):

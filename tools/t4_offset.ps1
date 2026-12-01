@@ -4,7 +4,7 @@
 # Three processes: offset OFF (scored only, eta 0), rule (i) per row (eta 0.02), rule (ii) per batch (eta_b 0.05 per 2 s).
 $env:POLARS_SKIP_CPU_CHECK = "1"; $env:PYTHONIOENCODING = "utf-8"; $env:PYTHONUNBUFFERED = "1"
 Set-Location $PSScriptRoot\..
-$py = "C:\Users\samco\tools\lerobot-test\.venv-x64\Scripts\python.exe"
+$py = "$PSScriptRoot\..\.venv\Scripts\python.exe"
 $seeds = (5100..5105) -join " "
 $base = "run_closed.py --sim crowd --threads 3 --seeds $seeds --robot-repulsion 2.0 --ignore-robot 0.2 --people 24 --goal-mode cross --bank data/crowd_cross_t2 --bank-exclude-regime erratic --switch --switch-all --switch-to erratic --switch-t 5 --frozen-ctx fill --context 2000 --box-q 0.15 --offset --planners tabpfn_split tabpfn lgbm_all"
 foreach ($s in @(@("--offset-eta 0", "t4off-off"), @("--offset-rule row --offset-eta 0.02", "t4off-row"), @("--offset-rule batch --offset-eta-b 0.05", "t4off-batch"))) {

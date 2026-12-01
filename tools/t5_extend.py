@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-PY = r"C:\Users\samco\tools\lerobot-test\.venv-x64\Scripts\python.exe"
+PY = sys.executable
 BASE = ("run_closed.py --sim crowd --robot-repulsion 2.0 --ignore-robot 0.2 --people 24 --goal-mode cross "
         "--bank data/crowd_cross_t2 --bank-exclude-regime erratic --switch --switch-all --switch-to erratic --switch-t 5 "
         "--frozen-ctx fill --context 2000")

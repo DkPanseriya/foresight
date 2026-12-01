@@ -99,7 +99,7 @@ Each study doc lists its exact commands. The closed robot loop is launched by `t
 | `tools/` | One script per study; `tools/benchmark_ethucy/` and `tools/neural_baselines/` are packages |
 | `tests/` | The test suite |
 | `results/` | Result tables and logs (force-added; the folder is otherwise ignored) |
-| `media/` | Figures, diagrams and clips; `media/MANIFEST.csv` records which script made each |
+| `media/` | Figures, diagrams and clips; `media/MANIFEST.csv` records which script made the main ones |
 | `docs/` | One doc per study, plus the claims ledger |
 | `deck/`, `docs/history/` | Hackathon material (22 Nov 2026): the slides, and the weekend's decision log, pass rules and internal review |
 

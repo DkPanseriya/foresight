@@ -1,0 +1,25 @@
+a,b,axis,how,diff,lo,hi,p,beats
+oracle,stop_go:-,gap,dominance,0.5617982132016697,0.4242592236291598,0.7623403854363465,0.0,True
+oracle,stop_go:-,mc,dominance,0.1,0.0,0.25,0.1225,False
+oracle,cv:0.2,gap,interp,0.20211868305113861,0.12818803802430492,0.29159628073825417,0.002,True
+oracle,cv:0.2,mc,dominance,0.25,0.05,0.45,0.0065,True
+oracle,cv:0.4,gap,interp,0.1859790365465957,0.08888114899327137,0.30145691974461925,0.0,True
+oracle,cv:0.4,mc,dominance,0.15,0.0,0.3,0.042,False
+oracle,cv:0.6,gap,dominance,0.06467526824317749,-0.015118486336802312,0.22203857896828047,0.054,False
+oracle,cv:0.6,mc,dominance,0.05,0.0,0.15,0.354,False
+oracle,cv:0.8,gap,dominance,0.13388685833670766,0.013691068163749969,0.3288315187158755,0.0145,False
+oracle,cv:0.8,mc,dominance,0.15,0.0,0.3,0.041,False
+oracle,reactive:0.2,gap,interp,0.5055205939017886,0.34638926454795316,0.6805708532324979,0.0,True
+oracle,reactive:0.2,mc,dominance,0.5,0.3,0.7,0.0,True
+oracle,reactive:0.4,gap,interp,0.30112235061895887,0.1957209383824988,0.4905067988989988,0.0,True
+oracle,reactive:0.4,mc,dominance,0.1,0.0,0.25,0.1215,False
+oracle,reactive:0.6,gap,dominance,0.2608079073474139,0.16051324973605988,0.4494218461392691,0.0,True
+oracle,reactive:0.6,mc,dominance,0.15,0.0,0.3,0.0335,False
+oracle,reactive:0.8,gap,dominance,0.2632181869587468,0.17636502541429017,0.4220055264042979,0.0,True
+oracle,reactive:0.8,mc,dominance,0.1,0.0,0.25,0.1125,False
+oracle,vo:0.5,gap,not comparable,,,,1.0,False
+oracle,vo:0.5,mc,not comparable,,,,1.0,False
+oracle,vo:1,gap,interp,0.22354178292296017,0.13247192533124025,0.3229526291071608,0.0025,True
+oracle,vo:1,mc,dominance,0.2,0.05,0.4,0.0115,False
+oracle,vo:2,gap,interp,0.3048056755460359,0.19955641930098147,0.404810423675237,0.0,True
+oracle,vo:2,mc,dominance,0.3,0.1,0.5,0.0005,True

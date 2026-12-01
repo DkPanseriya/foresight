@@ -1,7 +1,7 @@
 """Check TabPFN access: the cloud client (API) and the local model. Never prints the key.
 
 Run in the terminal where TABPFN_TOKEN is set:
-  C:\\Users\\samco\\tools\\lerobot-test\\.venv-x64\\Scripts\\python.exe check_tabpfn.py
+  python tools/check_tabpfn.py
 """
 import os
 import sys
