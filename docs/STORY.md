@@ -2,7 +2,7 @@
 
 Written Sun 22 Nov 2026, about 09:00 Berlin, on `darshak/core` at `2ab7e46`. Freeze 12:30, submit by 16:00.
 
-This page settles what we claim, what we sell, and from what angle. The video, the README top, the deck and the Q&A take their wording from here. It supersedes the narrative parts of `docs/archive/PRESENTATION.md` (sections 1, 2 and 3), `docs/archive/CEO-HANDOVER.md` (sections 3 and 5) and the "Claims we can make" list in `docs/DEFENSE.md`. Those pages stay as history. Every number here names its source; `RESULTS.md` holds the full tables.
+This page settles what we claim, what we sell, and from what angle. The video, the README top, the deck and the Q&A take their wording from here. It supersedes the narrative parts of two earlier internal pages, the presentation plan (sections 1, 2 and 3) and the review handover (sections 3 and 5), both removed on 22 Nov and kept in git history, and the "Claims we can make" list in `docs/history/DEFENSE.md`. Those pages stay as history. Every number here names its source; `RESULTS.md` holds the full tables.
 
 ---
 
@@ -38,7 +38,7 @@ This page settles what we claim, what we sell, and from what angle. The video, t
 - **Not limits:** the five-scene tie is data efficiency (proof 3: the same result with 15x fewer rows); each body needing its own examples is true of every method, and ours needs only a new bank, no retraining (the product point).
 - **Scope line, said once:** the robot loop and the cars are simulated (the pedestrian forecasts are also tested on five real scenes); cars are offline, with no closed loop; TabPFN-3.5 weights are non-commercial, so a product needs the commercial licence or the Apache-licensed v2 weights.
 
-**Fallback (held, not triggered).** If a review finds an error in proof 1 or proof 2, the same material is told as a case study ("we put a tabular foundation model into a robot loop, under rules written first; here is where it helps"). Nothing so far has triggered it (`docs/archive/CEO-HANDOVER.md`, section 5a).
+**Fallback (held, not triggered).** If a review finds an error in proof 1 or proof 2, the same material is told as a case study ("we put a tabular foundation model into a robot loop, under rules written first; here is where it helps"). Nothing so far has triggered it (the review handover, section 5a; in git history).
 
 ---
 
@@ -112,7 +112,7 @@ Status: **holds** (passed its pre-written rule), **narrowed** (holds only in a w
 7. **Where it stops.** The simple yes/no planner: same safety, 3–4 s slower. Next: a planner that weighs how likely each spot is. Scope line: simulated loop and cars, five real pedestrian scenes, non-commercial weights.
 8. **Close.** One example bank per body, no retraining; the buyer's guide in one line; every number from a script.
 
-The video's frame-by-frame wording for 7 and 8 is in `docs/VIDEO_BRIEF.md` section 0.
+The video's frame-by-frame wording for 7 and 8 was in the video brief, section 0 (removed from the tree; in git history).
 
 The TabPFN policy rides on proof 1 as one sentence, the first thing cut if the video runs long.
 
@@ -120,13 +120,13 @@ The TabPFN policy rides on proof 1 as one sentence, the first thing cut if the v
 
 ## 5. Video
 
-The script to record is `docs/VIDEO_BRIEF.md` section 3 (built around Nooshin's 3D street video, 176 s). The earlier version 3 table that stood here is removed; it is in git history. The wording rules in section 2 apply to every line.
+The script to record was section 3 of the video brief (removed from the tree; in git history), built around Nooshin's 3D street video, 176 s. The earlier version 3 table that stood here is removed; it is in git history. The wording rules in section 2 apply to every line.
 
 ---
 
 ## 6. Deck, five minutes (only if we win the track)
 
-The 10-slide plan in `docs/archive/PRESENTATION.md` section 3 was built around claim A and says cars were cut. Replace it with this list. Owner: RoboDetect (`tools/build_deck.py`). About 30 s per slide.
+The 10-slide list in the earlier presentation plan (section 3; in git history) was built around claim A and says cars were cut. Replace it with this list. Owner: RoboDetect (`tools/build_deck.py`). About 30 s per slide.
 
 | # | Title | Visual | Number in the notes |
 |---|---|---|---|
@@ -163,19 +163,19 @@ From the wording audit on 22 Nov at about 09:15 Berlin. Section 2 of this page i
 - `README.md`: the intro no longer leads with claim A; the claim A section says "two scenes, not five". Also fixed: the start-here row for this page, the walkthrough description, the intent wording, when to use which, and the latency limit (L4 measured, 10 Hz not claimed). Commits 59d5565 and dde784a.
 - `PLAN.md` and `RESULTS.md`: each top now points to this page. PLAN section 0 is marked as history, PLAN's data-efficiency row adds LOSO5, and the MPS timing is filled in.
 - `docs/INDUSTRY.md`, `docs/DEPLOYMENT.md`: no "2.5–10 Hz"; the shipped setup is stated; "calibrated ranges make the robot efficient" is narrowed.
-- `docs/DEFENSE.md`: "the caution setting, not calibration, set the pace"; "Claims we can make" carries a superseded banner. Section 7 of this page holds the new Q&A.
-- `docs/archive/PRESENTATION.md`, `docs/archive/CEO-HANDOVER.md`, `docs/archive/VIDEO_SCRIPT.md`: superseded banners.
+- `docs/history/DEFENSE.md`: "the caution setting, not calibration, set the pace"; "Claims we can make" carries a superseded banner. Section 7 of this page holds the new Q&A.
+- The earlier presentation plan, review handover and video script (removed on 22 Nov; in git history): superseded banners.
 
 - `docs/explainer.html`, the published Overview (version 11): it now leads with the sentence and the three proofs, has sections for cars and the five scenes, and the old limits box is fixed (226bddc). `media/fig_highway.png` is retitled "same core".
-- `deck/Foresight.pptx` (removed 22 Nov; superseded by `deck/Foresight_finalist.pptx`, the deck we present): reordered to section 6 with 12 main slides plus 4 backup; "when to use which" no longer says "safer" (b4c00ed, 402ac6f; RoboDetect).
+- `deck/Foresight.pptx` (removed 22 Nov; superseded by the deck we present, kept as `deck/Foresight_slides.pdf`): reordered to section 6 with 12 main slides plus 4 backup; "when to use which" no longer says "safer" (b4c00ed, 402ac6f; RoboDetect).
 
 **Open, owner a person:**
 - **Licence:** done. MIT `LICENSE` added 22 Nov (code and docs only; TabPFN weights keep their own licences).
 - `README.md`: 9 `[confirm]` items (video link, artifact sharing, roles, AI-assistant line, pre-event code). [Darshak]
-- `PLAN.md`: the "second account" line (F9). Done: PLAN.md was removed on 22 Nov.
-- `media/v_limits.png` does not exist. The "where it stops" frame is specified in `docs/VIDEO_BRIEF.md` section 0. [whoever renders the video]
+- `PLAN.md`: the API account line (F9). Done: PLAN.md was removed on 22 Nov.
+- `media/v_limits.png` does not exist. The "where it stops" frame was specified in the video brief, section 0 (in git history). [whoever renders the video]
 
-**Added 22 Nov, about 11:50 (CEO check; full list in `final/CTO_CHANGES.md`):** `docs/VIDEO_BRIEF.md` section 3 and `docs/DECK_OUTLINE.md` carry seven wording and edit fixes; two clips were made, `media/demo/highway.gif` and `media/demo/scenes5.gif`; `final/` holds the short reference set.
+**Added 22 Nov, about 11:50 (second review):** the video brief (section 3) and the deck outline carry seven wording and edit fixes; two clips were made, `media/demo/highway.gif` and `media/demo/scenes5.gif`; a short reference set of copies was made. The brief, the outline, the reference set and the full list of changes were removed from the tree later; they are in git history.
 
 **Known small inconsistencies, not on the video path:**
 - The constant-velocity error on the problem slide: 0.37/0.25 m (`docs/DATA.md`) against 0.428/0.254 m in the f4 claim A rows. These come from different windows; the deck should cite the f4 rows.

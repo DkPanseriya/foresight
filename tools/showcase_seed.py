@@ -1,4 +1,4 @@
-"""Showcase seed by the CTO's rule: a T5 switch seed (every T5 seed switches) on which every primary-test planner
+"""Showcase seed by the selection rule: a T5 switch seed (every T5 seed switches) on which every primary-test planner
 reached the goal, and tabpfn_split q0.15's time_capped is closest to its median over seeds 3000-3019.
 Primary-test planners here: tabpfn_split q0.15 and q0.10, and the baselines at their T2 settings (stop_go, cv m0.4,
 reactive m0.4, vo w1). Ties go to the lower seed.

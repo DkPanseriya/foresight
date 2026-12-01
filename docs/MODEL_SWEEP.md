@@ -23,7 +23,7 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 - **Usage and limits.**
   - `config.py:161-170` `get_api_usage()`, wrapping `client.py:3201` `ServiceClient.get_api_usage`.
   - Fields include `current_usage`, `usage_limit`, `daily_*` and `monthly_*`. `daily_usage` equals `daily_tokens_used`, so it is one counter.
-  - **Account 1 today: 8,670,000 used of 50,000,000 a month, so 41,330,000 remaining** (daily limit 50,000,000, 0 used today; resets 1 Dec).
+  - The monthly and daily usage were read before this doc was committed and leave room for the sweep's cap (account totals omitted from this public copy).
 - **Price of a predict.**
   - `cost.py:32-97` `estimate_cost(X_train, X_test, model_version, n_estimators)` asks the server for a quote without uploading data or spending quota.
   - `cost.py:48-49`: costs are "tokens for `quota_v3` and legacy cell-prediction credits for `legacy_v2`".
@@ -110,11 +110,11 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 - After the first call of each factor it projects the total from the measured server delta and stops above the cap. Before every call it checks that the next quote still fits.
 - Every quantile array is cached per (variant, scene, seed, axis) in `results/model_sweep_cache/`, with a JSON of its metadata, so a restart never re-spends.
 - At least 1.5 s between calls.
-- Usage before and after goes to `results/api_usage.csv`, in its column format, with the account that served each call.
-- Account 1 (`TABPFN_TOKEN`) serves everything. Account 2 is used only after a quota or limit error on account 1.
+- Usage before and after goes to `results/api_usage.csv`, in its column format, with the token that served each call.
+- The main token (`TABPFN_TOKEN`) serves everything. A backup token is used only after a quota or limit error on it.
 - **Order:** reference check and factor A first, committed, then B and C.
 
-**Disclosure.** Before this doc was committed, the client source was read and the following were made, none of them a scored call: `get_settings`, `get_api_usage` on both accounts, `estimate_cost` quotes, and a `--count-only` pass of the script. No TabPFN prediction has been made for this sweep.
+**Disclosure.** Before this doc was committed, the client source was read and the following were made, none of them a scored call: `get_settings`, `get_api_usage`, `estimate_cost` quotes, and a `--count-only` pass of the script. No TabPFN prediction has been made for this sweep.
 
 **Script:** `tools/model_sweep.py` (`--count-only`, `--step ref,A`, `--step B,C`, `--report`).
 **Outputs:**
@@ -126,7 +126,7 @@ Files are under `.venv/Lib/site-packages/tabpfn_client/`.
 ## Results, part 1: reference check and factor A (`results/model_sweep.csv`, `results/model_sweep_rows.csv`, `results/model_sweep_calls.csv`, `results/model_sweep.log`, `results/model_sweep_A_report.log`)
 
 **Run facts:**
-- 92 hosted regressor calls (2 reference + 3 × 30), all served by **account 1**. 920,000 credits by server delta (8,670,000 → 9,590,000), exactly 10,000 per call for every version. Logged in `results/api_usage.csv`.
+- 92 hosted regressor calls (2 reference + 3 × 30), all served by **the main token**. 920,000 credits by server delta, exactly 10,000 per call for every version. Logged in `results/api_usage.csv`.
 - Every response was billed as the pinned version (`v3.5`, `v3`, `v3.5-fast`). So all three can be pinned.
 - Ensemble sizes the server reported: v3.5 **8**, v3 **8**, v3.5-fast **4** (the docstring values; the cost quote's "8" for v3.5-fast was wrong).
 - The test rows and persons match `results/loso5_rows.csv` in all five scenes.
@@ -183,8 +183,8 @@ Other pooled differences against the reference:
 ## Results, part 2: factors B and C, and the whole sweep (`results/model_sweep.csv`, `results/model_sweep_rows.csv`, `results/model_sweep_calls.csv`, `results/model_sweep_BC.log`, `results/model_sweep_report.log`)
 
 **Run facts:**
-- Factors B and C: 120 hosted regressor calls, all served by account 1. 1,200,000 credits by server delta (9,590,000 → 10,790,000), 10,000 per call at every ensemble size and context size.
-- **Whole sweep: 212 calls, 2,120,000 credits, account 1 only** (account 2 never used). That is 53% of the 4M cap.
+- Factors B and C: 120 hosted regressor calls, all served by the main token. 1,200,000 credits by server delta, 10,000 per call at every ensemble size and context size.
+- **Whole sweep: 212 calls, 2,120,000 credits, main token only** (the backup never used). That is 53% of the 4M cap.
 - Default ensemble size for v3.5 was 8 (server metadata, factor A), so both 1 and 4 were run.
 - The server billed every call as v3.5 and reported the requested ensemble size (1, 4, or 8 for factor C).
 

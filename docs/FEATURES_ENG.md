@@ -113,7 +113,7 @@ They are added columns computed only from the 39 columns of the same row: no oth
 ## Results (`results/feat_eng.csv`, `results/feat_eng_rows.csv`, `results/feat_eng_gain.csv`, `results/feat_eng.log`)
 
 **Run facts:**
-- 60 hosted regressor calls, 600,000 credits by server delta (8,070,000 → 8,670,000), about 10k per call at 1,500 × 60 or × 34 context. Logged in `results/api_usage.csv`.
+- 60 hosted regressor calls, 600,000 credits by server delta, about 10k per call at 1,500 × 60 or × 34 context. Logged in `results/api_usage.csv`.
 - Baseline reuse checked:
   - the test rows and persons match `results/loso5_rows.csv` in all five scenes;
   - the `lgbm_all`-f4 rerun reproduces the stored interval scores to ≤ 4e-15;

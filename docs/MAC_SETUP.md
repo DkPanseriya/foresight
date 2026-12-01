@@ -10,9 +10,9 @@ The main laptop runs TabPFN on CPU under x64 emulation. Live TabPFN there needs 
 
 1. **Get the code.**
    ```
-   git clone https://github.com/shiinalight/Robodetect.git && cd Robodetect
+   git clone https://github.com/DkPanseriya/foresight.git && cd foresight
    ```
-   Or `git pull` in an existing clone. `main` carries the current code.
+   Or `git pull` in an existing clone. Check out the branch the README's quickstart names.
 2. **TabPFN licence token.** Accept the licence at https://ux.priorlabs.ai and copy your token, then:
    ```
    export TABPFN_TOKEN=...
@@ -51,7 +51,7 @@ The main laptop runs TabPFN on CPU under x64 emulation. Live TabPFN there needs 
    ```
    bash scripts/mac/run.sh <arguments>
    ```
-   This runs `run_closed.py` inside `.venv` and keeps the Mac awake. The exact command for each run (for example T5) is in `RESULTS.md` and `docs/DECISIONS.md`. Keep the lid open and the charger in.
+   This runs `run_closed.py` inside `.venv` and keeps the Mac awake. The exact command for each run (for example T5) is in `RESULTS.md` and `docs/history/DECISIONS.md`. Keep the lid open and the charger in.
 
 ## If something differs
 

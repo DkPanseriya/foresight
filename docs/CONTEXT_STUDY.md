@@ -105,7 +105,7 @@ Per-scene intervals are reported, one line per scene, and do not change a senten
 ## Budget
 
 - Hosted calls: 150 (question 1) + 30 (control) + 10 (`tab_knn`) + 10 (`tab_knn_k500`) = **200 calls, 2,000,000 credits** at 10,000 per call (`quota_v3`), plus 2 pilot calls. **Hard cap 3,000,000 credits (300 calls) for the whole study.** The script counts its own calls (the account is shared with other sessions, so the server delta may include their calls) and refuses to start a call that would pass 300; it also records the server delta.
-- Account 1 (`TABPFN_TOKEN`) serves; account 2 (`TABPFN_TOKEN_2`) only after a quota or limit error on account 1. The account index is stored with every call. Tokens are read from `.env` and never printed. At least 1.5 s between calls (60 predictions per minute).
+- The main token (`TABPFN_TOKEN`) serves; a backup token only after a quota or limit error on it. Which token served is stored with every call. Tokens are read from `.env` and never printed. At least 1.5 s between calls (60 predictions per minute).
 - Every quantile array is cached in `results/context_study_cache/` under a hash of the context, targets and test arrays and the model path, so a rerun or a crash costs nothing, and a changed design cannot reuse a stale array. `--dry` prints the call count and credit estimate without calling.
 - Usage goes to `results/api_usage.csv` in its column format.
 - **Local CPU** (no job over about 10 minutes, 4 threads): `lgbm_same` is 75 small fits; `lgbm_all` is 25 fits on 18,500–32,500 rows, run per held-out scene. The pilot times one `lgbm_all` fit per setting; if a scene's job would pass 10 minutes, it is split further by k.
@@ -123,7 +123,7 @@ Per-scene intervals are reported, one line per scene, and do not change a senten
 ## Results (plan commit 9b63cab; pilot, run and report after it; `results/context_study.csv`, `results/context_study_rows.csv`, `results/context_study_calls.csv`, logs `results/context_study_{pilot,run,lgbm,report}.log`)
 
 **Run facts:**
-- 202 hosted regressor calls (2 pilot + 200 study), **all served by account 1** (account 2 never used), every one billed as v3.5 with 8 estimators. 2,020,000 credits by server delta (10,790,000 → 12,810,000), exactly 10,000 per call: 67% of the 3,000,000 cap. Logged in `results/api_usage.csv`.
+- 202 hosted regressor calls (2 pilot + 200 study), **all served by the main token** (the backup never used), every one billed as v3.5 with 8 estimators. 2,020,000 credits by server delta, exactly 10,000 per call: 67% of the 3,000,000 cap. Logged in `results/api_usage.csv`.
 - The pilot (two calls on training-scene rows, plus LightGBM timing) found nothing that needed an amendment: one tuned all-rows LightGBM fit took 2–10 s of wall time on 30,000 rows. No rule or design point was changed after the plan commit.
 - Local CPU: about 10 CPU-minutes for all LightGBM fits (4 threads, five per-scene jobs of 1–4 CPU-minutes each), about 1.5 for the pilot, and about 8 wall-minutes on one core for the report's bootstrap (not timed directly; from file times).
 - The hosted-call cache (`results/context_study_cache/`) is not tracked, so "a rerun costs nothing" holds on this machine only; the per-row scores are in `results/context_study_rows.csv`.

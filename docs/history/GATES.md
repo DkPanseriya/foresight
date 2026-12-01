@@ -2,7 +2,7 @@
 
 Written Sat 21 Nov, about 19:00. Code freeze is Sun 12:30. Goal: a complete product within the hackathon, with nothing left for later. Every part has to pass its gate before the next part builds on it.
 
-The reasoning was in `docs/archive/CTO-REVIEW.md` (removed 22 Nov; in git history). This file is the checklist the builder works from.
+The reasoning was in the first internal review (removed 22 Nov; in git history). This file is the checklist the builder works from.
 
 ## 0. Blocking: fix before any long run
 

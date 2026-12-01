@@ -16,8 +16,8 @@ At the time of writing, `results/` holds **no real-data result on f2, f3 or f4**
 "No result on current features" means exactly that. It does not mean the claim failed. There was still no `results/claim_a*` file at 23:55.
 
 **Scope.**
-- Read line by line: PLAN, DECISIONS, GATES, RESULTS, REFERENCES, DATA, DEPLOYMENT, VISUALS, CTO-REVIEW, README, the explainer, `foresight/core/*.py`, `run_closed.py`, `run_adapt.py`, `evaluate.py`, and the relevant tools and result files.
-- Not reviewed line by line: `docs/walkthrough.html` and its folder, the deck slides themselves (only `tools/build_deck.py`), `docs/archive/SCENARIOS.md`, `INTERFACE.md`, `docs/archive/TEAM-PLAN.md`.
+- Read line by line: PLAN, DECISIONS, GATES, RESULTS, REFERENCES, DATA, DEPLOYMENT, VISUALS, the first internal review, README, the explainer, `foresight/core/*.py`, `run_closed.py`, `run_adapt.py`, `evaluate.py`, and the relevant tools and result files.
+- Not reviewed line by line: `docs/walkthrough.html` and its folder, the deck slides themselves (only `tools/build_deck.py`), the scenario and team plans (internal pages, removed on 22 Nov; in git history), `INTERFACE.md`.
 - `results/context_size.csv` was still being written when read; recheck its numbers before quoting them.
 
 ---
@@ -572,15 +572,15 @@ Deep predictors need training per domain and are evaluated best-of-20 (REFERENCE
 | PLAN.md:49 | "Plaza passes the prediction check" | "Plaza passed S0 on the untuned filter (D-12); cross scene passes narrowly on f4 (D-27)" |
 | PLAN.md:50 | "Works. Velocity error not yet reported" | "Tuned per dataset (D-26); S1 gate passed" |
 | PLAN.md:70 | "Cross sweep running from Sun 00:20" | "Cross sweep running from Sat 23:28 (f4)"; add "default-scene T2 cells had qualified before the switch (see DEFENSE attack 3)" |
-| README.md:12 | "`docs/archive/CTO-REVIEW.md`: direction, architecture…" | "`PLAN.md`: current strategy and claims (CTO-REVIEW is the first, partly superseded review)" |
+| README.md:12 | "(first internal review): direction, architecture…" | "`PLAN.md`: current strategy and claims (the first internal review is partly superseded)" |
 | README.md:65–66 | "observed positions with noise…; the agent's own last 1 s" | "simulator: positions with 0.1 m noise; real data: annotated positions (no added noise); the agent's last 1 s (simulator) or 2 s (ETH/Hotel)" |
 | docs/REFERENCES.md:51 | "f2: 5 samples at 0.2 s, about 1 s" | "5 samples at 0.4 s on ETH/Hotel, 2 s (0.2 s steps in the simulator)" |
 | docs/REFERENCES.md:81–91 | "Our CV against the published CVM (open issue)… gap is unexplained" | "Resolved by D-26: with the tuned filter, CV FDE at 4.8 s on gap-free windows is 1.12 m (ETH) and 0.46 m (Hotel) against 1.15 and 0.51 published; on our evaluation rows 1.13 and 0.58 m" |
-| docs/DECISIONS.md:36 (D-9) | "mix 0.340 m against recent 0.353, global 0.371, kNN 0.385" | Add: "'recent' was padded to about 900–960 rows with random bank rows (`context.select` fills the unused budget), so this compares mix against recent-plus-random, not recency only" |
+| docs/history/DECISIONS.md:36 (D-9) | "mix 0.340 m against recent 0.353, global 0.371, kNN 0.385" | Add: "'recent' was padded to about 900–960 rows with random bank rows (`context.select` fills the unused budget), so this compares mix against recent-plus-random, not recency only" |
 | run_adapt.py:9 (docstring) | "recent: only rows from this episode whose outcome is already known" | Fix `context.select` so that is true (attack 4), or change the docstring to "this episode's known rows, padded with random bank rows" |
-| docs/DECISIONS.md:35 (D-8) | "Applied to every planner except `reactive`" | "Applied in `planner.choose()`: CV, band, LightGBM, TabPFN, oracle; reactive with people frozen; not applied to velocity obstacles or stop-and-go" |
-| docs/DECISIONS.md:53 (D-26) | "tuned cross-scene (Hotel -> for ETH, ETH -> for Hotel)" | Keep, but rewrite `data/*/kalman.json` by cross-scene runs; they currently record `tuned_on` = the scene itself (`tune_kalman.py:84` default) |
-| docs/DECISIONS.md D-21 | "deep-copies the simulator… plans against every person's TRUE position" | Add: "under the current command; people react to the robot, so this is an open-loop oracle, not a strict upper bound" |
+| docs/history/DECISIONS.md:35 (D-8) | "Applied to every planner except `reactive`" | "Applied in `planner.choose()`: CV, band, LightGBM, TabPFN, oracle; reactive with people frozen; not applied to velocity obstacles or stop-and-go" |
+| docs/history/DECISIONS.md:53 (D-26) | "tuned cross-scene (Hotel -> for ETH, ETH -> for Hotel)" | Keep, but rewrite `data/*/kalman.json` by cross-scene runs; they currently record `tuned_on` = the scene itself (`tune_kalman.py:84` default) |
+| docs/history/DECISIONS.md D-21 | "deep-copies the simulator… plans against every person's TRUE position" | Add: "under the current command; people react to the robot, so this is an open-loop oracle, not a strict upper bound" |
 | docs/DEPLOYMENT.md:64 | "v2 (Apache) matches 3.5 from 1,000 rows on Hotel → ETH" | "v2 was as good or better on Hotel → ETH (0.449 against 0.474–0.479 m, 3 seeds, f1)" |
 | run_closed.py:14 (docstring) | "The 0.4 s constant-velocity safety check… applies to every planner." | "…applies to every planner that uses planner.choose(); vo and stop_go have none." |
 | docs/explainer.html:126 | "where each person will be in 2 s (80% likely)" | "(80–90% likely, if the model is honest)" |

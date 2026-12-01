@@ -219,7 +219,7 @@ Shown but **not in the ladder**:
 - **Secondary 5,000-row arm:** at least 120 calls (one seed) = 1,200,000 credits. 3,600,000 + 240,000 + 1,200,000 = 5,040,000 is above the **hard cap of 5,000,000**, so by this rule the arm is **not run**.
 - **Cut order if the headline itself does not fit** (for example, if the pilot shows a call costs more than quoted): seeds are dropped from the last (2, then 1) for all folds alike. The full test sets are kept; no Univ subsample is planned.
 - The run script quotes before starting, checks before every call that the logged credits plus the next call stay under the cap, and stops otherwise.
-- **Accounts:** `TABPFN_TOKEN` from `.env`, never printed; `TABPFN_TOKEN_2` only after a quota or limit error. The account index is logged per call.
+- **Token:** `TABPFN_TOKEN` from `.env`, never printed; a backup token only after a quota or limit error. Which token served is logged per call.
 - Every call is cached (`results/benchmark_ethucy_cache/`), and calls are spaced at least 1.5 s apart (60 predictions per minute).
 - Credits are logged in `results/api_usage.csv` as the server's usage delta.
 
@@ -279,7 +279,7 @@ Files (force-added):
   - quantiles finite and non-crossing;
   - the gate passed (K = 1 ADE 0.425 m against Kalman constant velocity 0.487 m on those rows; not a result).
   - No rule needed amending.
-- **Run:** 360 calls, all served by account 1, all billed v3.5 with 8 estimators, server delta exactly 10,000 each.
+- **Run:** 360 calls, all served by the main token, all billed v3.5 with 8 estimators, server delta exactly 10,000 each.
   - Median time per call: 2.3 s (ETH), 2.7 s (Hotel), 11.5 s (Univ, 24,334 test rows), 4.3 s (Zara1 and Zara2). 52 minutes of wall time.
 - **Credits:** 3,840,000 (pilot 240,000 + run 3,600,000) of the 5,000,000 cap, by server delta, logged in `results/api_usage.csv`.
 - **Local CPU:** about 3 minutes in total, every step at 1 to 4 threads:

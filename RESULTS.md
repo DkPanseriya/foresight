@@ -142,7 +142,7 @@ Positions are annotated in metres every 0.4 s. Each recording is cut into 60 s w
 - **Calibration is the finding that holds.** TabPFN's box holds the truth 92% and 83% of the time where about 80% is promised. LightGBM's holds it 76–80% going to Hotel but only 46–62% going to ETH: overconfident in the new place, the dangerous kind of error for a robot. The fixed band is also overconfident going to ETH (70%).
 - **Error:** TabPFN is **level with LightGBM on all rows**, not better. Hotel → ETH at +2 s: 0.431 against 0.428 m. ETH → Hotel: 0.274 against 0.284 and 0.289 m. The gaps are within what a single seed can show, so we claim comparable error, not lower.
 - **Pinball** (the whole distribution): TabPFN is best going to ETH (0.1007 against 0.1028). Going to Hotel, LightGBM on all rows is slightly better (0.0636 against 0.0661), because TabPFN's ranges are wider there than needed.
-- **Width:** TabPFN's ranges are wider (0.91–0.96 m against 0.54–0.60 m). Going to ETH, that width is what keeps them honest. Going to Hotel, they are more cautious than needed (92%). Recalibrating on the scene's own rows is the next step (`docs/GATES.md`, S5).
+- **Width:** TabPFN's ranges are wider (0.91–0.96 m against 0.54–0.60 m). Going to ETH, that width is what keeps them honest. Going to Hotel, they are more cautious than needed (92%). Recalibrating on the scene's own rows is the next step (`docs/history/GATES.md`, S5).
 - **Leakage fix.** Real data no longer gets a "distance to the edge of the area" feature: that edge was the camera's field of view, computed from all recorded positions, including future ones.
   - Removing it changed errors by up to 0.03 m in either direction: lower going to Hotel, higher going to ETH. A feature that helps one way and hurts the other is the signature of scene-specific leakage.
   - TabPFN's coverage going to ETH stayed at 81% with or without it. LightGBM's moved from 64% to 55%.
@@ -196,7 +196,7 @@ Plan, rule and results: `docs/FEATURES_ENG.md`.
 ## Claim B on real data with the final live design (Sun 22 Nov)
 
 `tools/realdata_claimb.py` → `results/realdata_claimb.csv` (summary and bootstrap), `results/realdata_claimb_rows.csv` (per query row).
-- Hosted TabPFN, default model, 658 calls. Server usage on the new account went from 0 to 7.07M credits; the account is shared with other sessions (the intent layer ran on it meanwhile).
+- Hosted TabPFN, default model, 658 calls. Server usage delta over the run: 7.07M credits; the account is shared with other sessions (the intent layer ran on it meanwhile).
 
 **Design** (as T5's primary, on real pedestrians):
 - Hotel → ETH and ETH → Hotel, every test episode, a moment every 2 s, queries at +2 s (f4, noise 0).
@@ -515,7 +515,7 @@ A consequence to state: a baseline point faster than the primary's fastest arm c
   - tabpfn: −30% short of the line, time +1.2 s;
   - lgbm_all: −25%, time +6.4 s.
   - If the full 10 seeds reverse the verdict, the smoothing-ON sets below enter the analysis instead; this is stated before any T5 result.
-- **No time gates** (Darshak, relayed by the CTO session before this part's commit 3df14bf, 2026-11-22 01:12:00 +0100: "do not block anything by time"):
+- **No time gates** (Darshak, before this part's commit 3df14bf, 2026-11-22 01:12:00 +0100: "do not block anything by time"):
   - Every arm using choose/choose_vo (baselines, oracle, fast-replan) runs in BOTH smoothing modes (tags `*-sm` = ON). The smoothing gate picks the set that enters the analysis.
   - The primary also runs at q 0.15 with smoothing ON as an extra process.
 - **Secondary arms run on seeds 3000–3019 to reduce compute (exploratory):** frozen tabpfn, lgbm_all, lgbm, the 0.4 s latency arm and the 0.2 s replan arms. The primary (tabpfn_split at q 0.10 / 0.15 / 0.20) and every baseline and oracle arm use all 40 seeds. A secondary process that finishes early may be extended to 40 seeds only while the CPU has spare capacity.
@@ -631,7 +631,7 @@ A consequence to state: a baseline point faster than the primary's fastest arm c
   - split − lgbm_all: **+1.24 s [+0.17, +2.34]**. At 40 seeds LightGBM, with 0.64 m narrower boxes after the switch, drives about 1.2 s faster than both TabPFN planners. At 20 seeds the interval included 0.
   - So the two TabPFN planners (split's boxes 0.26 m wider than frozen's) drive the same, while narrower LightGBM boxes buy about a second. The caution setting still dominates: all learned planners stay 3–5 s slower than cv and vo at comparable safety.
 
-**Showcase seed** (CTO's rule): **3013**, a seed on which every primary-test planner reached the goal and tabpfn_split q0.15's time (25.8 s) is closest to its median (26.40 s).
+**Showcase seed** (the selection rule): **3013**, a seed on which every primary-test planner reached the goal and tabpfn_split q0.15's time (25.8 s) is closest to its median (26.40 s).
 
 ## Caution-dial sweep and latency arm (exploratory, Sun 22 Nov)
 
@@ -725,7 +725,7 @@ Plan, rules and results: `docs/HIGHWAY.md` (plan 34f1954, results 06d8d93). Figu
 - TabPFN is also lowest in every regime.
 - **Say "matches LightGBM trained on 67 times more rows, with more honest ranges", never "beats".** H1's verdict stands by its pre-set rule, but the post-hoc check below shrinks the margin to a tie against a well-fitted LightGBM.
 
-**H1 robustness check (post-hoc, disclosed; CEO review, `docs/archive/CEO-HANDOVER.md` section 4a).** Same split, same 1,500 test rows, same paired vehicle bootstrap (355 vehicles). LightGBM is fitted on all 100,440 training rows; the first row reproduces the stored `lgbm_all` rows exactly.
+**H1 robustness check (post-hoc, disclosed; second review, an earlier internal handover, section 4a, removed on 22 Nov and kept in git history).** Same split, same 1,500 test rows, same paired vehicle bootstrap (355 vehicles). LightGBM is fitted on all 100,440 training rows; the first row reproduces the stored `lgbm_all` rows exactly.
 
 | LightGBM on all rows | Coverage | Interval score | Error | TabPFN − LightGBM: interval score | Coverage | Error |
 |---|---|---|---|---|---|---|

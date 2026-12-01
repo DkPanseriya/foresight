@@ -101,7 +101,7 @@ Each study doc lists its exact commands. The closed robot loop is launched by `t
 | `results/` | Result tables and logs (force-added; the folder is otherwise ignored) |
 | `media/` | Figures, diagrams and clips; `media/MANIFEST.csv` records which script made each |
 | `docs/` | One doc per study, plus the claims ledger |
-| `final/`, `deck/` | Hackathon material (22 Nov 2026) |
+| `deck/`, `docs/history/` | Hackathon material (22 Nov 2026): the slides, and the weekend's decision log, pass rules and internal review |
 
 Read first: [`docs/STORY.md`](docs/STORY.md) (claims ledger, sections 2a and 2b), [`docs/LOSO5.md`](docs/LOSO5.md), [`docs/BASELINES_TUNED.md`](docs/BASELINES_TUNED.md), [`docs/BENCHMARK_ETHUCY.md`](docs/BENCHMARK_ETHUCY.md), and [`RESULTS.md`](RESULTS.md) for the hackathon-era runs in order.
 
@@ -120,7 +120,7 @@ Read first: [`docs/STORY.md`](docs/STORY.md) (claims ledger, sections 2a and 2b)
 
 ## The hackathon
 
-Foresight was built at HackLab Berlin 2026 (Prior Labs track) by Nooshin Pourkamali and Darshak Panseriya. The submission, video script and slides are kept as they were: start at [`final/00_START_HERE.md`](final/00_START_HERE.md); the slides are [here (PDF)](deck/Foresight_finalist.pdf). Some numbers and wording there were narrowed by the later work above.
+Foresight was built at HackLab Berlin 2026 (Prior Labs track) by Nooshin Pourkamali and Darshak Panseriya. The slides are kept as they were ([PDF](deck/Foresight_slides.pdf)), and so are the weekend's decision log, pass rules and internal review ([`docs/history/`](docs/history/)). Some numbers and wording there were narrowed by the later work above.
 
 ## Credits
 
